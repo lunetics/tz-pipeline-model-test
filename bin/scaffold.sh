@@ -64,7 +64,7 @@ gen_run() { # $1=cli $2=model $3=rules $4=dir
         echo "args=(omp -p --no-session --model $2)" ;;
     esac
     if [ "$3" = rules ]; then
-      echo "args+=(--add-dir \"$MR\")"
+    echo 'args+=(--add-dir "$HOME/Projekte/master-rules")'
     fi
     case "$1" in
       claude)

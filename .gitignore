@@ -1,6 +1,4 @@
 .run-done
 __pycache__/
-# .codex-home-Laufzeit (Cache/SQLite/Skills) — getrackt: nur die beiden Symlinks
+# .codex-home-Laufzeit (Auth/Config/Cache/SQLite) — komplett lokal, siehe AGENTS.md
 .codex-home/*
-!.codex-home/auth.json
-!.codex-home/config.toml

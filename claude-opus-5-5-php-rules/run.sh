@@ -4,7 +4,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 root="$(cd .. && pwd)"
 args=(claude -p --safe-mode --no-session-persistence --model opus --dangerously-skip-permissions)
-args+=(--add-dir "/home/mb/Projekte/master-rules")
+args+=(--add-dir "$HOME/Projekte/master-rules")
 "${args[@]}" < PROMPT.md > run.log 2>&1
 echo "MODEL_EXIT=$?" >> run.log
 bash verify.sh > verify.log 2>&1
