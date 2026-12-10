@@ -17,12 +17,12 @@ use TzPipeline\Time\LocalTimeResolver;
 use TzPipeline\Time\TimeZoneCatalog;
 
 /**
- * Stufe 1 – Eingabe validieren.
+ * Stage 1 – validate input.
  *
- * Rohstrings → eindeutiger Zeitpunkt in Zone A + Zielzone.
- *  (b) validate(): nicht leer, Format und Kalender gültig, Zonen bekannt
- *  (a) compute():  Ortszeit in Zone A auflösen; Lücke/Mehrdeutigkeit bei
- *                  Zeitumstellung werden als typisierter Fehler gemeldet
+ * Raw strings → unambiguous instant in zone A + target zone.
+ *  (b) validate(): not empty, format and calendar valid, zones known
+ *  (a) compute():  resolve the local time in zone A; a gap/ambiguity at
+ *                  the time change is reported as a typed error
  */
 final class InputValidationStage
 {
@@ -52,7 +52,7 @@ final class InputValidationStage
         $this->requireKnownZone($request->targetZone, 'Zielzone');
     }
 
-    /** Setzt eine erfolgreiche {@see validate()} voraus. */
+    /** Assumes a successful {@see validate()}. */
     private function compute(ConversionRequest $request): ValidatedRequest
     {
         $sourceZone = $this->zones->get($request->sourceZone);

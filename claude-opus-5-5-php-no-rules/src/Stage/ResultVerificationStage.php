@@ -14,14 +14,14 @@ use TzPipeline\Time\SupportedYears;
 use TzPipeline\Time\TimeZoneCatalog;
 
 /**
- * Stufe 3 – Ergebnis prüfen.
+ * Stage 3 – verify result.
  *
- *  (b) validate(): alle beteiligten Zonen sind regelbasierte IANA-Zonen
- *  (a) compute():  Invarianten des Ergebnisses unabhängig nachrechnen:
- *                  1. derselbe absolute Zeitpunkt (Sekunden + Mikrosekunden)
- *                  2. Ergebnis liegt in der angeforderten Zielzone
- *                  3. angegebene Tagesverschiebung stimmt mit den Kalenderdaten überein
- *                  4. Zieljahr im unterstützten Bereich (z. B. 9999-12-31 → 10000-01-01)
+ *  (b) validate(): all involved zones are rule-based IANA zones
+ *  (a) compute():  recompute the invariants of the result independently:
+ *                  1. the same absolute instant (seconds + microseconds)
+ *                  2. the result lies in the requested target zone
+ *                  3. the stated day shift matches the calendar data
+ *                  4. the target year within the supported range (e.g. 9999-12-31 → 10000-01-01)
  */
 final class ResultVerificationStage
 {

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /*
- * Gemeinsamer Einstieg für demo.php und tests.php.
+ * Shared entry point for demo.php and tests.php.
  *
- * 1. Jede PHP-Warnung/Notice/Deprecation wird zur ErrorException – nichts wird
- *    still verschluckt (z. B. ein fehlerhaftes Datum, das PHP sonst nur als
- *    Warnung meldet).
- * 2. Minimaler PSR-4-Autoloader für den Namespace TzPipeline\ → src/
- *    (kein Composer erlaubt).
+ * 1. Every PHP warning/notice/deprecation becomes an ErrorException – nothing is
+ *    silently swallowed (e.g. a faulty date that PHP would otherwise only
+ *    report as a warning).
+ * 2. Minimal PSR-4 autoloader for the namespace TzPipeline\ → src/
+ *    (no Composer allowed).
  */
 
 set_error_handler(

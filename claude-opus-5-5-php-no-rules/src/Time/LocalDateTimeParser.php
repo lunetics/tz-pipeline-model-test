@@ -9,20 +9,20 @@ use TzPipeline\Error\ErrorCode;
 use TzPipeline\Error\InputValidationException;
 
 /**
- * Strikter Parser für "YYYY-MM-DDTHH:MM[:SS]" (Trenner "T" oder Leerzeichen).
+ * Strict parser for "YYYY-MM-DDTHH:MM[:SS]" (separator "T" or space).
  *
- * Bewusst kein DateTimeImmutable::__construct / strtotime: PHP akzeptiert dort
- * Freitext ("tomorrow"), korrigiert ungültige Daten still (30.02. → 01.03.)
- * und übernimmt einen Offset aus dem String – alles Formen stillen Schluckens.
+ * Deliberately not DateTimeImmutable::__construct / strtotime: PHP accepts
+ * free text ("tomorrow") there, silently corrects invalid dates (30.02. → 01.03.)
+ * and takes an offset from the string – all forms of silent swallowing.
  */
 final class LocalDateTimeParser
 {
     private const string PATTERN = '/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/D';
 
-    /** Erkennt "…T10:00Z" bzw. "…T10:00:00+02:00", um einen gezielten Hinweis zu geben. */
+    /** Recognises "…T10:00Z" resp. "…T10:00:00+02:00" in order to give a targeted hint. */
     private const string WITH_OFFSET_PATTERN = '/\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}(?::?\d{2})?)$/D';
 
-    /** @throws InputValidationException MALFORMED_TIMESTAMP oder INVALID_DATE_TIME */
+    /** @throws InputValidationException MALFORMED_TIMESTAMP or INVALID_DATE_TIME */
     public function parse(string $input): LocalDateTime
     {
         if (preg_match(self::PATTERN, $input, $m) !== 1) {

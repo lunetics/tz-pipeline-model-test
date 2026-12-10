@@ -6,7 +6,7 @@ namespace TzPipeline\Error;
 
 use TzPipeline\Stage\StageId;
 
-/** Fehler in Stufe 1 (Eingabe validieren): leere, unlesbare oder fachlich ungültige Eingabe. */
+/** Error in stage 1 (validate input): empty, unreadable or domain-invalid input. */
 final class InputValidationException extends PipelineException
 {
     #[\Override]

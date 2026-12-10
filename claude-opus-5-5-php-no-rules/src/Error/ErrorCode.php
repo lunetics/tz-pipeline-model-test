@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace TzPipeline\Error;
 
 /**
- * Maschinenlesbarer Fehlergrund. Tests und Aufrufer verzweigen hierauf,
- * nicht auf den (menschenlesbaren, deutschsprachigen) Exception-Text.
+ * Machine-readable error reason. Tests and callers branch on this,
+ * not on the (human-readable, German) exception text.
  */
 enum ErrorCode: string
 {
-    // Stufe 1 – Eingabe validieren
+    // Stage 1 – validate input
     case EmptyInput = 'EMPTY_INPUT';
     case MalformedTimestamp = 'MALFORMED_TIMESTAMP';
     case InvalidDateTime = 'INVALID_DATE_TIME';
@@ -18,11 +18,11 @@ enum ErrorCode: string
     case NonexistentLocalTime = 'NONEXISTENT_LOCAL_TIME';
     case AmbiguousLocalTime = 'AMBIGUOUS_LOCAL_TIME';
 
-    // Stufen 2–4 – Vorbedingungen der Folgestufen
+    // Stages 2–4 – preconditions of the following stages
     case UnsupportedTimeZoneType = 'UNSUPPORTED_TIME_ZONE_TYPE';
     case YearOutOfRange = 'YEAR_OUT_OF_RANGE';
 
-    // Stufe 3 – Ergebnis prüfen
+    // Stage 3 – verify result
     case InstantMismatch = 'INSTANT_MISMATCH';
     case TargetZoneMismatch = 'TARGET_ZONE_MISMATCH';
     case DayShiftMismatch = 'DAY_SHIFT_MISMATCH';

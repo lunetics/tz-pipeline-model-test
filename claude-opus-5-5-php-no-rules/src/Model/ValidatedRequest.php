@@ -7,7 +7,7 @@ namespace TzPipeline\Model;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** Ausgang von Stufe 1 / Eingang von Stufe 2: eindeutiger Zeitpunkt in Zone A plus Zielzone. */
+/** Output of stage 1 / input of stage 2: unambiguous instant in zone A plus target zone. */
 final readonly class ValidatedRequest
 {
     public function __construct(

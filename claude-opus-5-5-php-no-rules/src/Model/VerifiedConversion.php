@@ -6,7 +6,7 @@ namespace TzPipeline\Model;
 
 use DateTimeImmutable;
 
-/** Ausgang von Stufe 3 / Eingang von Stufe 4: geprüftes Umrechnungsergebnis. */
+/** Output of stage 3 / input of stage 4: verified conversion result. */
 final readonly class VerifiedConversion
 {
     public function __construct(

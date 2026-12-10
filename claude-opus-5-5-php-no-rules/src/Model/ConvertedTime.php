@@ -8,14 +8,15 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Ausgang von Stufe 2 / Eingang von Stufe 3: das (noch ungeprüfte)
- * Umrechnungsergebnis samt der angeforderten Zielzone, gegen die Stufe 3 prüft.
+ * Output of stage 2 / input of stage 3: the (not yet checked)
+ * conversion result together with the requested target zone, against
+ * which stage 3 checks.
  */
 final readonly class ConvertedTime
 {
     /**
-     * @param int $dayShift Differenz der Kalenderdaten Ziel − Quelle in Tagen
-     *                      (−1 = Vortag, 0 = gleicher Tag, +1 = Folgetag; maximal ±2)
+     * @param int $dayShift difference of the calendar dates target − source in days
+     *                      (−1 = previous day, 0 = same day, +1 = next day; at most ±2)
      */
     public function __construct(
         public DateTimeImmutable $sourceTime,

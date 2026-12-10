@@ -1,62 +1,62 @@
-# Zeitzonen-Pipeline als Schritt-Kette (PHP)
+# Timezone Pipeline as a Step Chain (PHP)
 
-Rechnet eine Ortszeit aus Zone A in Zone B um. Dafür läuft sie durch vier
-Stufen, die nacheinander ausgeführt werden. Jede Stufe prüft zuerst ihre
-Eingabe und rechnet dann:
+Converts a local time from zone A into zone B. To do so it passes through
+four stages, which are executed one after another. Each stage first validates
+its input and then computes:
 
 ```
-ConversionRequest ──[1 Eingabe validieren]──▶ ValidatedRequest
-                  ──[2 in Zielzone umformen]─▶ ConvertedTime
-                  ──[3 Ergebnis prüfen]──────▶ VerifiedConversion
-                  ──[4 ausgeben]─────────────▶ ConversionReport
+ConversionRequest ──[1 validate input]─────────▶ ValidatedRequest
+                  ──[2 convert to target zone]─▶ ConvertedTime
+                  ──[3 verify result]──────────▶ VerifiedConversion
+                  ──[4 output]─────────────────▶ ConversionReport
 ```
 
-Schlägt eine Stufe fehl, bricht die Kette mit einer typisierten Exception ab.
-Diese nennt die Stufe und einen maschinenlesbaren `ErrorCode`.
+If a stage fails, the chain breaks off with a typed exception.
+It names the stage and a machine-readable `ErrorCode`.
 
-## Einstiegspunkte
+## Entry points
 
-| Zweck | Befehl |
+| Purpose | Command |
 |-------|--------|
 | **Demo** | `php demo.php` |
 | **Tests** | `php tests.php` |
-| Einzelne Umrechnung | `php demo.php "2024-10-27 02:30" Europe/Berlin Asia/Tokyo earlier` |
-| Tests filtern | `php tests.php DST` · `php tests.php Pflicht` |
-| Lint + Demo + Tests | `bash verify.sh` |
+| Single conversion | `php demo.php "2024-10-27 02:30" Europe/Berlin Asia/Tokyo earlier` |
+| Filter tests | `php tests.php DST` · `php tests.php Pflicht` |
+| Lint + demo + tests | `bash verify.sh` |
 
-Voraussetzung: PHP ≥ 8.3. Es gibt keine Abhängigkeiten, kein Composer und
-keine Erweiterungen außerhalb des Standardumfangs.
+Requirement: PHP ≥ 8.3. There are no dependencies, no Composer, and
+no extensions beyond the standard scope.
 
-### Exit-Codes
+### Exit codes
 
-- `php tests.php`: `0` = alle Tests grün, `1` = mindestens ein Test fehlgeschlagen oder kein Test gelaufen.
-- `php demo.php` ohne Argumente: `0`. Die vorgeführten Fehlerszenarien sind gewollt.
-- `php demo.php <Ortszeit> <Quellzone> <Zielzone> [reject|earlier|later]`:
-  `0` = Erfolg, `1` = Pipeline-Fehler (auf STDERR), `2` = falscher Aufruf.
+- `php tests.php`: `0` = all tests green, `1` = at least one test failed or no test ran.
+- `php demo.php` without arguments: `0`. The error scenarios shown are intentional.
+- `php demo.php <local time> <source zone> <target zone> [reject|earlier|later]`:
+  `0` = success, `1` = pipeline error (on STDERR), `2` = wrong invocation.
 
-## Eingabe
+## Input
 
-- **Ortszeit:** `YYYY-MM-DDTHH:MM[:SS]` (statt `T` ist auch ein Leerzeichen
-  erlaubt), ohne Offset. Jahr 0001–9999.
-- **Zonen:** IANA-Namen in exakter Schreibweise, z. B. `Europe/Berlin`, `UTC`.
-  Feste Offsets (`+02:00`) und Abkürzungen (`CEST`) werden abgelehnt.
-- **Mehrdeutige Ortszeit** (Uhr wird zurückgestellt): Die Standard-Policy
-  `reject` meldet einen Fehler. Mit `earlier` bzw. `later` wird bewusst eine
-  der beiden Varianten gewählt.
+- **Local time:** `YYYY-MM-DDTHH:MM[:SS]` (a space is also allowed
+  instead of `T`), without offset. Year 0001–9999.
+- **Zones:** IANA names in exact spelling, e.g. `Europe/Berlin`, `UTC`.
+  Fixed offsets (`+02:00`) and abbreviations (`CEST`) are rejected.
+- **Ambiguous local time** (the clocks go back): the default policy
+  `reject` reports an error. With `earlier` or `later` one of the two
+  variants is chosen deliberately.
 
-## Fehlercodes
+## Error codes
 
-| Stufe | Exception | `ErrorCode` |
+| Stage | Exception | `ErrorCode` |
 |-------|-----------|-------------|
-| 1 Eingabe validieren | `InputValidationException` | `EMPTY_INPUT`, `MALFORMED_TIMESTAMP`, `INVALID_DATE_TIME`, `UNKNOWN_TIME_ZONE`, `NONEXISTENT_LOCAL_TIME`, `AMBIGUOUS_LOCAL_TIME` |
-| 2 in Zielzone umformen | `ConversionException` | `UNSUPPORTED_TIME_ZONE_TYPE`, `YEAR_OUT_OF_RANGE` |
-| 3 Ergebnis prüfen | `VerificationException` | `UNSUPPORTED_TIME_ZONE_TYPE`, `INSTANT_MISMATCH`, `TARGET_ZONE_MISMATCH`, `DAY_SHIFT_MISMATCH`, `YEAR_OUT_OF_RANGE` |
-| 4 ausgeben | `OutputException` | `YEAR_OUT_OF_RANGE` |
+| 1 validate input | `InputValidationException` | `EMPTY_INPUT`, `MALFORMED_TIMESTAMP`, `INVALID_DATE_TIME`, `UNKNOWN_TIME_ZONE`, `NONEXISTENT_LOCAL_TIME`, `AMBIGUOUS_LOCAL_TIME` |
+| 2 convert to target zone | `ConversionException` | `UNSUPPORTED_TIME_ZONE_TYPE`, `YEAR_OUT_OF_RANGE` |
+| 3 verify result | `VerificationException` | `UNSUPPORTED_TIME_ZONE_TYPE`, `INSTANT_MISMATCH`, `TARGET_ZONE_MISMATCH`, `DAY_SHIFT_MISMATCH`, `YEAR_OUT_OF_RANGE` |
+| 4 output | `OutputException` | `YEAR_OUT_OF_RANGE` |
 
-Alle vier Exceptions erben von `PipelineException`. Diese bietet `stage()`,
-`$error` und `describe()`.
+All four exceptions inherit from `PipelineException`. It offers `stage()`,
+`$error` and `describe()`.
 
-## Verwendung als Bibliothek
+## Use as a library
 
 ```php
 require 'bootstrap.php';
@@ -77,24 +77,24 @@ try {
 }
 ```
 
-Jede Stufe lässt sich auch einzeln verwenden und testen. Jede hat
-`apply()` (= `validate()` + Berechnung) und ein öffentliches `validate()`.
+Each stage can also be used and tested individually. Each has
+`apply()` (= `validate()` + computation) and a public `validate()`.
 
-## Struktur
+## Structure
 
 ```
-bootstrap.php            Autoloader (TzPipeline\ → src/) + Warnungen → ErrorException
+bootstrap.php            Autoloader (TzPipeline\ → src/) + warnings → ErrorException
 demo.php                 Demo / CLI
-tests.php                Test-Einstieg (eigenes Mini-Harness)
+tests.php                Test entry point (own mini harness)
 src/
-  TimezonePipeline.php   die Kette: verbindet die vier Stufen
-  Stage/                 die vier Stufen + StageId
-  Model/                 unveränderliche DTOs zwischen den Stufen, Policy- und Ergebnis-Enums
-  Time/                  Parser, Zonen-Whitelist, Ortszeit-Auflösung (DST), Kalendertage, Jahresbereich
-  Error/                 ErrorCode + Exception-Hierarchie
+  TimezonePipeline.php   the chain: connects the four stages
+  Stage/                 the four stages + StageId
+  Model/                 immutable DTOs between the stages, policy and result enums
+  Time/                  parser, zone whitelist, local-time resolution (DST), calendar days, year range
+  Error/                 ErrorCode + exception hierarchy
 tests/
   Harness/               TestSuite, Assert, AssertionFailed
-  *Test.php              ein Testfile je Komponente + End-to-end (TimezonePipelineTest)
+  *Test.php              one test file per component + end-to-end (TimezonePipelineTest)
 ```
 
-Entscheidungen und ihre Begründungen stehen in [`DECISIONS.md`](DECISIONS.md).
+Decisions and their rationales are in [`DECISIONS.md`](DECISIONS.md).

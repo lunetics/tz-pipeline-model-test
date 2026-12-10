@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TzPipeline\Model;
 
-/** Ausgang von Stufe 4 und damit Endergebnis der Pipeline. */
+/** Output of stage 4 and thus the final result of the pipeline. */
 final readonly class ConversionReport
 {
     public function __construct(
@@ -12,7 +12,7 @@ final readonly class ConversionReport
         public ZonedTimeView $target,
         public int $dayShift,
         public LocalTimeKind $localTimeKind,
-        /** Menschenlesbare Zusammenfassung in einer Zeile. */
+        /** Human-readable one-line summary. */
         public string $summary,
     ) {
     }

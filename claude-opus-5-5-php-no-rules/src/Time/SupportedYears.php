@@ -7,11 +7,12 @@ namespace TzPipeline\Time;
 use DateTimeImmutable;
 
 /**
- * Unterstützter Jahresbereich 0001–9999 (vierstellige Jahre gemäß ISO 8601).
+ * Supported year range 0001–9999 (four-digit years per ISO 8601).
  *
- * PHP selbst rechnet auch mit Jahr 10000+ weiter – das Ergebnis wäre aber im
- * Ausgabeformat nicht mehr eindeutig darstellbar. Deshalb prüfen Eingabe,
- * Umrechnung, Ergebnisprüfung und Ausgabe gegen genau diese Grenze.
+ * PHP itself keeps computing with year 10000+ – but the result would no
+ * longer be unambiguously representable in the output format. That is why
+ * input, conversion, result verification and output all check against
+ * exactly this boundary.
  */
 final class SupportedYears
 {

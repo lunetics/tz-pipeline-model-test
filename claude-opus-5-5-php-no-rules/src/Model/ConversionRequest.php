@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace TzPipeline\Model;
 
 /**
- * Rohe, ungeprüfte Eingabe der Pipeline (Eingang von Stufe 1).
+ * Raw, unvalidated pipeline input (input of stage 1).
  *
- * Bewusst nur Strings: Die Validierung ist Aufgabe von Stufe 1, nicht des
- * Konstruktors – so kann jede fehlerhafte Eingabe überhaupt erst dargestellt
- * und als typisierter Fehler gemeldet werden.
+ * Deliberately only strings: validation is stage 1's job, not the
+ * constructor's – that way any faulty input can even be represented and
+ * reported as a typed error.
  */
 final readonly class ConversionRequest
 {
     /**
-     * @param string $localTime  Ortszeit in Zone A, Format "YYYY-MM-DDTHH:MM[:SS]" (ohne Offset)
-     * @param string $sourceZone IANA-Zonenname von Zone A, z. B. "Europe/Berlin"
-     * @param string $targetZone IANA-Zonenname von Zone B, z. B. "Asia/Tokyo"
+     * @param string $localTime  local time in zone A, format "YYYY-MM-DDTHH:MM[:SS]" (without offset)
+     * @param string $sourceZone IANA zone name of zone A, e.g. "Europe/Berlin"
+     * @param string $targetZone IANA zone name of zone B, e.g. "Asia/Tokyo"
      */
     public function __construct(
         public string $localTime,

@@ -9,26 +9,26 @@ use DateTimeZone;
 use RuntimeException;
 
 /**
- * Bildet eine Wanduhrzeit in einer Zone auf ALLE passenden Zeitpunkte ab.
+ * Maps a wall-clock time in a zone onto ALL matching instants.
  *
- *  - 0 Treffer: die Ortszeit existiert nicht (Lücke, z. B. Sommerzeitbeginn
- *    02:00→03:00 oder der übersprungene 30.12.2011 in Pacific/Apia)
- *  - 1 Treffer: eindeutig
- *  - 2 Treffer: mehrdeutig (Rückstellung der Uhr)
+ *  - 0 hits: the local time does not exist (gap, e.g. the start of daylight
+ *    saving 02:00→03:00 or the skipped 30.12.2011 in Pacific/Apia)
+ *  - 1 hit: unambiguous
+ *  - 2 hits: ambiguous (the clocks go back)
  *
- * Verfahren: Alle Offsets, die die Zone im Umfeld der Ortszeit annimmt, werden
- * gesammelt; für jeden Offset wird der Kandidat „Wanduhr − Offset“ gebildet und
- * nur behalten, wenn er in der Zone tatsächlich wieder genau diese Wanduhr zeigt.
- * Damit hängt die Logik nicht an PHPs stillschweigender Korrektur
- * (Lücke → vorwärts schieben, Mehrdeutigkeit → eine Variante wählen) und
- * funktioniert auch für 30-Minuten-Umstellungen (Australia/Lord_Howe).
+ * Procedure: all offsets the zone takes around the local time are collected;
+ * for each offset the candidate "wall clock − offset" is formed and kept only
+ * if it actually shows exactly this wall clock again in the zone. The logic
+ * therefore does not hang on PHP's implicit correction (gap → shift forward,
+ * ambiguity → pick one variant) and also works for 30-minute transitions
+ * (Australia/Lord_Howe).
  */
 final class LocalTimeResolver
 {
-    /** Größer als jede mögliche Offset-Differenz (−12 h … +14 h = 26 h). */
+    /** Larger than any possible offset difference (−12 h … +14 h = 26 h). */
     private const int SEARCH_WINDOW_SECONDS = 2 * 86_400;
 
-    /** @return list<DateTimeImmutable> aufsteigend nach Zeitpunkt, jeweils in $zone */
+    /** @return list<DateTimeImmutable> ascending by instant, each in $zone */
     public function resolve(LocalDateTime $local, DateTimeZone $zone): array
     {
         $wallSeconds = $local->secondsAsIfUtc();
@@ -47,7 +47,7 @@ final class LocalTimeResolver
         return array_values($candidates);
     }
 
-    /** @return list<int> alle UTC-Offsets (Sekunden), die $zone im Suchfenster annimmt */
+    /** @return list<int> all UTC offsets (seconds) the zone takes within the search window */
     private function offsetsAround(int $wallSeconds, DateTimeZone $zone): array
     {
         $transitions = $zone->getTransitions(
