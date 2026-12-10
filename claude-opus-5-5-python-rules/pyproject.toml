@@ -1,0 +1,27 @@
+# Nur Werkzeug-Konfiguration, eine Datei für alle Werkzeuge.
+# Kein [project]-Block: die Aufgabe verlangt ein Skript ohne Installation und ohne Abhängigkeiten.
+
+[tool.ruff]
+target-version = "py311"
+# 100 statt 88: deutsche Fehlermeldungen und Docstrings brechen sonst mitten im Satz um.
+line-length = 100
+
+[tool.ruff.lint]
+# Positivliste statt ALL; ASYNC fehlt (keine Async-Fläche), PT fehlt
+# (die Aufgabe verlangt unittest, PT009 würde jedes self.assertEqual melden).
+select = ["F", "E", "W", "B", "UP", "SIM", "C4", "S", "I", "BLE", "TRY", "RET", "DTZ", "TC", "T201", "RUF", "PGH004"]
+ignore = [
+    "TRY003",  # unterscheidet Domänenfehler nicht vom Hilfsfehler; Kontext steht in Attributen
+    "SIM105",  # schlägt suppress(Exception) vor, danach meldet keine Regel mehr etwas
+    "RUF001",  # meldet deutsche Typografie (–, „“) systematisch falsch
+    "RUF002",  # dito
+    "RUF003",  # dito
+]
+
+[tool.ruff.lint.per-file-ignores]
+"demo.py" = ["T201"]  # Die Demo IST Konsolenausgabe.
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+enable_error_code = ["ignore-without-code", "truthy-bool", "truthy-iterable", "possibly-undefined", "unused-awaitable"]

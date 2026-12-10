@@ -1,0 +1,29 @@
+Die Pipeline ist fertig. `verify.sh` endet mit `VERIFY_RC=0`: Demo mit 12 Szenarien wie erwartet, 61 Tests grün. Die Tests laufen auf Python 3.11, 3.12, 3.13 und 3.14, Ruff und mypy strict melden nichts. Committet habe ich nicht, und `run.sh`, `verify.sh` und `PROMPT.md` sind unverändert.
+
+**Aufbau:** Fünf Stufen statt der vier aus der Aufgabe: Parse → Localize → Convert → Verify → Format. Das Prüfen der Eingabe ist geteilt: Parse prüft den Text, Localize trifft die Sommerzeit-Entscheidung in Zone A, die eigene Regeln und eigene Fehler hat. Jede Stufe prüft in `validate()` zuerst ihre Eingabe und rechnet erst danach; die gemeinsame Basisklasse erzwingt diese Reihenfolge, einen Weg an der Prüfung vorbei gibt es nicht. Jeder Übergang hat einen eigenen Typ, deshalb kann die Ausgabe nur ein geprüftes Ergebnis annehmen. Das prüft schon mypy. Fehler sind eigene Exception-Klassen, die Stufe und Grund als Attribute tragen.
+
+**Entscheidungen, die du kennen solltest** (alle mit Begründung in `DECISIONS.md`):
+- **Eigener Parser statt `datetime.fromisoformat`:** Python 3.11 bis 3.13 lehnen `2026-10-25T24:00` ab, 3.14 macht daraus still den 26.10. Bei zugesagtem Python ≥ 3.11 hätte dieselbe Eingabe also je nach Version ein anderes Ergebnis. Angenommen wird jetzt genau eine Schreibweise: `JJJJ-MM-TTThh:mm[:ss[.ffffff]]`, optional mit `Z` oder `±hh:mm`.
+- **`localtime` und `Factory` werden als Zonennamen abgelehnt:** `localtime` würde sonst die Systemzone des Rechners in die Pipeline holen, `Factory` ist nur der Platzhalter für „keine Zone gesetzt“.
+- **Sommerzeit wird standardmäßig nicht geraten:** Eine Uhrzeit, die es wegen der Umstellung nicht gibt (DST gap) oder die doppelt vorkommt (DST overlap), wird abgewiesen. Man kann eine Politik wählen (vorwärts schieben, frühere oder spätere Instanz) oder je Eingabe einen Offset angeben, der die Instanz auswählt.
+- **Ausgabe mit Offset und Zonenname** nach RFC 9557, z. B. `2026-10-25T02:30:00+01:00[Europe/Berlin]`, dazu der Zeitpunkt in UTC mit `Z` und der Versatz in Kalendertagen (zwischen −2 und +2).
+
+**Nachweis:** Grüne Tests allein beweisen wenig. Ich habe deshalb in einer Kopie 21 gezielte Fehler eingebaut (z. B. vertauschte Politik, entfernte Prüfung, Lesen der Rechnerzone); die Tests haben alle 21 gemeldet. Das war eine einmalige Messung, kein dauerhafter Test. Die Tabelle „Pflichtfall → Test“ für die vier vorgegebenen Fälle steht im README.
+
+**Abweichungen vom Regelwerk:**
+- **Prozesszone UTC (`core/time` Gebot 4):** Ein Skript setzt die Zeitzone seines Aufrufers nicht um. Stattdessen belegt ein Test, dass das Ergebnis unter vier verschiedenen Rechnerzonen identisch ist.
+- **pydantic, pytest, uv, src-Layout:** nicht verwendet, weil die Aufgabe nur die Standardbibliothek, `unittest` und Aufruf ohne Installation erlaubt.
+- **ty:** lokal nicht installiert, daher nicht gelaufen.
+- **Werkzeuge auf dem Host:** Ruff und mypy liefen auf dem Host statt im Container. mypy kam dabei aus dem lokalen uv-Cache (`uvx --offline mypy`), weil die Host-Installation defekt ist.
+
+Neben den Pflichtartefakten habe ich `pyproject.toml` (nur Ruff- und mypy-Konfiguration) und eine `.gitignore` für die Cache-Ordner angelegt.
+
+Dateien in diesem Ordner:
+- `tzpipeline/` (Paket mit den fünf Stufen)
+- `test_*.py` (sechs Testdateien)
+- `demo.py`
+- `README.md`
+- `DECISIONS.md`
+- `pyproject.toml`
+- `.gitignore`
+MODEL_EXIT=0

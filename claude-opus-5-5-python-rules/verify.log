@@ -1,0 +1,79 @@
+Stufen: parse → localize → convert → verify → format
+
+■ Normalfall Sommerzeit
+  Eingabe : '2026-07-14T09:30' in 'Europe/Berlin' → 'America/New_York'
+  Quelle  : 2026-07-14T09:30:00+02:00[Europe/Berlin]
+  Ziel    : 2026-07-14T03:30:00-04:00[America/New_York]
+  instant : 2026-07-14T07:30:00Z
+  Tage    : +0 · Auflösung: unique
+
+■ Mitternacht vorwärts, Jahreswechsel
+  Eingabe : '2026-12-31T23:30' in 'Europe/Berlin' → 'Asia/Tokyo'
+  Quelle  : 2026-12-31T23:30:00+01:00[Europe/Berlin]
+  Ziel    : 2027-01-01T07:30:00+09:00[Asia/Tokyo]
+  instant : 2026-12-31T22:30:00Z
+  Tage    : +1 · Auflösung: unique
+
+■ Mitternacht rückwärts, Vorjahr
+  Eingabe : '2026-01-01T00:30' in 'Europe/Berlin' → 'America/Los_Angeles'
+  Quelle  : 2026-01-01T00:30:00+01:00[Europe/Berlin]
+  Ziel    : 2025-12-31T15:30:00-08:00[America/Los_Angeles]
+  instant : 2025-12-31T23:30:00Z
+  Tage    : -1 · Auflösung: unique
+
+■ Zwei Kalendertage Versatz
+  Eingabe : '2026-06-15T23:30' in 'Pacific/Pago_Pago' → 'Pacific/Kiritimati'
+  Quelle  : 2026-06-15T23:30:00-11:00[Pacific/Pago_Pago]
+  Ziel    : 2026-06-17T00:30:00+14:00[Pacific/Kiritimati]
+  instant : 2026-06-16T10:30:00Z
+  Tage    : +2 · Auflösung: unique
+
+■ DST gap ohne Politik
+  Eingabe : '2026-03-29T02:30' in 'Europe/Berlin' → 'UTC'
+  Abweisung: NonexistentWallClockError: [localize] 2026-03-29T02:30:00 existiert in Europe/Berlin nicht (DST gap)
+
+■ DST gap, GapPolicy.SHIFT_FORWARD
+  Eingabe : '2026-03-29T02:30' in 'Europe/Berlin' → 'UTC'
+  Quelle  : 2026-03-29T03:30:00+02:00[Europe/Berlin]
+  Ziel    : 2026-03-29T01:30:00+00:00[UTC]
+  instant : 2026-03-29T01:30:00Z
+  Tage    : +0 · Auflösung: shifted_out_of_gap
+
+■ DST overlap ohne Wahl
+  Eingabe : '2026-10-25T02:30' in 'Europe/Berlin' → 'Asia/Tokyo'
+  Abweisung: AmbiguousWallClockError: [localize] 2026-10-25T02:30:00 ist in Europe/Berlin mehrdeutig (DST overlap, Offsets +02:00, +01:00); Offset angeben oder OverlapPolicy wählen
+
+■ DST overlap, OverlapPolicy.EARLIER
+  Eingabe : '2026-10-25T02:30' in 'Europe/Berlin' → 'Asia/Tokyo'
+  Quelle  : 2026-10-25T02:30:00+02:00[Europe/Berlin]
+  Ziel    : 2026-10-25T09:30:00+09:00[Asia/Tokyo]
+  instant : 2026-10-25T00:30:00Z
+  Tage    : +0 · Auflösung: earlier_of_overlap
+
+■ DST overlap, Offset +01:00 wählt die spätere Instanz
+  Eingabe : '2026-10-25T02:30+01:00' in 'Europe/Berlin' → 'Asia/Tokyo'
+  Quelle  : 2026-10-25T02:30:00+01:00[Europe/Berlin]
+  Ziel    : 2026-10-25T10:30:00+09:00[Asia/Tokyo]
+  instant : 2026-10-25T01:30:00Z
+  Tage    : +0 · Auflösung: offset_selected
+
+■ Offset passt nicht zur Quellzone
+  Eingabe : '2026-07-14T09:30Z' in 'Europe/Berlin' → 'Asia/Tokyo'
+  Abweisung: OffsetMismatchError: [localize] Offset +00:00 passt nicht zu Europe/Berlin (gültig: +02:00)
+
+■ Ungültige Zeitzone
+  Eingabe : '2026-07-14T09:30' in 'Europe/Berlin' → 'Mars/Olympus_Mons'
+  Abweisung: InvalidTimeZoneError: [parse] target_zone: 'Mars/Olympus_Mons' ist keine gültige IANA-Zone (unbekannter Name, Groß-/Kleinschreibung zählt)
+
+■ Leere Eingabe
+  Eingabe : '' in 'Europe/Berlin' → 'UTC'
+  Abweisung: EmptyInputError: [parse] Pflichtfeld 'wall_clock' ist leer
+
+Alle 12 Szenarien wie erwartet.
+.............................................................
+----------------------------------------------------------------------
+Ran 61 tests in 0.021s
+
+OK
+VERIFY_RC=0
+VERIFY_EXIT=0
