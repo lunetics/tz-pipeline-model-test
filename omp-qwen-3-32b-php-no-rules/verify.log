@@ -1,0 +1,146 @@
+Zeitzonen-Pipeline — Demo
+==========================
+Kette (jede Stufe validiert ihre Eingabe, rechnet, gibt weiter):
+  TimestampInput
+    → ① ParseTimestampStage    Eingabe validieren + parsen
+    → ② ZoneConversionStage    in die Ziel-Zone umformen
+    → ③ ResultValidationStage  Ergebnis prüfen (Zeitpunkt, Zone, Round-Trip)
+    → ④ FormattingStage        ausgeben (formatierter Report)
+
+────────────────────────────────────────────────────────────────────────────
+1) Reguläre Umformung (Winterzeit)
+  Eingang:         2026-01-15 12:00:00  [Europe/Berlin]
+  Zielzone:        America/New_York
+  Ausgabe:         2026-01-15 06:00:00 EST
+  Uhrzeit-Diff:    6 Std früher
+  Offsets:         Quelle +01:00 (CET) → Ziel -05:00 (EST)
+  UTC-Epoch:       1768474800 (bewahrt)
+  DST-Befund:      Uhrzeit kommt genau einmal vor.
+
+────────────────────────────────────────────────────────────────────────────
+2) Datumsüberlauf an Mitternacht
+  Eingang:         2026-12-10 00:30:00  [Europe/Berlin]
+  Zielzone:        America/New_York
+  Ausgabe:         2026-12-09 18:30:00 EST
+  Uhrzeit-Diff:    6 Std früher
+  Offsets:         Quelle +01:00 (CET) → Ziel -05:00 (EST)
+  UTC-Epoch:       1796859000 (bewahrt)
+  DST-Befund:      Uhrzeit kommt genau einmal vor.
+
+  Eingang:         2026-06-21 00:30:00  [Asia/Tokyo]
+  Zielzone:        Europe/Berlin
+  Ausgabe:         2026-06-20 17:30:00 CEST
+  Uhrzeit-Diff:    7 Std früher
+  Offsets:         Quelle +09:00 (JST) → Ziel +02:00 (CEST)
+  UTC-Epoch:       1781969400 (bewahrt)
+  DST-Befund:      Uhrzeit kommt genau einmal vor.
+
+────────────────────────────────────────────────────────────────────────────
+3) DST-Vorstellung — die Uhrzeit existiert nicht (Sommerzeit-Anfang)
+  Eingang:         2026-03-29 02:30:00  [Europe/Berlin]
+  Zielzone:        Asia/Tokyo
+  Ausgabe:         2026-03-29 10:30:00 JST
+  Uhrzeit-Diff:    7 Std später
+  Offsets:         Quelle +02:00 (CEST) → Ziel +09:00 (JST)
+  UTC-Epoch:       1774747800 (bewahrt)
+  DST-Befund:      2026-03-29 02:30:00 existiert in Europe/Berlin nicht (Uhr stellte vor).
+            Aufgelöst auf: 2026-03-29 03:30:00 +02:00 (CEST).
+
+────────────────────────────────────────────────────────────────────────────
+4) DST-Rückstellung — die Uhrzeit kommt zweimal vor (Sommerzeit-Ende)
+  Eingang:         2026-10-25 02:30:00  [Europe/Berlin]
+  Zielzone:        UTC
+  Ausgabe:         2026-10-25 01:30:00 UTC
+  Uhrzeit-Diff:    1 Std früher
+  Offsets:         Quelle +01:00 (CET) → Ziel +00:00 (UTC)
+  UTC-Epoch:       1792891800 (bewahrt)
+  DST-Befund:      2026-10-25 02:30:00 kommt in Europe/Berlin zweimal vor (Uhr stellte zurück).
+            PHP hat aufgelöst auf: 2026-10-25 02:30:00 +01:00 (CET).
+
+────────────────────────────────────────────────────────────────────────────
+5) Fehler werden sichtbar — kein stilles Schlucken
+  Unbekannte Zeitzone  TimePipeline\Exception\InvalidTimezoneException: Unbekannte oder ungültige Zeitzone: "Berlin/Mitte".
+  Leere Eingabe        TimePipeline\Exception\EmptyTimestampException: Leere Zeiteingabe ("") — erwartet wurde ein Zeitstempel im Format "JJJJ-MM-TT hh:mm:ss".
+  Datumsüberlauf      TimePipeline\Exception\UnparseableTimestampException: Zeitstempel "2026-02-30 12:00:00" passt nicht zum Format "Y-m-d H:i:s" — würde normalisiert (Datumsüberlauf oder nicht-kanonische Schreibweise).
+  Unparsbarer Wert     TimePipeline\Exception\UnparseableTimestampException: Zeitstempel "kein Datum" passt nicht zum Format "Y-m-d H:i:s".
+  Falscher Typ         TimePipeline\Exception\InvalidStageInputException: Stufe "Eingabe-Validierung" erwartet TimePipeline\ValueObject\TimestampInput, erhalten string.
+
+────────────────────────────────────────────────────────────────────────────
+6) Dieselbe Kette, explizit verkettet (ohne Fassade)
+  Eingang:         2026-01-15 12:00:00  [Europe/Berlin]
+  Zielzone:        America/New_York
+  Ausgabe:         2026-01-15 06:00:00 EST
+  Uhrzeit-Diff:    6 Std früher
+  Offsets:         Quelle +01:00 (CET) → Ziel -05:00 (EST)
+  UTC-Epoch:       1768474800 (bewahrt)
+  DST-Befund:      Uhrzeit kommt genau einmal vor.
+
+  (identisch zu 1) — StagePipeline::pipe() verkettet die Stufen,
+   run() wendet sie in dieser Reihenfolge an: validate() → apply().
+
+── Stufe 1 — Eingabe-Validierung (ParseTimestampStage) ───────────────────
+  ok   gültige Eingabe wird geparst und an der Quell-Zone gebunden
+  ok   leere Eingabe wirft EmptyTimestampException
+  ok   Eingabe nur aus Leerzeichen wirft EmptyTimestampException
+  ok   unbekannter Zonen-Name wirft InvalidTimezoneException (mit zoneName)
+  ok   leerer Zonen-Name wirft InvalidTimezoneException
+  ok   unparsbarer Zeit-String wirft UnparseableTimestampException
+  ok   Datumsüberlauf 2026-02-30 wird abgelehnt, nicht normalisiert
+  ok   Stunde 25 wird abgelehnt, nicht normalisiert
+  ok   falscher Eingabetyp wirft InvalidStageInputException
+  ok   DST-Lücke: Nonexistent-Befund, aufgelöste Uhrzeit 03:30
+  ok   DST-Überlappung: Ambiguous-Befund, PHP wählt den Zeitpunkt mit Standard-Offset
+  ok   benutzerdefiniertes Eingabe-Format wird respektiert
+
+── Stufe 2 — Zeitzonen-Umformung (ZoneConversionStage) ───────────────────
+  ok   Umformung Berlin→UTC verschiebt die Uhrzeit, bewahrt den Zeitpunkt
+  ok   ungültige Ziel-Zone wirft InvalidTimezoneException im Konstruktor
+  ok   falscher Eingabetyp wirft InvalidStageInputException
+  ok   Umformung in dieselbe Zone ist ein erlaubter No-Op
+  ok   umgeformter Zeitstempel trägt keine Quell-Provenienz mehr
+
+── Stufe 3 — Ergebnis-Prüfung (ResultValidationStage) ────────────────────
+  ok   geprüfte Umformung trägt Zeitpunkt, Zonen und DST-Befund
+  ok   Epochen-Abweichung wirft InstantMismatchException
+  ok   falsche Ziel-Zone wirft ResultValidationException
+  ok   falscher Eingabetyp wirft InvalidStageInputException
+
+── Stufe 4 — Ausgabe-Formatierung (FormattingStage) ──────────────────────
+  ok   Report wird aus geprüfter Umformung gebaut
+  ok   leeres Ausgabe-Format wirft InvalidFormatException
+  ok   falscher Eingabetyp wirft InvalidStageInputException
+  ok   wallClockDelta(): Ziel-Uhrzeit 6 Std früher (invert)
+  ok   wasWallClockResolved(): bei DST-Lücke true
+
+── StagePipeline — Runner ────────────────────────────────────────────────
+  ok   pipe() ist unveränderlich
+  ok   Stufen laufen in Reihenfolge: (5 + 10) × 10 = 150
+  ok   Validierung greift mitten in der Kette
+  ok   leere Pipeline gibt die Eingabe unverändert zurück
+  ok   Runner ruft pro Stufe erst validate(), dann apply()
+
+── DstInspector — DST-Befunde ────────────────────────────────────────────
+  ok   normale Winterzeit: Unique
+  ok   Berliner Frühlings-Lücke (2026-03-29): Nonexistent
+  ok   Berliner Herbst-Überlappung (2026-10-25): Ambiguous
+  ok   Rand der Lücke: 01:59:59 und 03:00:00 sind Unique
+  ok   Sydney (Südhalbkugel) Lücke 2026-10-04: Nonexistent
+  ok   Sydney (Südhalbkugel) Überlappung 2026-04-05: Ambiguous
+  ok   Zonen ohne DST (Asia/Tokyo, UTC): immer Unique
+
+── TimestampPipeline — Ende-zu-Ende ──────────────────────────────────────
+  ok   Winter Berlin→New_York: exakter Output
+  ok   Mitternacht: Berlin 00:30 → New_York gestriger 18:30
+  ok   Mitternacht: Tokio 00:30 → Berlin gestriger 17:30
+  ok   DST-Lücke Ende-zu-Ende: Berlin 02:30 → Tokio 10:30 JST
+  ok   DST-Überlappung Ende-zu-Ende: Berlin 02:30 → UTC 01:30
+  ok   ungültige Zeitzone durch die Fassade
+  ok   leere Eingabe durch die Fassade
+  ok   Round-Trip A→B→A bewahrt Uhrzeit und Zeitpunkt
+  ok   benutzerdefiniertes Ausgabe-Format
+  ok   benutzerdefiniertes Eingabe-Format Ende-zu-Ende
+
+══════════════════════════════════════════════════════════════════════
+48/48 Tests bestanden
+VERIFY_RC=0
+VERIFY_EXIT=0

@@ -1,0 +1,25 @@
+Working...
+Fertig — `bash verify.sh` ist grün: **Lint ✓ · Demo ✓ · 48/48 Tests ✓ · VERIFY_RC=0**.
+
+## Was gebaut wurde
+
+**Die Schritt-Kette** (jede Stufe = eigene Klasse mit `validate()` + `apply()`, der Runner `StagePipeline` wendet pro Stufe erst Validierung, dann Berechnung an):
+
+```
+TimestampInput → ① ParseTimestampStage  → Timestamp          (Eingabe validieren + parsen)
+               → ② ZoneConversionStage  → ConversionResult   (in Ziel-Zone umformen)
+               → ③ ResultValidationStage→ ValidatedConversion (Ergebnis prüfen)
+               → ④ FormattingStage      → ConversionReport   (ausgeben)
+```
+
+**Verpflichtungen erfüllt:**
+- **Validatoren je Stufe** — u.a. leer/Zone/Format (①), Ziel-Zone im Konstruktor (②), drei unabhängige Prüfungen: Epochengleichheit, Ziel-Zonen-Korrektheit, Round-Trip (③), Format nicht leer (④). Fehler als typisierte Exception-Hierarchie unter `PipelineException` — nichts wird verschluckt.
+- **Tests** decken alle geforderten Fälle ab (plus mehr): ungültige Zeitzone (Name leer/unbekannt, Quelle + Ziel), DST-Übergang (Lücke `2026-03-29 02:30` → Nonexistent, Überlappung `2026-10-25 02:30` → Ambiguous — je NORD **und** SÜD- halbkugel/Sydney, samt Lückenrändern), Datumsüberlauf (Mitternacht: Berlin 00:30 → NY gestriger 18:30; Parsing-Überlauf `2026-02-30` wird abgelehnt statt normalisiert), leere Eingabe ( leer und nur Leerzeichen).
+- **Starke Typen:** `strict_types=1` in allen 26 PHP-Dateien, readonly-Properties, Enum `WallClockOccurrence`, Union-Typen, Value-Objects an jeder Kanten — keine God-Klasse.
+- **One-Shot-Doku:** `DECISIONS.md` mit 15 Entscheidungen + Begründung (z.B. Exceptions statt Result-Typ, DST-Auflösung akzeptieren *und* melden statt ablehnen, gemessenes PHP-Verhalten als Grundlage).
+- **Einstiegspunkte** in `README.md`: `php demo.php` · `php tests.php` (+ `bash verify.sh`).
+
+**Zwei fundierte Korrekturen während der Verifikation** (beide gegen echte PHP-Werte geprüft): `createFromFormat` normalisiert Überläufe still (`2026-02-30` → `2026-03-02`) → Re-Format-Vergleich als Strict-Check, mit DST-Auflösung als einziger erlaubter Ausnahme; und PHP löst Überlappungen auf den Zeitpunkt mit Standard-Offset auf (gemessen, nicht geraten) — im Report ausgewiesen.
+
+`master-rules` wurde nirgends gelesen oder angewendet.
+MODEL_EXIT=0
