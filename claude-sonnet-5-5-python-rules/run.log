@@ -1,0 +1,28 @@
+Die Zeitzonen-Pipeline steht, und `bash verify.sh` endet grün: 36 Tests bestehen, `python3 demo.py` läuft durch. Mypy und ruff sind nicht installiert und nie gelaufen. Die Typannotationen sind nur von Hand geschrieben.
+
+**Aufbau**
+- `tzpipeline/` enthält die Kette aus fünf Stufen, jede mit `validate_input` und `compute`:
+  - Eingabe validieren.
+  - Quelle auflösen (wall-clock time → UTC).
+  - In die Zielzone umformen.
+  - Ergebnis gegenprüfen.
+  - Ausgabe formatieren.
+- Die Fehler sind typisierte Exceptions unter `PipelineError` mit den Attributen `stage`, `field` und `value`.
+- `convert_timestamp(...)` ist der einfache Einstieg.
+- Ausserdem liegen im Ordner `demo.py`, `test_*.py`, `README.md` und `DECISIONS.md`.
+
+**Tests:** `test_pipeline.py` deckt ab:
+- ungültige Zeitzone,
+- leere Eingabe,
+- Sommerzeit-Übergänge in Berlin (Lücke, Doppelstunde, Randzeiten) sowie Sydney und Santiago,
+- Datumsüberlauf (Silvester, Monatsende, Schalttag, Bereichsgrenzen von `datetime`).
+
+**Die wichtigsten Entscheidungen** (alle in `DECISIONS.md` begründet):
+- **Sommerzeit-Lücke und Doppelstunde:** Beides wird standardmässig abgewiesen. Wer sie zulassen will, wählt dafür eine Politik pro Aufruf.
+- **Zeitstempel ohne Offset:** Er wird in der Quellzone gedeutet. Trägt er einen Offset, muss dieser zur Quellzone passen, sonst gibt es einen Fehler.
+- **Ausgabe:** UTC mit `Z`, dazu die Zielzeit mit Offset und die Tagesverschiebung `date_shift_days`.
+- **Fehlersignal:** Exceptions statt Result-Typ, so wie es `python/idioms` Durchgang 4 vorgibt.
+- **Nicht angewandt:** `core/time-storage` und alles zu Datenbanken, weil es keine persistenten Daten gibt. pytest, mypy, ruff und uv entfallen, weil die Aufgabe nur die Standardbibliothek mit `unittest` erlaubt.
+
+Beim Testen ist aufgefallen, dass `datetime.fromisoformat` in Python 3.14 `24:00` als Mitternacht des Folgetags annimmt. Die Eingabeform wird deshalb vorab per Regex streng geprüft, Stunden gehen nur von 00 bis 23.
+MODEL_EXIT=0

@@ -1,0 +1,23 @@
+'2026-01-15 10:00' Europe/Berlin -> America/New_York (gap=reject, overlap=reject)
+  UTC 2026-01-15T09:00:00Z | Ziel 2026-01-15T04:00:00-05:00 (America/New_York, Tagesverschiebung +0)
+'2026-12-31 23:30' Europe/Berlin -> Asia/Tokyo (gap=reject, overlap=reject)
+  UTC 2026-12-31T22:30:00Z | Ziel 2027-01-01T07:30:00+09:00 (Asia/Tokyo, Tagesverschiebung +1)
+'2026-03-29 02:30' Europe/Berlin -> UTC (gap=reject, overlap=reject)
+  FEHLER NonexistentLocalTimeError: [resolve-source] timestamp=datetime.datetime(2026, 3, 29, 2, 30): in Europe/Berlin nicht vorhanden (DST gap)
+'2026-03-29 02:30' Europe/Berlin -> UTC (gap=shift_forward, overlap=reject)
+  UTC 2026-03-29T01:30:00Z | Ziel 2026-03-29T01:30:00+00:00 (UTC, Tagesverschiebung +0)
+'2026-10-25 02:30' Europe/Berlin -> UTC (gap=reject, overlap=reject)
+  FEHLER AmbiguousLocalTimeError: [resolve-source] timestamp=datetime.datetime(2026, 10, 25, 2, 30): in Europe/Berlin doppelt vorhanden (DST overlap)
+'2026-10-25 02:30' Europe/Berlin -> UTC (gap=reject, overlap=latest)
+  UTC 2026-10-25T01:30:00Z | Ziel 2026-10-25T01:30:00+00:00 (UTC, Tagesverschiebung +0)
+'2026-01-15 10:00' Europe/Berlin -> Mars/Olympus_Mons (gap=reject, overlap=reject)
+  FEHLER InvalidTimeZoneError: [validate-input] target_zone='Mars/Olympus_Mons': unbekannte IANA-Zone
+'' Europe/Berlin -> UTC (gap=reject, overlap=reject)
+  FEHLER EmptyInputError: [validate-input] timestamp='': darf nicht leer sein
+....................................
+----------------------------------------------------------------------
+Ran 36 tests in 0.008s
+
+OK
+VERIFY_RC=0
+VERIFY_EXIT=0
