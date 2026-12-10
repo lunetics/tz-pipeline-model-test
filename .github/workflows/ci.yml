@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  facets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify all facets
+        run: |
+          rc=0
+          for f in */; do
+            [ -f "$f/verify.sh" ] || continue
+            echo "::group::$f"
+            bash "$f/verify.sh" || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc
