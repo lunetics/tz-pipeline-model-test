@@ -1,0 +1,39 @@
+Das PHP-Programm steht. `bash verify.sh` läuft ohne Fehler durch: Lint ist sauber, `php demo.php` endet mit Exit 0, und alle 82 Tests in `php tests.php` sind grün.
+
+## Aufbau
+Die Kette läuft durch vier Stufen, jede ist eine eigene Klasse:
+
+```
+ConversionRequest → [1 Eingabe validieren] → [2 in Zielzone umformen] → [3 Ergebnis prüfen] → [4 ausgeben] → ConversionReport
+```
+
+- **Jede Stufe hat denselben Aufbau:** ein öffentliches `validate()` prüft die Eingabe, ein privates `compute()` rechnet, und `apply()` ruft beides nacheinander auf. Stufen und Zwischenobjekte lassen sich einzeln testen.
+- **Feste Typen zwischen den Stufen:** `src/TimezonePipeline.php` ruft die Stufen fest hintereinander auf. Der Ausgabetyp einer Stufe ist der Eingabetyp der nächsten, so lässt sich die Kette nicht falsch zusammenstecken. PHP hat keine Generics, und eine allgemeine Stufenliste hätte die Typprüfung erst zur Laufzeit erlaubt.
+- **Fehler:** `PipelineException` hat für jede Stufe eine eigene Unterklasse und einen `ErrorCode` als Enum. `bootstrap.php` macht aus PHP-Warnungen Exceptions, damit nichts unbemerkt durchrutscht.
+- **Keine God-Klasse:** Die Hilfsaufgaben stecken in kleinen Klassen (`LocalDateTimeParser`, `TimeZoneCatalog`, `LocalTimeResolver`, `CalendarDays`). Die größte Datei hat 126 Zeilen.
+
+## Wichtige Entscheidungen
+Alle 26 Entscheidungen stehen mit Begründung in `DECISIONS.md`. Die wichtigsten:
+
+- **Eigener strenger Parser:** Der eingebaute Datums-Parser von PHP macht aus dem 30.02. stillschweigend den 01.03., nimmt Freitext an und übernimmt einen Offset aus dem String. Erlaubt ist deshalb nur `YYYY-MM-DDTHH:MM[:SS]`.
+- **Nur IANA-Zonen in exakter Schreibweise:** PHP nimmt auch `europe/berlin` an und reicht den falsch geschriebenen Namen weiter. Bei falscher Groß-/Kleinschreibung schlägt die Fehlermeldung den richtigen Namen vor.
+- **Zeitumstellung:**
+  - Eine Uhrzeit, die es wegen der Umstellung nicht gibt (z. B. 02:30 im März), ist immer ein Fehler. PHP würde sie still auf 03:30 schieben.
+  - Gibt es eine Uhrzeit zweimal (z. B. 02:30 im Oktober), bricht die Pipeline standardmäßig ab. Über `earlier`/`later` lässt sich bewusst eine Variante wählen, und die Wahl steht im Ergebnis. PHP 8.5 nimmt sonst ohne Meldung die spätere.
+- **Eigener Algorithmus für diese Fälle:** Er erkennt auch 30-Minuten-Umstellungen (Lord Howe) und den komplett übersprungenen 30.12.2011 auf Samoa.
+- **Prüfstufe:** Stufe 3 kontrolliert, dass der Zeitpunkt auf die Mikrosekunde gleich bleibt, dass das Ergebnis in der richtigen Zone liegt (Seoul ≠ Tokio, obwohl beide +09:00 haben), dass die Tagesverschiebung stimmt und dass das Jahr in 0001–9999 liegt. Ein Überlauf von 9999-12-31 ins Jahr 10000 wird dort gemeldet.
+
+## Tests
+- **Ungültige Zeitzone:** unbekannte Namen, Offsets wie `+02:00`, Abkürzungen, falsche Schreibweise.
+- **Zeitumstellung:** Lücke und doppelte Uhrzeit in Berlin, New York und Sydney, sekundengenaue Grenzen, alle drei Policies, unterschiedliche Umstellungstermine EU/USA.
+- **Datumsüberlauf:** Mitternacht in beide Richtungen, Jahreswechsel, Schalttag, ±2 Tage (Pago Pago ↔ Kiritimati), Jahr 10000.
+- **Leere Eingabe:** leerer oder nur aus Leerzeichen bestehender Zeitstempel, leere Quell- oder Zielzone.
+
+Die Pflichtfälle laufen zusätzlich einmal durch die ganze Kette: `php tests.php Pflicht`.
+
+## Einschränkungen
+- **PHP 8.3 nicht praktisch getestet:** Hier war nur PHP 8.5.4 installiert. Ich habe darauf geachtet, nichts aus PHP 8.4 oder neuer zu verwenden, aber unter einem echten 8.3 ist es nicht gelaufen.
+- **Alte Zonennamen:** Welche erlaubt sind, hängt von den Zeitzonendaten der PHP-Installation ab. In diesem Build fehlt zum Beispiel `US/Eastern`, es wird also abgelehnt.
+- **Nicht committet:** Alle Dateien liegen neben `PROMPT.md`, `run.sh` und `verify.sh` im Ordner, die drei vorhandenen Dateien sind unverändert.
+# Runner-Kette von earlyoom nach vollständigem Model-Output beendet
+MODEL_EXIT=0

@@ -1,0 +1,128 @@
+Zeitzonen-Pipeline – Demo
+=========================
+
+1) Schritt für Schritt: 2024-12-31T23:30 Europe/Berlin → Asia/Tokyo
+   [1/4] Eingabe validieren   → 2024-12-31T23:30:00+01:00 (Europe/Berlin, eindeutig)
+   [2/4] in Zielzone umformen → 2025-01-01T07:30:00+09:00 (Asia/Tokyo), Tagesverschiebung +1
+   [3/4] Ergebnis prüfen      → ok – gleicher Zeitpunkt (Unix 1735684200), Zielzone, Tagesverschiebung, Jahresbereich
+   [4/4] ausgeben             → 2024-12-31T23:30:00+01:00 Europe/Berlin (CET) → 2025-01-01T07:30:00+09:00 Asia/Tokyo (JST) · Folgetag (+1 Tag)
+
+2) Szenarien über die komplette Pipeline
+   Gewöhnlich (New York → Berlin, beide Sommerzeit)
+     ✓ 2024-07-04T09:00:00-04:00 America/New_York (EDT, Sommerzeit) → 2024-07-04T15:00:00+02:00 Europe/Berlin (CEST, Sommerzeit) · gleicher Kalendertag
+   Mitternachtsüberlauf rückwärts (Tokio → Los Angeles)
+     ✓ 2024-06-15T08:00:00+09:00 Asia/Tokyo (JST) → 2024-06-14T16:00:00-07:00 America/Los_Angeles (PDT, Sommerzeit) · Vortag (-1 Tag)
+   Zwei Kalendertage Sprung (Pago Pago → Kiritimati)
+     ✓ 2024-06-15T23:30:00-11:00 Pacific/Pago_Pago (SST) → 2024-06-17T00:30:00+14:00 Pacific/Kiritimati (+14) · +2 Tage
+   DST asynchron (EU Normalzeit, USA schon Sommerzeit)
+     ✓ 2024-03-20T12:00:00+01:00 Europe/Berlin (CET) → 2024-03-20T07:00:00-04:00 America/New_York (EDT, Sommerzeit) · gleicher Kalendertag
+   DST-Lücke (02:30 existiert nicht)
+     ✗ [Eingabe validieren] NONEXISTENT_LOCAL_TIME: Die Ortszeit 2024-03-31T02:30:00 existiert in Europe/Berlin nicht (Lücke durch Zeitumstellung, z. B. Beginn der Sommerzeit).
+   DST-Rückstellung ohne Policy
+     ✗ [Eingabe validieren] AMBIGUOUS_LOCAL_TIME: Die Ortszeit 2024-10-27T02:30:00 ist in Europe/Berlin mehrdeutig (Offsets +02:00 oder +01:00). Bitte AmbiguityPolicy::Earlier oder ::Later wählen.
+   DST-Rückstellung, Policy earlier
+     ✓ 2024-10-27T02:30:00+02:00 Europe/Berlin (CEST, Sommerzeit) → 2024-10-27T00:30:00+00:00 UTC · gleicher Kalendertag · mehrdeutige Ortszeit: frühere Variante gewählt
+   DST-Rückstellung, Policy later
+     ✓ 2024-10-27T02:30:00+01:00 Europe/Berlin (CET) → 2024-10-27T01:30:00+00:00 UTC · gleicher Kalendertag · mehrdeutige Ortszeit: spätere Variante gewählt
+   Übersprungener Tag (Samoa, 30.12.2011)
+     ✗ [Eingabe validieren] NONEXISTENT_LOCAL_TIME: Die Ortszeit 2011-12-30T12:00:00 existiert in Pacific/Apia nicht (Lücke durch Zeitumstellung, z. B. Beginn der Sommerzeit).
+   Ungültige Zeitzone
+     ✗ [Eingabe validieren] UNKNOWN_TIME_ZONE: Zielzone "Mars/Olympus_Mons" ist keine bekannte IANA-Zeitzone (erwartet z. B. "Europe/Berlin"; feste Offsets wie "+02:00" und Abkürzungen wie "CEST" sind nicht zulässig).
+   Zeitzone in falscher Schreibweise
+     ✗ [Eingabe validieren] UNKNOWN_TIME_ZONE: Quellzone "europe/berlin" ist keine bekannte IANA-Zeitzone (erwartet z. B. "Europe/Berlin"; feste Offsets wie "+02:00" und Abkürzungen wie "CEST" sind nicht zulässig). Meinten Sie "Europe/Berlin"?
+   Fester Offset statt Zone
+     ✗ [Eingabe validieren] UNKNOWN_TIME_ZONE: Quellzone "+02:00" ist keine bekannte IANA-Zeitzone (erwartet z. B. "Europe/Berlin"; feste Offsets wie "+02:00" und Abkürzungen wie "CEST" sind nicht zulässig).
+   Leere Eingabe
+     ✗ [Eingabe validieren] EMPTY_INPUT: Zeitstempel ist leer.
+   Ungültiges Datum (30. Februar)
+     ✗ [Eingabe validieren] INVALID_DATE_TIME: Zeitstempel "2024-02-30T12:00" ist kein gültiger Zeitpunkt: Tag 30 existiert im Monat 02/2024 nicht.
+   Offset im Zeitstempel
+     ✗ [Eingabe validieren] MALFORMED_TIMESTAMP: Zeitstempel "2024-06-15T12:00:00+02:00" entspricht nicht dem Format YYYY-MM-DDTHH:MM[:SS]. Ein Offset bzw. "Z" ist nicht erlaubt – die Quellzone wird separat angegeben.
+   Datumsüberlauf über Jahr 9999
+     ✗ [Ergebnis prüfen] YEAR_OUT_OF_RANGE: Ergebnis 10000-01-01T12:00:00+14:00 liegt außerhalb des unterstützten Jahresbereichs 0001–9999 (Datumsüberlauf).
+  ✓ Parser: vollständiger Zeitstempel mit Sekunden
+  ✓ Parser: Sekunden optional, Leerzeichen als Trenner erlaubt
+  ✓ Parser: 29. Februar im Schaltjahr ist gültig
+  ✓ Parser: 29. Februar im Nicht-Schaltjahr → INVALID_DATE_TIME
+  ✓ Parser: 30. Februar → INVALID_DATE_TIME
+  ✓ Parser: Monat 13 → INVALID_DATE_TIME
+  ✓ Parser: Tag 00 → INVALID_DATE_TIME
+  ✓ Parser: Stunde 24 → INVALID_DATE_TIME
+  ✓ Parser: Minute 60 → INVALID_DATE_TIME
+  ✓ Parser: Schaltsekunde :60 → INVALID_DATE_TIME
+  ✓ Parser: Jahr 0000 → INVALID_DATE_TIME
+  ✓ Parser: Freitext → MALFORMED_TIMESTAMP
+  ✓ Parser: nur Datum → MALFORMED_TIMESTAMP
+  ✓ Parser: ohne führende Nullen → MALFORMED_TIMESTAMP
+  ✓ Parser: Bruchteilsekunden → MALFORMED_TIMESTAMP
+  ✓ Parser: abschließender Zeilenumbruch → MALFORMED_TIMESTAMP
+  ✓ Parser: Unix-Zeitstempel → MALFORMED_TIMESTAMP
+  ✓ Parser: Offset im Zeitstempel wird mit Hinweis abgelehnt
+  ✓ Resolver: gewöhnliche Ortszeit ist eindeutig
+  ✓ Resolver: DST-Lücke Europe/Berlin (02:30 am 31.03.2024) hat keinen Treffer
+  ✓ Resolver: DST-Lücke – Grenzen 01:59:59 und 03:00:00 sind eindeutig
+  ✓ Resolver: DST-Rückstellung Europe/Berlin liefert zwei Kandidaten, früherer zuerst
+  ✓ Resolver: DST-Rückstellung – 02:00:00 mehrdeutig, 03:00:00 eindeutig
+  ✓ Resolver: DST-Lücke America/New_York und Südhalbkugel (Australia/Sydney)
+  ✓ Resolver: DST mit 30-Minuten-Umstellung (Australia/Lord_Howe)
+  ✓ Resolver: kompletter Tag übersprungen (Pacific/Apia, 30.12.2011)
+  ✓ Stufe 1: leerer Zeitstempel → EMPTY_INPUT
+  ✓ Stufe 1: Zeitstempel nur aus Leerzeichen → EMPTY_INPUT
+  ✓ Stufe 1: leere Quellzone → EMPTY_INPUT
+  ✓ Stufe 1: leere Zielzone → EMPTY_INPUT
+  ✓ Stufe 1: komplett leere Eingabe meldet EMPTY_INPUT (nicht Formatfehler)
+  ✓ Stufe 1: unbekannte Quellzone → UNKNOWN_TIME_ZONE
+  ✓ Stufe 1: unbekannte Zielzone → UNKNOWN_TIME_ZONE
+  ✓ Stufe 1: feste Offsets und Abkürzungen sind keine gültigen Zonen
+  ✓ Stufe 1: falsche Schreibweise/Leerzeichen → Fehler mit Vorschlag
+  ✓ Stufe 1: Formatfehler im Zeitstempel wird gemeldet
+  ✓ Stufe 1: validate() prüft nur die Rohdaten – DST-Lücke fällt erst bei der Berechnung auf
+  ✓ Stufe 1: DST-Lücke wird nicht still verschoben → NONEXISTENT_LOCAL_TIME
+  ✓ Stufe 1: DST-Mehrdeutigkeit mit Standard-Policy → AMBIGUOUS_LOCAL_TIME
+  ✓ Stufe 1: DST-Mehrdeutigkeit mit Policy Earlier → Sommerzeit-Offset
+  ✓ Stufe 1: DST-Mehrdeutigkeit mit Policy Later → Normalzeit-Offset
+  ✓ Stufe 1: Policy ist bei eindeutiger Ortszeit wirkungslos
+  ✓ Stufe 1: gültige Eingabe → Zeitpunkt in Zone A plus Zielzone
+  ✓ Stufe 2: gleicher Kalendertag (Berlin Winter → New York)
+  ✓ Stufe 2: Mitternacht vorwärts: Berlin 23:30 → Tokio Folgetag
+  ✓ Stufe 2: Mitternacht rückwärts: Tokio 08:00 → Los Angeles Vortag
+  ✓ Stufe 2: Mitternacht exakt: UTC 00:00 → New York Vortag
+  ✓ Stufe 2: Jahreswechsel vorwärts: UTC Silvester → Tokio Neujahr
+  ✓ Stufe 2: Jahreswechsel rückwärts: UTC Neujahr → New York Silvester
+  ✓ Stufe 2: Monatsende ins Schaltjahr: UTC 28.02. → Auckland 29.02.
+  ✓ Stufe 2: Monatsanfang zurück auf 29.02.: UTC 01.03. → New York
+  ✓ Stufe 2: zwei Tage vorwärts: Pago Pago (−11) → Kiritimati (+14)
+  ✓ Stufe 2: zwei Tage rückwärts: Kiritimati (+14) → Pago Pago (−11)
+  ✓ Stufe 2: DST-Beginn in der Zielzone – eine Sekunde Abstand, eine Stunde Sprung
+  ✓ Stufe 2: DST-Ende in der Zielzone – zwei Zeitpunkte, gleiche Wanduhr, anderer Offset
+  ✓ Stufe 2: DST asynchron (USA schon Sommerzeit, EU noch nicht) → 5 statt 6 Stunden
+  ✓ Stufe 2: Art der Ortszeit-Auflösung wird durchgereicht
+  ✓ Stufe 2: Quellzeit mit festem Offset statt Regelzone → UNSUPPORTED_TIME_ZONE_TYPE
+  ✓ Stufe 2: Zielzone als Abkürzung (EST) → UNSUPPORTED_TIME_ZONE_TYPE
+  ✓ Stufe 2: Quelljahr außerhalb 0001–9999 → YEAR_OUT_OF_RANGE
+  ✓ Stufe 3: korrektes Ergebnis wird unverändert durchgereicht
+  ✓ Stufe 3: anderer Zeitpunkt (eine Stunde daneben) → INSTANT_MISMATCH
+  ✓ Stufe 3: Abweichung um eine Mikrosekunde → INSTANT_MISMATCH
+  ✓ Stufe 3: richtiger Offset, aber falsche Zone (Seoul statt Tokio) → TARGET_ZONE_MISMATCH
+  ✓ Stufe 3: falsch angegebene Tagesverschiebung → DAY_SHIFT_MISMATCH
+  ✓ Stufe 3: Datumsüberlauf ins Jahr 10000 → YEAR_OUT_OF_RANGE
+  ✓ Stufe 3: angeforderte Zielzone als fester Offset → UNSUPPORTED_TIME_ZONE_TYPE
+  ✓ Stufe 4: Report enthält ISO 8601, Zone, Abkürzung, Offset und Sommerzeit-Flag
+  ✓ Stufe 4: Zusammenfassung beschreibt Folgetag und Sommerzeit
+  ✓ Stufe 4: Tagesverschiebung als Text (Vortag, gleicher Tag, ±2 Tage)
+  ✓ Stufe 4: gewählte Variante einer mehrdeutigen Ortszeit wird ausgewiesen
+  ✓ Stufe 4: Abkürzung entfällt, wenn sie dem Zonennamen entspricht (UTC)
+  ✓ Stufe 4: Zieljahr 10000 ist nicht darstellbar → YEAR_OUT_OF_RANGE
+  ✓ Pipeline: Pflicht: ungültige Zeitzone bricht in Stufe 1 ab
+  ✓ Pipeline: Pflicht: leere Eingabe bricht in Stufe 1 ab
+  ✓ Pipeline: Pflicht: DST-Übergang – Lücke wird gemeldet, Grenzen werden korrekt umgerechnet
+  ✓ Pipeline: Pflicht: DST-Übergang – Mehrdeutigkeit je nach Policy
+  ✓ Pipeline: Pflicht: Datumsüberlauf über Mitternacht in beide Richtungen
+  ✓ Pipeline: Datumsüberlauf über Jahr 9999 hinaus bricht in Stufe 3 ab
+  ✓ Pipeline: Erfolgsfall liefert vollständigen Report
+  ✓ Pipeline: Fehler sind gemeinsam als PipelineException fangbar und beschreiben ihre Stufe
+  ✓ Pipeline: Stufen-Reihenfolge ist 1 bis 4
+
+82 Tests, 82 bestanden, 0 fehlgeschlagen
+VERIFY_RC=0
+VERIFY_EXIT=0
