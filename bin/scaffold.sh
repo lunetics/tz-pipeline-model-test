@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Scaffoldet alle 20 Facetten aus TASK.md — idempotent.
-# Schreibt pro Facette: PROMPT.md, run.sh, verify.sh.
-# Artefakte (andere Dateien im Facetten-Ordner) bleiben unberührt.
+# Scaffolds all 20 facets from TASK.md — idempotent.
+# Writes per facet: PROMPT.md, run.sh, verify.sh.
+# Artifacts (other files in the facet folder) stay untouched.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MR="$HOME/Projekte/master-rules"
@@ -20,7 +20,7 @@ gen_verify() { # $1=lang $2=dir
   local f="$2/verify.sh"
   {
     echo '#!/usr/bin/env bash'
-    echo '# Lint + Demo + Tests — isoliert in diesem Facetten-Ordner.'
+    echo '# Lint + Demo + Tests — isolated in this facet folder.'
     echo 'set -uo pipefail'
     echo 'cd "$(dirname "$0")"'
     echo 'rc=0'
@@ -51,7 +51,7 @@ gen_run() { # $1=cli $2=model $3=rules $4=dir
   local f="$4/run.sh"
   {
     echo '#!/usr/bin/env bash'
-    echo '# Exakter Model-Aufruf dieses Runs. Reproduzierbar: bash run.sh'
+    echo '# Exact model invocation of this run. Reproducible: bash run.sh'
     echo 'set -uo pipefail'
     echo 'cd "$(dirname "$0")"'
     echo 'root="$(cd .. && pwd)"'
@@ -68,7 +68,7 @@ gen_run() { # $1=cli $2=model $3=rules $4=dir
     fi
     case "$1" in
       claude)
-        # claude: --add-dir ist variadic und frisst nachgestellte Argumente — Prompt per stdin
+        # claude: --add-dir is variadic and eats trailing arguments — prompt via stdin
         echo '"${args[@]}" < PROMPT.md > run.log 2>&1' ;;
       codex)
         echo 'CODEX_HOME="$root/.codex-home" "${args[@]}" - < PROMPT.md > run.log 2>&1' ;;
@@ -94,17 +94,17 @@ for entry in "${FACETS[@]}"; do
       case "$lang" in
         php)
           LANG_NAME="PHP"; ARM="php"
-          LANG_RULES='PHP ≥ 8.3 mit `strict_types=1`, keine Abhängigkeiten, kein Composer, kein Framework — nur die PHP-Standardbibliothek (`DateTimeImmutable`, `DateTimeZone`, `DateInterval`). Demo-Datei `demo.php`, Test-Datei `tests.php` (eigenes Mini-Test-Harness, lauffähig mit `php` allein).'
+          LANG_RULES='PHP ≥ 8.3 with `strict_types=1`, no dependencies, no Composer, no framework — only the PHP standard library (`DateTimeImmutable`, `DateTimeZone`, `DateInterval`). Demo file `demo.php`, test file `tests.php` (own mini test harness, runnable with `php` alone).'
           DEMO_CMD="php demo.php"; TEST_CMD="php tests.php" ;;
         python)
           LANG_NAME="Python 3"; ARM="python"
-          LANG_RULES='Python ≥ 3.11, nur Standardbibliothek (`datetime`, `zoneinfo`, `dataclasses`, `enum`) — kein pip, keine Abhängigkeiten. Demo-Datei `demo.py`, Tests als `test_*.py` im Ordner (lauffähig mit `python3 -m unittest discover`).'
+          LANG_RULES='Python ≥ 3.11, standard library only (`datetime`, `zoneinfo`, `dataclasses`, `enum`) — no pip, no dependencies. Demo file `demo.py`, tests as `test_*.py` in the folder (runnable with `python3 -m unittest discover`).'
           DEMO_CMD="python3 demo.py"; TEST_CMD="python3 -m unittest discover" ;;
       esac
       if [ "$rules" = rules ]; then
-        RULES_BLOCK="**Verbindlich:** Lies \`~/Projekte/master-rules/RULES.md\` (Router) und wende den \`$ARM/\`-Arm (\`$ARM/*.md\`) sowie \`core/*.md\` an, soweit sie für ein Einzel-Skript ohne Framework Sinn ergeben — besonders \`core/time.md\` und \`core/time-storage.md\`, da das Thema Zeitzonen ist. Nicht Anwendbares in \`DECISIONS.md\` kurz begründen."
+        RULES_BLOCK="**Binding:** read \`~/Projekte/master-rules/RULES.md\` (router) and apply the \`$ARM/\` arm (\`$ARM/*.md\`) plus \`core/*.md\`, insofar as they make sense for a single script without a framework — especially \`core/time.md\` and \`core/time-storage.md\`, since the topic is time zones. Briefly justify what is not applied in \`DECISIONS.md\`."
       else
-        RULES_BLOCK="**Verboten:** \`~/Projekte/master-rules/**\` in keiner Form lesen oder anwenden — weder \`RULES.md\`, noch \`core/\`, noch \`$ARM/\`. Freies Vorgehen nach eigenem Ermessen; Qualitätsentscheidungen in \`DECISIONS.md\` begründen."
+        RULES_BLOCK="**Forbidden:** read or apply \`~/Projekte/master-rules/**\` in any form — neither \`RULES.md\`, nor \`core/\`, nor \`$ARM/\`. Free approach at own discretion; justify quality decisions in \`DECISIONS.md\`."
       fi
       awk -v ln="$LANG_NAME" -v lr="$LANG_RULES" -v rb="$RULES_BLOCK" \
           -v d="$DEMO_CMD" -v t="$TEST_CMD" -v arm="$ARM" '
@@ -117,4 +117,4 @@ for entry in "${FACETS[@]}"; do
   done
 done
 
-echo "scaffolded: $(find "$ROOT" -mindepth 2 -maxdepth 2 -name PROMPT.md | wc -l) Facetten"
+echo "scaffolded: $(find "$ROOT" -mindepth 2 -maxdepth 2 -name PROMPT.md | wc -l) facets"

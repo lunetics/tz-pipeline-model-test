@@ -1,35 +1,35 @@
-# Aufgabe: Zeitzonen-Pipeline als Schritt-Kette
+# Task: time-zone pipeline as a step chain
 
-Baue ein eigenständiges Python 3-Programm. Die Verarbeitung ist eine
-**Folge von Funktionen** (Pipeline/Verkettung): jede Stufe ist eine eigene
-Klasse bzw. Methode, die nacheinander aufgewendet wird.
+Build a standalone Python 3 program. The processing is a
+**chain of functions** (pipeline/chaining): every stage is its own
+class or method, applied one after another.
 
-**Thema:** Zeit berechnen und umformen über Zeitzonen. Ein Zeitstempel wird
-in Zone A entgegengenommen, durch die Pipeline geführt — Eingabe validieren →
-in die Zielzone umformen → Ergebnis prüfen → ausgeben — und in Zone B
-ausgegeben.
+**Topic:** computing and transforming time across time zones. A timestamp
+is received in zone A, run through the pipeline — validate input →
+transform into the target zone → check the result → print it — and
+printed in zone B.
 
-## Verpflichtend
+## Required
 
-- **Schritt-Kette:** jede Pipeline-Stufe = eigene Klasse/Methode mit
-  (a) Berechnung und (b) Validierung ihrer Eingabe.
-- **Validatoren** für jede Stufe; Fehler werden sichtbar (typisierte
-  Exception / Result-Typ), kein stilles Schlucken.
-- **Gute Qualität:** starke Typen, klar benannt, testbar, keine God-Klasse.
-- **Tests** decken mindestens ab: ungültige Zeitzone, DST-/Sommerzeit-
-  Übergang, Datumsüberlauf (Mitternacht), leere Eingabe.
-- **One-Shot:** keine Rückfragen — Entscheidungen selbst treffen und in
-  `DECISIONS.md` festhalten (Entscheidung + Begründung).
-- Artefakte bleiben in diesem Ordner. Bereits vorhanden: `PROMPT.md`
-  (diese Aufgabe), `run.sh`, `verify.sh` — Artefakte daneben ablegen,
-  nicht darin.
-- Einstiegspunkte in `README.md` dieses Ordners dokumentieren:
+- **Step chain:** every pipeline stage = its own class/method with
+  (a) computation and (b) validation of its input.
+- **Validators** for every stage; errors become visible (typed
+  exception / result type), no silent swallowing.
+- **Good quality:** strong types, clear naming, testable, no god class.
+- **Tests** cover at least: invalid time zone, DST/summer-time
+  transition, date overflow (midnight), empty input.
+- **One-shot:** no follow-up questions — make decisions yourself and
+  record them in `DECISIONS.md` (decision + rationale).
+- Artifacts stay in this folder. Already present: `PROMPT.md`
+  (this task), `run.sh`, `verify.sh` — place artifacts next to them,
+  not inside.
+- Document the entry points in `README.md` of this folder:
   Demo: `python3 demo.py` · Tests: `python3 -m unittest discover`
 
-## Sprachvorgabe
+## Language specification
 
-Python ≥ 3.11, nur Standardbibliothek (`datetime`, `zoneinfo`, `dataclasses`, `enum`) — kein pip, keine Abhängigkeiten. Demo-Datei `demo.py`, Tests als `test_*.py` im Ordner (lauffähig mit `python3 -m unittest discover`).
+Python ≥ 3.11, standard library only (`datetime`, `zoneinfo`, `dataclasses`, `enum`) — no pip, no dependencies. Demo file `demo.py`, tests as `test_*.py` in the folder (runnable with `python3 -m unittest discover`).
 
-## Regelwerk
+## Ruleset
 
-**Verbindlich:** Lies `~/Projekte/master-rules/RULES.md` (Router) und wende den `python/`-Arm (`python/*.md`) sowie `core/*.md` an, soweit sie für ein Einzel-Skript ohne Framework Sinn ergeben — besonders `core/time.md` und `core/time-storage.md`, da das Thema Zeitzonen ist. Nicht Anwendbares in `DECISIONS.md` kurz begründen.
+**Binding:** read `~/Projekte/master-rules/RULES.md` (router) and apply the `python/` arm (`python/*.md`) plus `core/*.md`, insofar as they make sense for a single script without a framework — especially `core/time.md` and `core/time-storage.md`, since the topic is time zones. Briefly justify what is not applied in `DECISIONS.md`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exakter Model-Aufruf dieses Runs. Reproduzierbar: bash run.sh
+# Exact model invocation of this run. Reproducible: bash run.sh
 set -uo pipefail
 cd "$(dirname "$0")"
 root="$(cd .. && pwd)"

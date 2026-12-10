@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lint + Demo + Tests — isoliert in diesem Facetten-Ordner.
+# Lint + Demo + Tests — isolated in this facet folder.
 set -uo pipefail
 cd "$(dirname "$0")"
 rc=0
