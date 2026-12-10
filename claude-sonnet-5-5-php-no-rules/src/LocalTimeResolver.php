@@ -7,7 +7,7 @@ namespace TzPipeline;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** Löst eine lokale Wanduhrzeit exakt zu einem Zeitpunkt auf – ohne stilles Verschieben durch PHP. */
+/** Resolves a local wall-clock time exactly to an instant — without silent shifting by PHP. */
 final class LocalTimeResolver
 {
     private const STAGE = 'validate-input';
@@ -16,7 +16,7 @@ final class LocalTimeResolver
     {
         $utc = new DateTimeZone('UTC');
         $wall = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $wallClock, $utc);
-        // Kandidaten: Offsets kurz vor und nach der Wanduhrzeit (deckt jede Umstellung ab).
+        // Candidates: offsets shortly before and after the wall-clock time (covers any switch).
         $offsets = [
             $zone->getOffset($wall->modify('-1 day')),
             $zone->getOffset($wall->modify('+1 day')),

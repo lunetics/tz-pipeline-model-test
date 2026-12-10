@@ -1,14 +1,15 @@
-# Zeitzonen-Pipeline (PHP ≥ 8.3, ohne Abhängigkeiten)
+# Timezone Pipeline (PHP ≥ 8.3, no dependencies)
 
-Ein Zeitstempel in Zone A wird durch eine Kette von Stufen geführt:
+A timestamp in zone A is led through a chain of stages:
 `validate-input → convert-zone → verify-result → format-output`.
 
 - Demo: `php demo.php`
-- Tests: `php tests.php` (Exit-Code 1 bei Fehlschlag)
+- Tests: `php tests.php` (exit code 1 on failure)
 
-Aufbau (`src/`): `Stage` (Interface: `validate` + `process`), je Stufe eine Klasse in
-`Stages.php`, `Pipeline` (Verkettung), `LocalTimeResolver` (DST-exakte Auflösung),
-`TimeZoneFactory`, typisierte Exceptions (`Exceptions.php`), Datentypen (`Data.php`).
+Structure (`src/`): `Stage` (interface: `validate` + `process`), one class per
+stage in `Stages.php`, `Pipeline` (chaining), `LocalTimeResolver` (DST-exact
+resolution), `TimeZoneFactory`, typed exceptions (`Exceptions.php`), data types
+(`Data.php`).
 
 ```php
 $r = TzPipeline\Pipeline::standard()->convert('2026-12-31 23:30', 'Europe/Berlin', 'Asia/Tokyo');
