@@ -71,7 +71,7 @@ final class ValidateInput
             throw new InputValidationException('Erwartet wird YYYY-MM-DD HH:MM:SS mit einem Jahr von 0001 bis 9999.');
         }
 
-        // UTC dient hier als Rechenbasis für die Uhrzeit ohne Zonenbezug.
+        // UTC serves here as the computation base for the wall time without a zone reference.
         $wallTime = DateTimeImmutable::createFromFormat(
             '!' . self::LOCAL_FORMAT,
             $localTime,
@@ -112,7 +112,7 @@ final class ValidateInput
             throw new InputValidationException('Die Quellzone liefert keine Informationen über UTC-Offsets.');
         }
 
-        // Jeder mögliche UTC-Zeitpunkt ergibt sich aus der Ortszeit abzüglich eines möglichen Offsets.
+        // Every possible UTC instant results from the wall time minus a possible offset.
         $matches = [];
         foreach (array_unique(array_column($transitions, 'offset')) as $offset) {
             $candidate = $wallTime->setTimestamp($wallTimestamp - $offset)->setTimezone($source);
@@ -171,7 +171,7 @@ final class FormatOutput
             throw new OutputValidationException('Die Zielzeit muss sekundengenau sein.');
         }
 
-        // Historische Zonenregeln können UTC-Offsets mit Sekunden enthalten.
+        // Historic zone rules can contain UTC offsets with seconds.
         $offset = $targetTime->getOffset();
         $seconds = abs($offset);
         $formattedOffset = sprintf(
