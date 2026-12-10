@@ -1,46 +1,46 @@
-# Konfig für die statischen Gates dieses Einzel-Skript-Artefakts.
+# Config for the static gates of this single-script artifact.
 #
-# Kein [project]/uv/src-Layout und keine Runtime-Dependencies: der Prompt
-# verlangt ein flaches Artefakt mit reiner Standardbibliothek (siehe
-# DECISIONS.md D1). Die Datei trägt nur die Tool-Configs, damit ruff und
-# mypy — die Gates des python-Arms — auf dem Host laufen können.
+# No [project]/uv/src layout and no runtime dependencies: the prompt
+# requires a flat artifact with pure standard library (see
+# DECISIONS.md D1). The file carries only the tool configs, so that ruff and
+# mypy — the gates of the python arm — can run on the host.
 
 [tool.ruff]
 target-version = "py311"
-# 100 statt Default 88: deutsche Erklär-Kommentare und -Docstrings sind
-# länger (Muster: flumeline wählte 120 aus demselben Grund; Begründung
+# 100 instead of the default 88: German explanatory comments and docstrings
+# are longer (pattern: flumeline chose 120 for the same reason; rationale
 # python/quality §Ruff, DECISIONS.md D2).
 line-length = 100
 
 [tool.ruff.lint]
-# Positivliste nach python/quality §Ruff: Baseline (F, E, W, B, UP, SIM,
-# C4, S, I) plus die dort dokumentierten Ergänzungen (BLE, TRY, RET, DTZ,
+# Positive list per python/quality §Ruff: baseline (F, E, W, B, UP, SIM,
+# C4, S, I) plus the additions documented there (BLE, TRY, RET, DTZ,
 # ASYNC, TC, PT, T201, RUF, PGH004).
 select = [
     "F", "E", "W", "B", "UP", "SIM", "C4", "S", "I",
     "BLE", "TRY", "RET", "DTZ", "ASYNC", "TC", "PT", "T201", "RUF", "PGH004",
 ]
 ignore = [
-    "TRY003",  # Owner-Entscheid 2026-08-26 (python/quality): Domänenfehler
-    # tragen den Kontext als Attribute (python/idioms Durchgang 4 Gebot 2);
-    # TRY003 kann die beiden Fälle nicht unterscheiden.
-    "RUF001", "RUF002", "RUF003",  # ambiguous-unicode meldet deutsche
-    # Umlaute und Erklär-Striche systematisch falsch (python/quality).
+    "TRY003",  # Owner decision 2026-08-26 (python/quality): domain errors
+    # carry the context as attributes (python/idioms pass 4 rule 2);
+    # TRY003 cannot distinguish the two cases.
+    "RUF001", "RUF002", "RUF003",  # ambiguous-unicode flags German
+    # umlauts and explanatory dashes systematically wrong (python/quality).
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"demo.py" = ["T201"]  # print IST der Zweck der Demo.
-# PT009/PT027 verlangen pytest-Formen (assert/pytest.raises); der Prompt
-# verordnet unittest. Gleiche Begründung wie die DTZ-Ausnahme für
-# Testcode (python/quality, Owner-Entscheid 2026-12-01): in Testcode
-# gelten feste Vergleichswerte und der verordnete Runner.
+"demo.py" = ["T201"]  # print IS the purpose of the demo.
+# PT009/PT027 require pytest forms (assert/pytest.raises); the prompt
+# mandates unittest. Same rationale as the DTZ exception for
+# test code (python/quality, owner decision 2026-12-01): test code uses
+# fixed comparison values and the mandated runner.
 "test_*.py" = ["DTZ", "PT009", "PT027"]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-# Extra-Codes aus python/quality §mypy (redundant-self bleibt bewusst
-# draußen — Stil, keine Defekte).
+# Extra codes from python/quality §mypy (redundant-self deliberately
+# stays out — style, not defects).
 enable_error_code = [
     "ignore-without-code",
     "truthy-bool",

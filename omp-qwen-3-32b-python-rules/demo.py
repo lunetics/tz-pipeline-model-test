@@ -1,8 +1,8 @@
-"""Demo für die Zeitzonen-Pipeline.
+"""Demo for the timezone pipeline.
 
-Zeigt den Happy Path (Zeitstempel in Zone A empfangen, in Zone B
-ausgegeben) und die sichtbaren Fehler: leere Eingabe, unbekannte Zone,
-Datumsüberlauf sowie die DST-Fälle Überlap und Lücke.
+Shows the happy path (a timestamp received in zone A, output in zone B)
+and the visible errors: empty input, unknown zone,
+date overflow as well as the DST cases overlap and gap.
 """
 
 from timezone_pipeline import (
@@ -13,7 +13,7 @@ from timezone_pipeline import (
 
 
 def show(label: str, request: TimestampRequest) -> None:
-    """Führt einen Eingang durch die Pipeline und gibt das Ergebnis aus."""
+    """Runs one input through the pipeline and prints the result."""
     result = TimestampPipeline().run(request)
     print(label)
     print(
@@ -26,7 +26,7 @@ def show(label: str, request: TimestampRequest) -> None:
 
 
 def show_error(label: str, request: TimestampRequest) -> None:
-    """Zeigt einen abgewiesenen Eingang samt Fehler-Typ und -Attributen."""
+    """Shows a rejected input with its error type and attributes."""
     try:
         TimestampPipeline().run(request)
     except PipelineError as err:
