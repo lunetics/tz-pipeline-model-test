@@ -1,0 +1,15 @@
+2024-03-30 20:30:00 -04:00 [America/New_York]
+OK: ungültige Zeitzone
+OK: leere Eingabe
+OK: leere Zielzone
+OK: ungültiges Datum
+OK: Sommerzeit davor
+OK: Sommerzeit danach
+OK: nicht existierende Ortszeit
+OK: mehrdeutige Ortszeit
+OK: Datumsüberlauf
+OK: vorheriger Tag
+OK: Prüfstufe lehnt falsche Zone ab
+11 Tests, 0 Fehler
+VERIFY_RC=0
+VERIFY_EXIT=0
