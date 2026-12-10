@@ -1,0 +1,36 @@
+2026-07-01 12:00:00 CEST (+02:00) Europe/Berlin → 2026-07-01 06:00:00 EDT (-04:00) America/New_York
+2026-12-31 23:30:00 CET (+01:00) Europe/Berlin → 2027-01-01 07:30:00 JST (+09:00) Asia/Tokyo (+1 Tag)
+2026-03-29 01:30:00 CET (+01:00) Europe/Berlin → 2026-03-29 00:30:00 UTC (+00:00) UTC
+FEHLER TzPipeline\NonexistentLocalTimeException: [validate-input] Lokale Zeit 2026-03-29 02:30:00 existiert in Europe/Berlin nicht (Zeitumstellung).
+FEHLER TzPipeline\AmbiguousLocalTimeException: [validate-input] Lokale Zeit 2026-10-25 02:30:00 ist in Europe/Berlin mehrdeutig (Zeitumstellung).
+FEHLER TzPipeline\InvalidTimeZoneException: [validate-input] Quellzone 'Mars/Olympus' ist keine gültige IANA-Zeitzone.
+FEHLER TzPipeline\EmptyInputException: [validate-input] Zeitstempel darf nicht leer sein.
+OK    einfache Umrechnung Sommer Berlin→New York
+OK    Umrechnung Winter Berlin→New York
+OK    ISO-T-Format akzeptiert
+OK    ungültige Zielzone
+OK    ungültige Quellzone
+OK    Offset/Abkürzung als Zone abgelehnt
+OK    leerer Zeitstempel
+OK    leere Zone
+OK    Müll-Zeitstempel
+OK    30. Februar wird nicht verschoben
+OK    Stunde 24 abgelehnt
+OK    DST-Lücke (Frühjahr) wird abgelehnt
+OK    DST-Mehrdeutigkeit (Herbst) wird abgelehnt
+OK    direkt vor/nach DST-Lücke gültig
+OK    Zeiten außerhalb Herbst-Überlappung eindeutig
+OK    USA/EU-Umstellung versetzt: Offset-Differenz ändert sich
+OK    Mitternachtsüberlauf vorwärts über Jahreswechsel
+OK    Mitternachtsüberlauf rückwärts
+OK    Schaltjahr: 29. Februar + Überlauf
+OK    Halbstunden-Zone Indien
+OK    kein Tageswechsel → dayShift 0
+OK    Ausgabetext enthält Hinweis auf Tageswechsel
+OK    Stufe verify erkennt inkonsistentes Ergebnis
+OK    Stufe lehnt falschen Eingabetyp ab
+OK    Fehler tragen Stufennamen
+
+25 Tests, 0 fehlgeschlagen
+VERIFY_RC=0
+VERIFY_EXIT=0

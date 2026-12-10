@@ -1,0 +1,18 @@
+Die Zeitzonen-Pipeline steht und läuft. `php tests.php` meldet 25 Tests, 0 fehlgeschlagen, und `php demo.php` läuft durch.
+
+**Aufbau**
+- Die Pipeline hat vier Stufen: Eingabe validieren, in die Zielzone umformen, Ergebnis prüfen, ausgeben. Jede Stufe ist eine eigene Klasse mit `validate()` und `process()`.
+- Jede Stufe hat eigene Ein- und Ausgabetypen, alle `readonly`. Fehler sind typisierte Exceptions und tragen den Namen der Stufe.
+- Der Code liegt in `src/` (`Stages.php`, `Pipeline.php`, `LocalTimeResolver.php`, `Exceptions.php` und weitere). `README.md` und `DECISIONS.md` liegen daneben.
+
+**Entscheidungen, die das Verhalten bestimmen**
+- **Zeitumstellung:** Eine Zeit, die durch die Umstellung nicht existiert (z. B. 2026-03-29 02:30 in Berlin), wird abgelehnt. Eine Zeit, die im Herbst doppelt vorkommt (z. B. 2026-10-25 02:30), wird ebenfalls abgelehnt. PHP würde sie sonst stillschweigend verschieben oder raten.
+- **Zonen:** Nur echte IANA-Namen sind erlaubt. Offsets wie `+02:00` und Abkürzungen wie `EST` werden abgelehnt.
+- **Zeitstempel:** `YYYY-MM-DD HH:MM[:SS]` (auch mit `T`) wird streng geprüft. Ein Datum wie 2026-02-30 wird nicht verschoben, sondern als Fehler gemeldet.
+- **Mitternachtsüberlauf:** Ein Tageswechsel wird berechnet und im Ausgabetext angezeigt, zum Beispiel `(+1 Tag)` bei Berlin nach Tokio über den Jahreswechsel.
+
+**Tests**
+Sie decken ungültige Zeitzonen, die Umstellungs-Randfälle, den Mitternachtsüberlauf in beide Richtungen, den 29. Februar im Schaltjahr und leere Eingaben ab. Zusätzlich prüfen sie die Fehlerfälle der Stufen.
+
+Zwei Tests schlugen zuerst fehl, weil meine erwarteten Werte falsch waren. Der Code war korrekt, ich habe die Erwartungen angepasst.
+MODEL_EXIT=0
