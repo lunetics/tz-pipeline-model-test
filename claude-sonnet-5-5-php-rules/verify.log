@@ -1,0 +1,93 @@
+Normalfall: 2026-06-15 09:00:00 Europe/Berlin → America/New_York
+    OK     2026-06-15T03:00:00-04:00 [America/New_York] (UTC 2026-06-15T07:00:00Z, Tagesverschiebung +0)
+Datumsüberlauf vorwärts: 2026-12-31 23:30:00 Europe/Berlin → Asia/Tokyo
+    OK     2027-01-01T07:30:00+09:00 [Asia/Tokyo] (UTC 2026-12-31T22:30:00Z, Tagesverschiebung +1)
+Datumsüberlauf rückwärts: 2026-01-01 00:30:00 Europe/Berlin → America/New_York
+    OK     2025-12-31T18:30:00-05:00 [America/New_York] (UTC 2025-12-31T23:30:00Z, Tagesverschiebung -1)
+Offset-Eingabe: 2026-03-29T01:59:59+01:00 Europe/Berlin → UTC
+    OK     2026-03-29T00:59:59+00:00 [UTC] (UTC 2026-03-29T00:59:59Z, Tagesverschiebung +0)
+Nach der Vorstellung: 2026-03-29T03:00:00 Europe/Berlin → UTC
+    OK     2026-03-29T01:00:00+00:00 [UTC] (UTC 2026-03-29T01:00:00Z, Tagesverschiebung +0)
+DST gap (nicht existent): 2026-03-29 02:30:00 Europe/Berlin → UTC
+    FEHLER App\Timezone\Exception\NonExistentLocalTimeException: "2026-03-29 02:30:00" existiert in Europe/Berlin nicht (DST gap).
+DST overlap (mehrdeutig): 2026-10-25 02:30:00 Europe/Berlin → UTC
+    FEHLER App\Timezone\Exception\AmbiguousLocalTimeException: "2026-10-25 02:30:00" ist in Europe/Berlin mehrdeutig (DST overlap); Eingabe mit Offset angeben.
+Ungültige Zone: 2026-06-15 09:00:00 Mars/Olympus → UTC
+    FEHLER App\Timezone\Exception\InvalidTimeZoneException: Unbekannte IANA-Zone: "Mars/Olympus" (Offsets und Abkürzungen sind keine Zonen).
+Offset statt Zone: 2026-06-15 09:00:00 +02:00 → UTC
+    FEHLER App\Timezone\Exception\InvalidTimeZoneException: Unbekannte IANA-Zone: "+02:00" (Offsets und Abkürzungen sind keine Zonen).
+Leere Eingabe:  Europe/Berlin → UTC
+    FEHLER App\Timezone\Exception\EmptyInputException: Eingabe "timestamp" ist leer.
+Prozess
+  ok   Prozesszone ist UTC
+  ok   Ohne Offset deutet die Quellzone, nicht die Prozesszone
+Ungültige Zeitzone
+  ok   Quellzone "Mars/Olympus" wird abgewiesen
+  ok   Zielzone "Mars/Olympus" wird abgewiesen
+  ok   Quellzone "+02:00" wird abgewiesen
+  ok   Zielzone "+02:00" wird abgewiesen
+  ok   Quellzone "EST" wird abgewiesen
+  ok   Zielzone "EST" wird abgewiesen
+  ok   Quellzone "europe/berlin" wird abgewiesen
+  ok   Zielzone "europe/berlin" wird abgewiesen
+  ok   Quellzone "Berlin" wird abgewiesen
+  ok   Zielzone "Berlin" wird abgewiesen
+Leere Eingabe
+  ok   leerer Zeitstempel → EmptyInputException(timestamp)
+  ok   nur Leerzeichen → EmptyInputException(timestamp)
+  ok   leere Quellzone → EmptyInputException(sourceZone)
+  ok   leere Zielzone → EmptyInputException(targetZone)
+Zeitstempel-Format
+  ok   "kaputt" ist nicht lesbar
+  ok   "2026-02-31 10:00:00" ist nicht lesbar
+  ok   "2026-13-01 10:00:00" ist nicht lesbar
+  ok   "2026-06-15" ist nicht lesbar
+  ok   "2026-06-15 25:00:00" ist nicht lesbar
+  ok   "2026-06-15 09:00:00 extra" ist nicht lesbar
+  ok   Offset passt zur Quellzone
+  ok   Z passt zu UTC
+  ok   Offset, der nicht zur Quellzone passt, wird abgewiesen
+  ok   Winter-Offset in Sommerzeit-Zeitpunkt wird abgewiesen
+DST
+  ok   Vorstellung: 01:59:59 Berlin = 00:59:59Z
+  ok   Vorstellung: 03:00:00 Berlin = 01:00:00Z (eine Sekunde später auf der Uhr, 1 s auf der Zeitachse)
+  ok   DST gap 02:30 Berlin wird abgewiesen, nicht verschoben
+  ok   Rückstellung: 02:30 Berlin ist mehrdeutig (DST overlap) und wird abgewiesen
+  ok   Rückstellung: Overlap mit Offset ist eindeutig (erste Instanz +02:00)
+  ok   Rückstellung: Overlap mit Offset ist eindeutig (zweite Instanz +01:00)
+  ok   Rückstellung: 01:59:59 und 03:00:00 sind eindeutig
+  ok   Zielseite: UTC über die Vorstellung → Berlin springt von +01:00 auf +02:00
+  ok   Zielseite: Rückstellung liefert 02:30 zweimal mit verschiedenem Offset
+  ok   Tag mit 25 Stunden: Mitternacht bis Mitternacht Berlin, 2026-10-25
+  ok   Tag mit 23 Stunden: Berlin, 2026-03-29
+  ok   Halbstunden-DST: Lord Howe, gap 02:15 am 2026-10-04 wird abgewiesen
+  ok   Halbstunden-DST: Lord Howe, Zeit nach der Umstellung ist lesbar
+  ok   Tag ohne Mitternacht: Santiago 2026-09-06 00:30 existiert nicht
+Datumsüberlauf
+  ok   Jahreswechsel vorwärts: Berlin 2026-12-31 23:30 → Tokyo 2027-01-01 07:30
+  ok   Jahreswechsel rückwärts: Berlin 2026-01-01 00:30 → New York 2025-12-31 18:30
+  ok   Mitternacht exakt: UTC 00:00 → New York ist der Vortag 19:00/20:00
+  ok   Schaltjahr: 2028-02-28 23:30Z → Berlin 2028-02-29 00:30
+  ok   Kein Schaltjahr: 2027-02-28 23:30Z → Berlin 2027-03-01 00:30
+  ok   Gleicher Tag: dayShift 0
+  ok   Zwei Tage Verschiebung: Pacific/Pago_Pago → Pacific/Kiritimati
+  ok   Jahrtausend-Rand: 9999-12-31 23:30 UTC → Tokyo (Jahr 10000) rechnet korrekt
+Ausgabe
+  ok   Ausgabe nennt Ortszeit mit Offset, Zone und UTC mit Z
+  ok   Zielzone UTC: Ausgabe-Offset +00:00, instant mit Z
+Stufen
+  ok   ConvertZoneStage lehnt einen instant mit festem Offset statt Zone ab
+  ok   ConvertZoneStage formt um und erhält den instant
+  ok   VerifyConversionStage lehnt falsche Zielzone ab
+  ok   VerifyConversionStage erkennt einen veränderten instant
+  ok   RenderStage lehnt unmögliche Tagesverschiebung ab
+  ok   Alle Pipeline-Fehler teilen die Basis PipelineException
+Pipeline
+  ok   Stufen laufen in der Reihenfolge ihrer Verkettung
+  ok   Pipeline ist unveränderlich: then() lässt die Ausgangskette unberührt
+  ok   Ein Fehler bricht die Kette ab; spätere Stufen laufen nicht
+  ok   Falscher Eingabetyp einer Stufe ist ein TypeError (Programmierfehler, kein PipelineException)
+
+60 bestanden, 0 fehlgeschlagen
+VERIFY_RC=0
+VERIFY_EXIT=0

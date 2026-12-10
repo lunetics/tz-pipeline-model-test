@@ -1,0 +1,15 @@
+Die Zeitzonen-Pipeline steht. `php tests.php` meldet 60 von 60 Tests bestanden, `bash verify.sh` endet mit `VERIFY_RC=0` (Lint, Demo und Tests laufen durch). Mit PHPStan oder Mago habe ich nichts geprüft, weil das Projekt keine Abhängigkeiten haben darf. Die `@template`-Typen der `Pipeline` sind deshalb ungeprüft.
+
+**Aufbau:** Die Kette läuft in vier Stufen: lesen und validieren, in die Zielzone umformen, das Ergebnis prüfen, ausgeben. Jede Stufe ist eine eigene Klasse mit einem eigenen Validator für ihre Eingabe. `TimezonePipeline::create()` baut die Standardkette, Fehler laufen als typisierte Exceptions mit der gemeinsamen Basis `PipelineException` durch. Die Dateien liegen in `src/`, dazu `bootstrap.php` (UTC als Prozesszone und ein kleiner Autoloader), `demo.php`, `tests.php`, `README.md` und `DECISIONS.md`.
+
+**Fachliche Entscheidungen:**
+- **Eingabe:** Ein String ohne Offset wird in der benannten Quellzone gedeutet, nie in der Prozesszone. Mit Offset oder `Z` muss der Offset zur Quellzone passen, sonst gibt es eine `OffsetMismatchException`. Offsets und Abkürzungen wie `+02:00` oder `EST` gelten nicht als Zone.
+- **Sommerzeit-Übergänge:** Eine Uhrzeit, die es nicht gibt (Vorstellung der Uhr), oder die doppelt vorkommt (Rückstellung), wird abgewiesen. Die doppelte lässt sich mit Offset in der Eingabe eindeutig machen. Die eigene `WallClockResolver`-Klasse sucht dafür selbst alle passenden Zeitpunkte und verlässt sich nicht auf PHPs Voreinstellung. Das deckt auch die Halbstunden-Umstellung von Lord Howe ab.
+- **Ausgabe:** Ortszeit mit Offset und Zonenname, dazu der Zeitpunkt in UTC mit `Z`. Dazu kommt die Tagesverschiebung (Zieldatum minus Quelldatum, −2 bis +2) für den Datumsüberlauf.
+
+**Fund beim Testen:** Meine erste Berechnung der Tagesverschiebung hat Datumsstrings neu geparst und rechnete bei Jahr 10000 falsch. Jetzt rechnet sie über Sekunden und lokale Offsets, ein Test deckt den Fall ab.
+
+Die Tests decken ungültige Zeitzone, Sommerzeit, Datumsüberlauf und leere Eingabe ab, außerdem Zeitstempel-Format, die einzelnen Stufen und die `Pipeline` selbst. Zum Sommerzeit-Übergang gehören die Vorstellung, die Rückstellung und die Tage mit 23 und 25 Stunden. Für den Datumsüberlauf testen sie Jahreswechsel, Schaltjahr und eine Verschiebung um zwei Tage.
+
+In `DECISIONS.md` steht jede Entscheidung mit Begründung. Nicht angewandte Regeln sind dort kurz begründet, etwa die Uhr-Injektion und Datenbank-Speicherung, weil das Programm kein „jetzt“ und keine Persistenz hat. Dasselbe gilt für die Schichten-Architektur und die PHPStan-Gates.
+MODEL_EXIT=0
