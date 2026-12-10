@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TimePipeline\ValueObject;
 
 /**
- * Ergebnis der Stufe 2: der Quell-Zeitstempel, derselbe Zeitpunkt in
- * der Ziel-Zone, und der Name der Ziel-Zone.
+ * Result of stage 2: the source timestamp, the same instant in
+ * the target zone, and the name of the target zone.
  */
 final class ConversionResult
 {

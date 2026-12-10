@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 /**
- * Manueller Autoloader (kein Composer, keine Abhängigkeiten).
+ * Manual autoloader (no Composer, no dependencies).
  *
- * Die Reihenfolge ist die Abhängigkeitsordnung: Interfaces und
- * Basisklassen/Enums vor den Typen, die sie ableiten oder implementieren.
+ * The order is the dependency order: interfaces and
+ * base classes/enums before the types that derive from or implement them.
  */
 
 require __DIR__ . '/Stage.php';

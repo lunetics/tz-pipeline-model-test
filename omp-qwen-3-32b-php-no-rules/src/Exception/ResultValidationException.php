@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Die Ergebnis-Prüfung (Stufe 3) fand eine Inkonsistenz: falsche
- * Ziel-Zone oder fehlgeschlagener Round-Trip. Spezialfall:
- * InstantMismatchException — der Zeitpunkt selbst wurde nicht bewahrt.
+ * The result check (stage 3) found an inconsistency: wrong target
+ * zone or failed round-trip. Special case:
+ * InstantMismatchException — the instant itself was not preserved.
  */
 class ResultValidationException extends PipelineException
 {

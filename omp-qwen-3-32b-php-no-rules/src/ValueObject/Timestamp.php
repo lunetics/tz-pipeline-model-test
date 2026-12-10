@@ -11,12 +11,12 @@ use TimePipeline\Dst\WallClockOccurrence;
 use TimePipeline\Exception\InvalidTimezoneException;
 
 /**
- * Ein Zeitpunkt: DateTimeImmutable plus Provenienz der Eingabeseite —
- * die Wanduhrzeit so, wie sie eingegangen ist ($originWallClock), und
- * ihr DST-Befund ($occurrence).
+ * An instant: DateTimeImmutable plus provenance of the input side —
+ * the wall clock time as it was received ($originWallClock), and
+ * its DST finding ($occurrence).
  *
- * Zeitstempel, die aus einer Umformung hervorgehen (toZone()), tragen
- * keine Provenienz mehr: Die gehört zur Quelle, nicht zum Ziel.
+ * Timestamps resulting from a conversion (toZone()) no longer carry
+ * provenance: it belongs to the source, not to the target.
  */
 final class Timestamp
 {
@@ -28,8 +28,8 @@ final class Timestamp
     }
 
     /**
-     * UTC-Epoch-Sekunden. Das ist das Invariante, das jede
-     * Zeitzonen-Umformung bewahren muss (Prüfung in Stufe 3).
+     * UTC epoch seconds. This is the invariant every
+     * timezone conversion must preserve (checked in stage 3).
      */
     public function epoch(): int
     {
@@ -46,7 +46,7 @@ final class Timestamp
         return $this->dateTime->getTimezone();
     }
 
-    /** Wanduhrzeit des Zeitpunkts in seiner eigenen Zone, "JJJJ-MM-TT hh:mm:ss". */
+    /** Wall clock time of the instant in its own zone, "YYYY-MM-DD hh:mm:ss". */
     public function wallClock(): string
     {
         return $this->dateTime->format('Y-m-d H:i:s');
@@ -58,8 +58,8 @@ final class Timestamp
     }
 
     /**
-     * Derselbe Zeitpunkt, in einer anderen Zone dargestellt — neue
-     * Instanz; die Provenienz bleibt bei der Quelle.
+     * The same instant, represented in another zone — a new
+     * instance; the provenance stays with the source.
      */
     public function toZone(DateTimeZone|string $zone): self
     {
@@ -67,8 +67,8 @@ final class Timestamp
     }
 
     /**
-     * Lösen einen Zonen-Namen oder ein Zonen-Objekt in eine DateTimeZone
-     * auf; unbekannte Namen werfen InvalidTimezoneException.
+     * Resolves a zone name or a zone object into a DateTimeZone;
+     * unknown names throw InvalidTimezoneException.
      */
     public static function resolveZone(DateTimeZone|string $zone): DateTimeZone
     {

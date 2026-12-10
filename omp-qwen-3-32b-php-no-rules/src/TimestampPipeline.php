@@ -13,14 +13,14 @@ use TimePipeline\ValueObject\ConversionReport;
 use TimePipeline\ValueObject\TimestampInput;
 
 /**
- * Bequemer Einstieg in die Schritt-Kette: verkettet die vier Stufen
- * (Eingabe validieren → umformen → Ergebnis prüfen → ausgeben) und
- * führt sie auf einer Eingabe aus.
+ * Convenient entry into the step chain: chains the four stages
+ * (validate input → convert → verify result → format output) and
+ * runs them on an input.
  *
- * Die Kette bleibt echte Verkettung — jeder convert()-Aufruf baut die
- * vier Stufen explizit auf (mit den Aufruf-Kontexten Ziel-Zone und
- * Format) und wendet sie über StagePipeline nacheinander an; nichts
- * ist in einem Gott-Objekt versteckt.
+ * The chain stays a real chain — every convert() call builds the
+ * four stages explicitly (with the call contexts target zone and
+ * format) and applies them one after another via StagePipeline;
+ * nothing is hidden in a god object.
  */
 final class TimestampPipeline
 {
@@ -34,10 +34,10 @@ final class TimestampPipeline
     }
 
     /**
-     * Führt eine Roheingabe durch die gesamte Kette.
+     * Runs a raw input through the entire chain.
      *
-     * @throws Exception\PipelineException wenn eine Stufe ihre Eingabe
-     *         nicht validieren kann.
+     * @throws Exception\PipelineException when a stage cannot validate
+     *         its input.
      */
     public function convert(TimestampInput $input, DateTimeZone|string $targetZone): ConversionReport
     {
@@ -54,8 +54,8 @@ final class TimestampPipeline
     }
 
     /**
-     * Convenience für den häufigsten Fall: Rohe Strings statt
-     * Value-Objects übergeben.
+     * Convenience for the most common case: pass raw strings instead
+     * of value objects.
      *
      * @throws Exception\PipelineException
      */

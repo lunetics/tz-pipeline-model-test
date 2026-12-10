@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Demo für die Zeitzonen-Pipeline.
+ * Demo for the timezone pipeline.
  *
- * Aufruf:  php demo.php
+ * Invocation:  php demo.php
  *
- * Zeigt: reguläre Umformung, Datumsüberlauf an Mitternacht,
- * DST-Vorstellung und -Rückstellung, sichtbare Fehler — und die Kette
- * im expliziten (manuell verketteten) Aufbau.
+ * Shows: regular conversion, midnight date overflow,
+ * DST spring-forward and fall-back, visible errors — and the chain
+ * in the explicit (manually chained) setup.
  */
 
 require __DIR__ . '/src/autoload.php';
@@ -116,7 +116,7 @@ foreach ($fehler as [$label, $aufruf]) {
     }
 }
 
-// Falscher Eingabetyp an einer einzelnen Stufe (ohne Fassade):
+// Wrong input type at a single stage (without the facade):
 try {
     (new StagePipeline())->pipe(new ParseTimestampStage())->run('kein Value-Object');
     printf("  %-20s (überraschend kein Fehler)\n", 'Falscher Typ');

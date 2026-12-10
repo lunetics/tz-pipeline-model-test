@@ -7,11 +7,11 @@ namespace TimePipeline\Exception;
 use RuntimeException;
 
 /**
- * Basisklasse aller Pipeline-Fehler.
+ * Base class of all pipeline errors.
  *
- * Jede Stufe wirft eine spezialisierte Teilklasse, damit Aufrufer genau
- * unterscheiden können, welche Prüfung schlug — und gleichzeitig alle
- * Pipeline-Fehler mit einem einzigen catch einfangen können.
+ * Every stage throws a specialized subclass, so callers can tell exactly
+ * which check failed — and at the same time catch all pipeline errors
+ * with a single catch.
  */
 class PipelineException extends RuntimeException
 {

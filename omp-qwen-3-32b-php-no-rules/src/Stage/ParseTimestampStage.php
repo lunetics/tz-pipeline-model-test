@@ -15,26 +15,25 @@ use TimePipeline\ValueObject\Timestamp;
 use TimePipeline\ValueObject\TimestampInput;
 
 /**
- * Stufe 1 — Eingabe validieren und parsen.
+ * Stage 1 — validate and parse the input.
  *
- * Eingabe:  TimestampInput (Rohe-Zeit + Name der Quell-Zone A)
- * Ausgabe:  Timestamp (an die Quell-Zone gebunden, mit Provenienz und
- *           DST-Befund der Uhrzeit)
+ * Input:  TimestampInput (raw time + name of source zone A)
+ * Output:  Timestamp (bound to the source zone, with provenance and
+ *           DST finding of the wall clock time)
  *
- * Validierung der Eingabe:
- *  - Eingabe ist ein TimestampInput
- *  - Rohe-Zeit ist nicht leer
- *  - Der Zonen-Name ist gültig (InvalidTimezoneException)
- *  - Die Rohe-Zeit parst exakt zum Eingabe-Format; was PHP
- *    normalisieren würde (Datumsüberlauf wie "2026-02-30", Stunde 25,
- *    Schaltsekunde) wird abgelehnt — außer bei DST-Auflösung
- *    (Lücke/Überlappung), die als Plattform-Verhalten akzeptiert und
- *    vermerkt wird.
+ * Input validation:
+ *  - Input is a TimestampInput
+ *  - Raw time is not empty
+ *  - The zone name is valid (InvalidTimezoneException)
+ *  - The raw time parses exactly to the input format; what PHP
+ *    would normalize (date overflow like "2026-02-30", hour 25,
+ *    leap second) is rejected — except for DST resolution
+ *    (gap/overlap), which is accepted and noted as platform behaviour.
  *
- * Berechnung:
- *  - Parsen in der Quell-Zone (DateTimeImmutable::createFromFormat)
- *  - Klassifikation der Uhrzeit via DstInspector (Unique / Ambiguous /
- *    Nonexistent) — wird am Zeitstempel mitgeführt.
+ * Computation:
+ *  - Parsing in the source zone (DateTimeImmutable::createFromFormat)
+ *  - Classification of the wall clock time via DstInspector (Unique / Ambiguous /
+ *    Nonexistent) — carried along on the timestamp.
  *
  * @implements Stage<TimestampInput, Timestamp>
  */
@@ -73,12 +72,11 @@ final class ParseTimestampStage implements Stage
     }
 
     /**
-     * Parst die Rohe-Zeit in der Quell-Zone, klassifiziert die Uhrzeit
-     * (DST-Befund) und lehnt ab, was PHP stillschweigend normalisieren
-     * würde — außer bei DST-Auflösung (Lücke/Überlappung), die als
-     * Plattform-Verhalten akzeptiert und vermerkt wird. Wirft bei jedem
-     * Problem — auch, wenn apply() ohne vorangehendes validate()
-     * aufgerufen wird.
+     * Parses the raw time in the source zone, classifies the wall clock time
+     * (DST finding) and rejects what PHP would silently normalize
+     * — except for DST resolution (gap/overlap), which is accepted and
+     * noted as platform behaviour. Throws on every problem — even when
+     * apply() is called without a preceding validate().
      */
     private function parseAndBuild(mixed $input): Timestamp
     {

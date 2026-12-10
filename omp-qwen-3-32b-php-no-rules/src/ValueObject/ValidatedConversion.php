@@ -7,9 +7,9 @@ namespace TimePipeline\ValueObject;
 use TimePipeline\Dst\WallClockOccurrence;
 
 /**
- * Ergebnis der Stufe 3: die geprüfte Umformung (Zeitpunkt bewahrt,
- * Ziel-Zone korrekt, Round-Trip stabil) plus der DST-Befund der
- * Eingabeseite.
+ * Result of stage 3: the verified conversion (instant preserved,
+ * target zone correct, round-trip stable) plus the DST finding of the
+ * input side.
  */
 final class ValidatedConversion
 {

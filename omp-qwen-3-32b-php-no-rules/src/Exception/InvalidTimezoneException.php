@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Ein Zeit-Zonen-Name (Quelle oder Ziel) ist in der Zeitzonen-Datenbank
- * nicht bekannt bzw. nicht gültig.
+ * A time zone name (source or target) is not known or not valid in
+ * the timezone database.
  */
 final class InvalidTimezoneException extends PipelineException
 {

@@ -1,61 +1,60 @@
-# Zeitzonen-Pipeline als Schritt-Kette
+# Timezone pipeline as a step chain
 
-Eigenständiges PHP-Programm (PHP ≥ 8.3, `strict_types=1`, keine
-Abhängigkeiten, kein Composer, kein Framework): Ein Zeitstempel wird in
-**Zone A** entgegengenommen, durchläuft eine Kette von vier Stufen —
-**Eingabe validieren → in die Ziel-Zone umformen → Ergebnis prüfen →
-ausgeben** — und wird in **Zone B** ausgegeben. Jede Stufe ist eine
-eigene Klasse mit (a) Berechnung und (b) Validierung ihrer Eingabe;
-Fehler werden als typisierte Exceptions sichtbar, nie verschluckt.
+Standalone PHP program (PHP ≥ 8.3, `strict_types=1`, no dependencies, no
+Composer, no framework): a timestamp is received in **Zone A**, runs through a
+chain of four stages — **validate input → convert to the target zone → verify
+the result → format output** — and is output in **Zone B**. Every stage is its
+own class with (a) computation and (b) validation of its input; errors become
+visible as typed exceptions, never swallowed.
 
-## Einstiegspunkte
+## Entry points
 
-| Was                            | Kommando         |
+| What                           | Command         |
 | ------------------------------ | ---------------- |
 | **Demo**                       | `php demo.php`   |
 | **Tests**                      | `php tests.php`  |
-| Lint + Demo + Tests (gesamt)   | `bash verify.sh` |
+| Lint + demo + tests (overall)   | `bash verify.sh` |
 
-## Die Kette
+## The chain
 
 ```
-TimestampInput            Rohe-Zeit + Name der Quell-Zone A
+TimestampInput            raw time + name of source zone A
    │
-   ▼  ① ParseTimestampStage — „Eingabe-Validierung"
-   │     validiert: nicht leer · Zone gültig · parst exakt zum Format
-   │                (Überläufe wie 2026-02-30 werden abgelehnt)
-   │     rechnet:   parst in Zone A · DST-Befund der Uhrzeit
+   ▼  ① ParseTimestampStage — "input validation"
+   │     validates: not empty · zone valid · parses exactly to the format
+   │                (overflows like 2026-02-30 are rejected)
+   │     computes:   parses in zone A · DST finding of the wall clock time
    ▼
-Timestamp                 Zeitpunkt + Provenienz + DST-Befund
+Timestamp                 instant + provenance + DST finding
    │
-   ▼  ② ZoneConversionStage — „Zeitzonen-Umformung"
-   │     validiert: Eingabe ist ein Zeitstempel · Zonen auflösbar
-   │                (ungültiges Ziel fällt schon im Konstruktor)
-   │     rechnet:   derselbe Zeitpunkt in Zone B (setTimezone)
+   ▼  ② ZoneConversionStage — "timezone conversion"
+   │     validates: input is a timestamp · zones resolvable
+   │                (an invalid target fails already in the constructor)
+   │     computes:   the same instant in zone B (setTimezone)
    ▼
-ConversionResult          Quelle + umgeformt + Ziel-Zonen-Name
+ConversionResult          source + converted + target zone name
    │
-   ▼  ③ ResultValidationStage — „Ergebnis-Prüfung"
-   │     validiert: Zeitpunkt bewahrt (UTC-Epoch) · Ziel-Zone korrekt ·
-   │                Round-Trip zurück in Zone A stabil
-   │     rechnet:   kapselt die geprüfte Umformung
+   ▼  ③ ResultValidationStage — "result verification"
+   │     validates: instant preserved (UTC epoch) · target zone correct ·
+   │                round-trip back to zone A stable
+   │     computes:   wraps the verified conversion
    ▼
 ValidatedConversion
    │
-   ▼  ④ FormattingStage — „Ausgabe-Formatierung"
-   │     validiert: Eingabe ist ValidatedConversion · Format nicht leer
-   │     rechnet:   formatiert + stellt Report zusammen
+   ▼  ④ FormattingStage — "output formatting"
+   │     validates: input is a ValidatedConversion · format not empty
+   │     computes:   formats + assembles the report
    ▼
-ConversionReport          Output + alles Sichtbare (Uhrzeiten, Offsets,
-                          Zeitpunkt, DST-Befund)
+ConversionReport          output + everything visible (wall clock times, offsets,
+                          instant, DST finding)
 ```
 
-`StagePipeline` ist der Runner: pro Stufe erst `validate()`, dann
-`apply()`; `pipe()` verkettet (unveränderlich), `run()` wendet an.
+`StagePipeline` is the runner: per stage first `validate()`, then
+`apply()`; `pipe()` chains (immutable), `run()` applies.
 
-## Verwendung
+## Usage
 
-Über die Fassade (baut die Vier-Stufen-Kette und fährt sie aus):
+Through the facade (builds the four-stage chain and runs it):
 
 ```php
 require __DIR__ . '/src/autoload.php';
@@ -67,10 +66,10 @@ $report = $pipeline->convertString('2026-01-15 12:00:00', 'Europe/Berlin', 'Amer
 
 echo $report->output;            // 2026-01-15 06:00:00 EST
 echo $report->targetWallClock;   // 2026-01-15 06:00:00
-echo $report->instant;           // UTC-Epoch — bleibt bei der Umformung gleich
+echo $report->instant;           // UTC epoch — stays the same through the conversion
 ```
 
-Oder die Kette selbst verkettet — jede Stufe explizit:
+Or chain the stages yourself — every stage explicit:
 
 ```php
 use TimePipeline\StagePipeline;
@@ -89,45 +88,44 @@ $report = (new StagePipeline())
     ->run(new TimestampInput('2026-01-15 12:00:00', 'Europe/Berlin'));
 ```
 
-## Sonderfälle
+## Edge cases
 
-- **DST-Anfang (Lücke)** — z.B. `2026-03-29 02:30` in `Europe/Berlin`
-  existiert nicht; PHP verschiebt auf die erste existente Zeit (03:30
-  CEST). Die Pipeline meldet das: `occurrence === Nonexistent`,
-  `wasWallClockResolved() === true`, aufgelöste Uhrzeit im Report.
-- **DST-Ende (Überlappung)** — z.B. `2026-10-25 02:30` in
-  `Europe/Berlin` kommt zweimal vor; PHP wählt einen Zeitpunkt (geprüft:
-  der mit dem Standard-Offset). Meldung: `occurrence === Ambiguous`.
-- **Datumsüberlauf / Mitternacht** — Umformungen können das Datum
-  ändern (z.B. 00:30 Berlin → 18:30 am Vortag in New York). Report
-  weist Quell- und Ziel-Uhrzeit getrennt aus.
-- **Leere Eingabe / ungültige Zeitzone / unparsbarer Wert /
-  Datumsüberlauf** — typisierte Exceptions (`EmptyTimestampException`,
-  `InvalidTimezoneException`, `UnparseableTimestampException`, …), alle
-  unter `TimePipeline\Exception\PipelineException` mit einem catch
-  fangbar.
+- **DST start (gap)** — e.g. `2026-03-29 02:30` in `Europe/Berlin`
+  does not exist; PHP shifts to the first existing time (03:30
+  CEST). The pipeline reports it: `occurrence === Nonexistent`,
+  `wasWallClockResolved() === true`, the resolved wall clock time in the report.
+- **DST end (overlap)** — e.g. `2026-10-25 02:30` in
+  `Europe/Berlin` occurs twice; PHP picks one instant (checked:
+  the one with the standard offset). Report: `occurrence === Ambiguous`.
+- **Date overflow / midnight** — conversions can change the date
+  (e.g. 00:30 Berlin → 18:30 the previous day in New York). The report
+  shows source and target wall clock times separately.
+- **Empty input / invalid timezone / unparsable value /
+  date overflow** — typed exceptions (`EmptyTimestampException`,
+  `InvalidTimezoneException`, `UnparseableTimestampException`, …), all
+  catchable under `TimePipeline\Exception\PipelineException` with one catch.
 
-## Datei-Map
+## File map
 
 ```
-demo.php                       Demo                     (php demo.php)
-tests.php                      Tests + Mini-Harness     (php tests.php)
-run.sh / verify.sh             Ausführung / Gesamtprüfung
+demo.php                       demo                     (php demo.php)
+tests.php                      tests + mini harness     (php tests.php)
+run.sh / verify.sh             run / overall check
 src/
-  autoload.php                 Manuelles Autoloading (Reihenfolge = Abhängigkeiten)
-  Stage.php                    Stufen-Vertrag: name() / validate() / apply()
-  StagePipeline.php            Runner (pipe/run, unveränderlich)
-  TimestampPipeline.php        Fassade: baut + fährt die Vier-Stufen-Kette
-  Stage/                       Die vier Stufen (je Datei eine Stufe)
+  autoload.php                 manual autoloading (order = dependencies)
+  Stage.php                    stage contract: name() / validate() / apply()
+  StagePipeline.php            runner (pipe/run, immutable)
+  TimestampPipeline.php        facade: builds + runs the four-stage chain
+  Stage/                       the four stages (one stage per file)
   ValueObject/                 TimestampInput, Timestamp, ConversionResult,
                                ValidatedConversion, ConversionReport
-  Dst/                         WallClockOccurrence (Enum), DstInspector
-  Exception/                   PipelineException + 7 spezialisierte Fehler
-DECISIONS.md                   Entscheidungen + Begründungen
+  Dst/                         WallClockOccurrence (enum), DstInspector
+  Exception/                   PipelineException + 7 specialized errors
+DECISIONS.md                   decisions + rationales
 ```
 
-## Designentscheidungen
+## Design decisions
 
-Siehe `DECISIONS.md` — 15 Entscheidungen mit Begründung (Stufen-Vertrag,
-Exception-Hierarchie statt Result-Typ, Value-Objects an den Kanten,
-DST-Klassifikation, striktes Parsen, Test-Harness, …).
+See `DECISIONS.md` — 15 decisions with rationale (stage contract,
+exception hierarchy instead of a result type, value objects at the edges,
+DST classification, strict parsing, test harness, …).

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Tests für die Zeitzonen-Pipeline — eigenes Mini-Test-Harness,
- * lauffähig mit "php tests.php" allein (keine Abhängigkeiten).
+ * Tests for the timezone pipeline — own mini test harness,
+ * runnable with "php tests.php" alone (no dependencies).
  *
- * Deckt ab: ungültige Zeitzone, DST-/Sommerzeit-Übergang (Lücke und
- * Überlappung, Nord- und Südhalbkugel), Datumsüberlauf an Mitternacht,
- * leere Eingabe — plus Stufe-für-Stufe-Prüfungen, Runner-Verhalten und
- * Ende-zu-Ende-Umformungen über die Fassade.
+ * Covers: invalid timezone, DST/summer-time transition (gap and
+ * overlap, northern and southern hemisphere), midnight date overflow,
+ * empty input — plus stage-by-stage checks, runner behaviour and
+ * end-to-end conversions through the facade.
  */
 
 require __DIR__ . '/src/autoload.php';
@@ -37,7 +37,7 @@ use TimePipeline\ValueObject\TimestampInput;
 use TimePipeline\ValueObject\ValidatedConversion;
 
 // ----------------------------------------------------------------------
-// Mini-Test-Harness
+// Mini test harness
 // ----------------------------------------------------------------------
 
 final class TestRunner
@@ -121,7 +121,7 @@ final class TestRunner
 }
 
 // ----------------------------------------------------------------------
-// Kleine Hilfs-Stufen, um den StagePipeline-Runner zu testen
+// Small helper stages, to test the StagePipeline runner
 // ----------------------------------------------------------------------
 
 final class AddTenStage implements Stage
@@ -351,7 +351,7 @@ $t->test('Umformung in dieselbe Zone ist ein erlaubter No-Op', function (TestRun
 });
 
 $t->test('umgeformter Zeitstempel trägt keine Quell-Provenienz mehr', function (TestRunner $t): void {
-    $source = parsedTimestamp('2026-03-29 02:30:00', 'Europe/Berlin'); // Lücke!
+    $source = parsedTimestamp('2026-03-29 02:30:00', 'Europe/Berlin'); // Gap!
     $converted = (new ZoneConversionStage('Asia/Tokyo'))->apply($source)->converted;
 
     $t->same(null, $converted->originWallClock, 'originWallClock');
@@ -385,7 +385,7 @@ $t->test('Epochen-Abweichung wirft InstantMismatchException', function (TestRunn
 
 $t->test('falsche Ziel-Zone wirft ResultValidationException', function (TestRunner $t): void {
     $source = parsedTimestamp('2026-01-15 12:00:00', 'Europe/Berlin'); // 11:00 UTC
-    // Gleicher Zeitpunkt, aber in anderer Zone dargestellt als gemeldet:
+    // Same instant, but represented in a different zone than reported:
     $misplaced = new Timestamp(new DateTimeImmutable('2026-01-15 11:00:00', new DateTimeZone('UTC')));
 
     $e = $t->throws(
