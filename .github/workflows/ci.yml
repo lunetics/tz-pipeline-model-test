@@ -8,12 +8,12 @@ jobs:
   facets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@7.0.1
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
           coverage: none
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@7.1.0
         with:
           python-version: "3.12"
       - name: Verify all facets
