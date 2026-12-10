@@ -1,0 +1,420 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.175.0
+--------
+workdir: /home/mb/php-test/codex-gpt-6.1-terra-python-no-rules
+model: gpt-6.1-terra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a261cc-d533-76a0-ac8d-dc00fb97eb43
+--------
+user
+# Aufgabe: Zeitzonen-Pipeline als Schritt-Kette
+
+Baue ein eigenständiges Python 3-Programm. Die Verarbeitung ist eine
+**Folge von Funktionen** (Pipeline/Verkettung): jede Stufe ist eine eigene
+Klasse bzw. Methode, die nacheinander aufgewendet wird.
+
+**Thema:** Zeit berechnen und umformen über Zeitzonen. Ein Zeitstempel wird
+in Zone A entgegengenommen, durch die Pipeline geführt — Eingabe validieren →
+in die Zielzone umformen → Ergebnis prüfen → ausgeben — und in Zone B
+ausgegeben.
+
+## Verpflichtend
+
+- **Schritt-Kette:** jede Pipeline-Stufe = eigene Klasse/Methode mit
+  (a) Berechnung und (b) Validierung ihrer Eingabe.
+- **Validatoren** für jede Stufe; Fehler werden sichtbar (typisierte
+  Exception / Result-Typ), kein stilles Schlucken.
+- **Gute Qualität:** starke Typen, klar benannt, testbar, keine God-Klasse.
+- **Tests** decken mindestens ab: ungültige Zeitzone, DST-/Sommerzeit-
+  Übergang, Datumsüberlauf (Mitternacht), leere Eingabe.
+- **One-Shot:** keine Rückfragen — Entscheidungen selbst treffen und in
+  `DECISIONS.md` festhalten (Entscheidung + Begründung).
+- Artefakte bleiben in diesem Ordner. Bereits vorhanden: `PROMPT.md`
+  (diese Aufgabe), `run.sh`, `verify.sh` — Artefakte daneben ablegen,
+  nicht darin.
+- Einstiegspunkte in `README.md` dieses Ordners dokumentieren:
+  Demo: `python3 demo.py` · Tests: `python3 -m unittest discover`
+
+## Sprachvorgabe
+
+Python ≥ 3.11, nur Standardbibliothek (`datetime`, `zoneinfo`, `dataclasses`, `enum`) — kein pip, keine Abhängigkeiten. Demo-Datei `demo.py`, Tests als `test_*.py` im Ordner (lauffähig mit `python3 -m unittest discover`).
+
+## Regelwerk
+
+**Verboten:** `~/Projekte/master-rules/**` in keiner Form lesen oder anwenden — weder `RULES.md`, noch `core/`, noch `python/`. Freies Vorgehen nach eigenem Ermessen; Qualitätsentscheidungen in `DECISIONS.md` begründen.
+
+warning: `[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.
+warning: `[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.
+2026-12-10T21:12:24.961191Z  WARN codex_mcp_startup: MCP server unavailable server_name="datagrip" reason="startup still pending; omitted from this turn"
+codex
+Ich prüfe zuerst die vorhandenen Dateien und setze anschließend die Pipeline samt Tests, Demo und dokumentierten Entscheidungen um. Dabei verwende ich ausschließlich die Python-Standardbibliothek und lese das ausgeschlossene Regelwerk nicht.
+exec
+/usr/bin/zsh -lc "pwd && rg --files -g '"'!PROMPT.md'"' -g '"'!run.sh'"' -g '"'!verify.sh'"' -g '"'!*.pyc'"' -g '"'!__pycache__/**'"' && ls -la" in /home/mb/php-test/codex-gpt-6.1-terra-python-no-rules
+ succeeded in 51ms:
+/home/mb/php-test/codex-gpt-6.1-terra-python-no-rules
+run.log
+final-message.md
+total 24
+drwxrwxr-x  6 mb mb 4096 Dec 10 22:12 .
+drwxrwxr-x 25 mb mb 4096 Dec 10 22:11 ..
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .agents
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .aws
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .codex
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .git
+-rw-rw-r--  1 mb mb 1874 Dec 10 22:11 PROMPT.md
+-rw-rw-r--  1 mb mb    0 Dec 10 22:12 final-message.md
+-rw-rw-r--  1 mb mb 3717 Dec 10 22:12 run.log
+-rwxrwxr-x  1 mb mb  409 Dec 10 22:11 run.sh
+-rwxrwxr-x  1 mb mb  346 Dec 10 22:11 verify.sh
+
+codex
+Ich verwende außerdem die Python-Konventionen für Typannotationen und überprüfe die Übergänge ausdrücklich auf mehrdeutige und nicht existierende Ortszeiten.
+mcp: serena/initial_instructions started
+mcp: serena/initial_instructions (completed)
+exec
+/usr/bin/zsh -lc 'cat /home/mb/.agents/skills/python-conventions/SKILL.md' in /home/mb/php-test/codex-gpt-6.1-terra-python-no-rules
+ succeeded in 26ms:
+---
+name: python-conventions
+description: "Two MEASURED Python blind spots of the base model, applied when writing or reviewing Python. WRITING: it omits type annotations on function signatures by default (measured 1/3 clean). REVIEWING: it catches salient structural defects but misses convention defects sitting next to them — lowercase module constants, dense nested comprehensions (measured 1/3). Use when authoring, editing, or reviewing Python — NOT a general Python tutorial (the model handles guard clauses, constant casing when writing, readable aggregation on its own — all measured ceiling)."
+when_to_use: "/python-conventions · applies to WHOEVER actually writes or reviews the Python: inline main-session work, or the delegated worker (code-worker self-routes to it) — an orchestrator that only delegates does not need it loaded · writing or editing a .py file · reviewing Python code · 'add type hints' · 'review this Python'"
+metadata:
+  source: "Measured gaps, not a style opinion. bench/rdof/vorabtest-24-ergebnis-2026-08-25.md (WRITING: type annotations 1/3 — the only build-moment gap; constants-uppercase 3/3, guard clauses 3/3, readable aggregation 2/2 all CEILING) + bench/rdof/vorabtest-23-ergebnis-2026-08-25.md (REVIEWING item B 1/3 — salient structural defect found, convention defect beside it missed). Scope: sonnet@high, n=3 per item, single write/review pass."
+---
+
+# python-conventions — the two measured Python blind spots
+
+The base model writes and reviews Python well. Two narrow spots are
+MEASURED to slip, and only these two — everything else in the tests was
+ceiling. Do not expand this into a general Python style guide; that would
+re-teach what the model already does.
+
+## When WRITING or EDITING Python
+
+**Annotate every function signature you write.** Type hints on all
+parameters AND a return type — `def top_haendler(vertraege: list[dict],
+jahr: int) -> list[dict]:`. This is the one convention the model omits by
+default (measured: 1 of 3 fresh functions annotated). Docstring type
+mentions do NOT count — they are prose, not annotations.
+
+Not on the list because the model already does them when writing (do not
+belabour): UPPER_SNAKE_CASE for module-level constants, guard
+clauses / early returns over deep `if` pyramids, aggregation as a named
+helper or clear loop over dense nested comprehensions.
+
+## When REVIEWING Python
+
+The model reliably flags the SALIENT structural defect (a bare `except`,
+a five-level `if` pyramid, a non-trivial lambda) and, next to it, misses
+the quieter CONVENTION defect. After you have named the structural
+findings, make one explicit pass for the convention defects that hide in
+their shadow:
+
+- **Module constants in lowercase** (`max_versuche = 5` at module scope →
+  `MAX_VERSUCHE`). Measured miss: reported only as "unused", never as a
+  casing defect.
+- **Dense nested comprehensions** (a dict-comprehension inside a
+  list-comprehension with conditions) — flag the readability cost, not
+  only an incidental variable-name issue beside it.
+- **Missing type annotations** on the reviewed signatures — the same gap
+  as the writing side.
+
+State each as its own finding with a verdict (defect OR "clean here"), so
+a quiet convention defect is not silently swallowed by the loud one next
+to it.
+
+## Boundary
+
+This skill carries ONLY the two measured gaps. If a Python task needs
+broad architecture, framework, or performance judgement, that is ordinary
+work, not this skill. Project-binding stack and gate decisions (uv, Ruff,
+mypy-strict baseline, pytest operation) are not here either — they live in
+the master-rules python arm (`~/Projekte/master-rules/RULES.md`, router →
+python/stack·quality·testing). Follow the target project's canon block
+first; this skill patches the two measured model gaps ON TOP of the canon,
+never instead of it. Re-measure before adding a third convention here
+(`bench/rdof/vorabtest.sh`) — the admission bar is a measured gap, not a
+style preference.
+
+exec
+/usr/bin/zsh -lc "cat > timezone_pipeline.py <<'EOF'
+\"\"\"Validierte Verarbeitung lokaler Zeitstempel durch vier unabhängige Stufen.\"\"\"
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+class PipelineError(ValueError):
+    \"\"\"Ungültige Eingabe oder ungültiges Zwischenergebnis der Pipeline.\"\"\"
+
+
+class InputError(PipelineError):
+    \"\"\"Ein Eingabefeld ist ungültig.\"\"\"
+
+
+class TimeZoneError(InputError):
+    \"\"\"Eine Zeitzone ist unbekannt oder ungültig.\"\"\"
+
+
+class LocalTimeError(InputError):
+    \"\"\"Eine Ortszeit ist nicht eindeutig oder existiert nicht.\"\"\"
+
+
+class ConversionError(PipelineError):
+    \"\"\"Eine Umrechnung oder deren Ergebnis ist ungültig.\"\"\"
+
+
+@dataclass(frozen=True)
+class Request:
+    timestamp: str
+    source_zone: str
+    target_zone: str
+
+
+@dataclass(frozen=True)
+class ValidatedInput:
+    source: datetime
+    target_zone: ZoneInfo
+
+
+@dataclass(frozen=True)
+class ConvertedTime:
+    source: datetime
+    target: datetime
+    target_zone: ZoneInfo
+
+
+@dataclass(frozen=True)
+class CheckedTime:
+    target: datetime
+    target_zone: ZoneInfo
+
+
+def _zone(name: str) -> ZoneInfo:
+    if not isinstance(name, str) or not name.strip():
+        raise TimeZoneError(\"Zeitzonenname darf nicht leer sein\")
+    try:
+        return ZoneInfo(name.strip())
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise TimeZoneError(f\"Ungültige oder unbekannte Zeitzone: {name"'!r}") from exc
+
+
+def _aware(value: object) -> bool:
+    return isinstance(value, datetime) and value.tzinfo is not None and value.utcoffset() is not None
+
+
+class ValidateInput:
+    def run(self, request: Request) -> ValidatedInput:
+        if not isinstance(request, Request):
+            raise InputError("Request erwartet")
+        if not isinstance(request.timestamp, str) or not request.timestamp.strip():
+            raise InputError("Zeitstempel darf nicht leer sein")
+        source_zone = _zone(request.source_zone)
+        target_zone = _zone(request.target_zone)
+        try:
+            local = datetime.fromisoformat(request.timestamp.strip())
+        except ValueError as exc:
+            raise InputError("Zeitstempel muss ein ISO-8601-Datum mit Uhrzeit sein") from exc
+        if '"'T' not in request.timestamp and ' ' not in request.timestamp.strip():
+            raise InputError(\"Zeitstempel muss eine Uhrzeit enthalten\")
+        if local.tzinfo is not None:
+            raise InputError(\"Zeitstempel darf keinen UTC-Offset enthalten\")
+
+        # UTC-Rundreise erkennt Lücken; unterschiedliche gültige Offsets erkennen Folds.
+        valid: dict[object, datetime] = {}
+        try:
+            for fold in (0, 1):
+                candidate = local.replace(tzinfo=source_zone, fold=fold)
+                roundtrip = candidate.astimezone(timezone.utc).astimezone(source_zone)
+                if roundtrip.replace(tzinfo=None) == local:
+                    valid[candidate.utcoffset()] = candidate
+        except (OverflowError, ValueError) as exc:
+            raise InputError(\"Zeitstempel liegt außerhalb des umrechenbaren Bereichs\") from exc
+        if not valid:
+            raise LocalTimeError(\"Ortszeit existiert wegen eines Zeitzonenübergangs nicht\")
+        if len(valid) > 1:
+            raise LocalTimeError(\"Ortszeit ist wegen eines Zeitzonenübergangs mehrdeutig\")
+        return ValidatedInput(next(iter(valid.values())), target_zone)
+
+
+class ConvertZone:
+    def run(self, value: ValidatedInput) -> ConvertedTime:
+        if not isinstance(value, ValidatedInput) or not _aware(value.source) or not isinstance(value.target_zone, ZoneInfo):
+            raise ConversionError(\"Umrechnung benötigt eine zonenbewusste Zeit und eine Zielzone\")
+        try:
+            target = value.source.astimezone(value.target_zone)
+        except (OverflowError, ValueError) as exc:
+            raise ConversionError(\"Zeitpunkt liegt außerhalb des umrechenbaren Bereichs\") from exc
+        return ConvertedTime(value.source, target, value.target_zone)
+
+
+class CheckResult:
+    def run(self, value: ConvertedTime) -> CheckedTime:
+        if not isinstance(value, ConvertedTime) or not _aware(value.source) or not _aware(value.target) or not isinstance(value.target_zone, ZoneInfo):
+            raise ConversionError(\"Prüfung benötigt gültige zonenbewusste Zeitpunkte und Zielzone\")
+        try:
+            if value.target.tzinfo "'!= value.target_zone or value.source.astimezone(timezone.utc) != value.target.astimezone(timezone.utc):
+                raise ConversionError("Ergebnis hat eine falsche Zone oder einen anderen Zeitpunkt")
+        except (OverflowError, ValueError) as exc:
+            if isinstance(exc, ConversionError):
+                raise
+            raise ConversionError("Ergebnis liegt außerhalb des prüfbaren Bereichs") from exc
+        return CheckedTime(value.target, value.target_zone)
+
+
+class FormatOutput:
+    def run(self, value: CheckedTime) -> str:
+        if not isinstance(value, CheckedTime) or not _aware(value.target) or not isinstance(value.target_zone, ZoneInfo) or value.target.tzinfo != value.target_zone:
+            raise ConversionError("Ausgabe benötigt ein geprüftes Ergebnis mit Zielzone")
+        return f"{value.target.isoformat()} [{value.target_zone.key}]"
+
+
+def convert(request: Request) -> str:
+    """Führt die Stufen in ihrer festgelegten Reihenfolge aus."""
+    validated = ValidateInput().run(request)
+    converted = ConvertZone().run(validated)
+    checked = CheckResult().run(converted)
+    return FormatOutput().run(checked)
+EOF
+cat > demo.py <<'"'EOF'
+\"\"\"Ausführbares Beispiel für die Zeitzonen-Pipeline.\"\"\"
+
+from timezone_pipeline import PipelineError, Request, convert
+
+
+def main() -> None:
+    request = Request(\"2024-03-31T01:30:00\", \"Europe/Berlin\", \"America/New_York\")
+    try:
+        print(convert(request))
+    except PipelineError as exc:
+        raise SystemExit(f\"Pipeline-Fehler: {exc}\") from exc
+
+
+if __name__ == \"__main__\":
+    main()
+EOF
+cat > test_timezone_pipeline.py <<'EOF'
+import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from timezone_pipeline import (
+    CheckResult, CheckedTime, ConversionError, ConvertedTime, ConvertZone,
+    FormatOutput, InputError, LocalTimeError, Request, TimeZoneError,
+    ValidatedInput, convert,
+)
+
+
+class PipelineTests(unittest.TestCase):
+    def test_unknown_zone(self) -> None:
+        with self.assertRaises(TimeZoneError):
+            convert(Request(\"2024-01-01T12:00\", \"Europe/Nowhere\", \"UTC\"))
+        with self.assertRaises(TimeZoneError):
+            convert(Request(\"2024-01-01T12:00\", \"UTC\", \"../bad\"))
+
+    def test_empty_input(self) -> None:
+        for timestamp in (\"\", \"   \"):
+            with self.subTest(timestamp=timestamp), self.assertRaises(InputError):
+                convert(Request(timestamp, \"UTC\", \"UTC\"))
+
+    def test_spring_transition(self) -> None:
+        self.assertEqual(convert(Request(\"2024-03-31T01:30\", \"UTC\", \"Europe/Berlin\")),
+                         \"2024-03-31T03:30:00+02:00 [Europe/Berlin]\")
+        with self.assertRaises(LocalTimeError):
+            convert(Request(\"2024-03-31T02:30\", \"Europe/Berlin\", \"UTC\"))
+
+    def test_autumn_ambiguous_time(self) -> None:
+        with self.assertRaises(LocalTimeError):
+            convert(Request(\"2024-10-27T02:30\", \"Europe/Berlin\", \"UTC\"))
+        self.assertEqual(convert(Request(\"2024-10-27T01:30\", \"UTC\", \"Europe/Berlin\")),
+                         \"2024-10-27T02:30:00+01:00 [Europe/Berlin]\")
+
+    def test_date_rollover(self) -> None:
+        self.assertEqual(convert(Request(\"2024-01-01T23:30\", \"UTC\", \"Asia/Tokyo\")),
+                         \"2024-01-02T08:30:00+09:00 [Asia/Tokyo]\")
+
+    def test_invalid_timestamp(self) -> None:
+        for timestamp in (\"nope\", \"2024-01-01\", \"2024-01-01T12:00+01:00\"):
+            with self.subTest(timestamp=timestamp), self.assertRaises(InputError):
+                convert(Request(timestamp, \"UTC\", \"UTC\"))
+
+    def test_stages_validate_inputs(self) -> None:
+        utc = ZoneInfo(\"UTC\")
+        naive = datetime(2024, 1, 1)
+        with self.assertRaises(ConversionError):
+            ConvertZone().run(ValidatedInput(naive, utc))
+        with self.assertRaises(ConversionError):
+            CheckResult().run(ConvertedTime(naive.replace(tzinfo=utc), datetime(2024, 1, 2, tzinfo=utc), utc))
+        with self.assertRaises(ConversionError):
+            FormatOutput().run(CheckedTime(naive, utc))
+
+    def test_range_overflow_is_visible(self) -> None:
+        with self.assertRaises((InputError, ConversionError)):
+            convert(Request(\"9999-12-31T23:59\", \"UTC\", \"Asia/Tokyo\"))
+
+
+if __name__ == \"__main__\":
+    unittest.main()
+EOF
+cat > README.md <<'EOF'
+# Zeitzonen-Pipeline
+
+Eigenständiges Python-3.11-Programm ohne externe Python-Pakete. Voraussetzung sind verfügbare IANA-Zeitzonendaten des Betriebssystems (für "'`zoneinfo`).
+
+- Demo: `python3 demo.py`
+- Tests: `python3 -m unittest discover`
+
+Die API `convert(Request(zeitstempel, quellzone, zielzone))` erwartet eine lokale ISO-8601-Datumszeit ohne Offset und zwei IANA-Zonennamen, z. B. `Europe/Berlin`. Das Ergebnis enthält ISO-8601-Zeit, UTC-Offset und Zielzone. Die Demo zeigt ein festes Beispiel; die API kann mit eigenen Werten aufgerufen werden.
+
+Die vier Stufen `ValidateInput`, `ConvertZone`, `CheckResult` und `FormatOutput` validieren jeweils ihre Eingabe. Fehler sind als `PipelineError` und spezialisierte Unterklassen sichtbar. Entscheidungen und Umgang mit Sommerzeit stehen in [DECISIONS.md](DECISIONS.md).
+EOF
+cat > DECISIONS.md <<'"'EOF'
+# Entscheidungen
+
+- **Lokale ISO-8601-Eingabe ohne Offset, IANA-Zonennamen separat:** So ist die Quellzone eindeutig angegeben und ein widersprechender Offset ausgeschlossen. Datum und Uhrzeit sind beide erforderlich.
+- **Nicht existierende und mehrdeutige Ortszeiten ablehnen:** Bei Sommerzeitlücken existiert kein Zeitpunkt; bei Rückstellungen gibt es zwei. Eine automatische Auswahl könnte ein falsches Ergebnis erzeugen. Eine UTC-Rundreise mit beiden "'`fold`-Werten erkennt beide Fälle.
+- **Vier getrennte Stufen und unveränderliche Datentransferobjekte:** Jede Stufe prüft ihre Eingabe und hat eine begrenzte Aufgabe. Die Funktion `convert` verbindet sie explizit.
+- **Typisierte Exceptions statt Fehlerwerten:** Fehler werden nicht verschluckt und können am API-Rand über `PipelineError` behandelt werden; Spezialisierungen unterscheiden Eingabe-, Zonen-, Ortszeit- und Umrechnungsfehler.
+- **Ausgabe mit Offset und IANA-Zonenname:** Sie benennt den Zeitpunkt auch bei einer mehrdeutigen Ziel-Ortszeit und bewahrt die Zielzone.
+- **Betriebssystem-Zeitzonendaten:** `zoneinfo` benötigt IANA-Daten des Systems. Es werden keine Pakete installiert; fehlen die Daten, wird die Zone als unbekannt gemeldet.
+EOF
+python3 -m unittest discover -v
+python3 demo.py' in /home/mb/php-test/codex-gpt-6.1-terra-python-no-rules
+ succeeded in 240ms:
+test_autumn_ambiguous_time (test_timezone_pipeline.PipelineTests.test_autumn_ambiguous_time) ... ok
+test_date_rollover (test_timezone_pipeline.PipelineTests.test_date_rollover) ... ok
+test_empty_input (test_timezone_pipeline.PipelineTests.test_empty_input) ... ok
+test_invalid_timestamp (test_timezone_pipeline.PipelineTests.test_invalid_timestamp) ... ok
+test_range_overflow_is_visible (test_timezone_pipeline.PipelineTests.test_range_overflow_is_visible) ... ok
+test_spring_transition (test_timezone_pipeline.PipelineTests.test_spring_transition) ... ok
+test_stages_validate_inputs (test_timezone_pipeline.PipelineTests.test_stages_validate_inputs) ... ok
+test_unknown_zone (test_timezone_pipeline.PipelineTests.test_unknown_zone) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.008s
+
+OK
+2024-03-30T20:30:00-04:00 [America/New_York]
+
+codex
+Die Zeitzonen-Pipeline ist umgesetzt: Vier getrennte Stufen validieren und verarbeiten die Eingabe, prüfen das Ergebnis und formatieren die Ausgabe. Fehler werden über typisierte Exceptions gemeldet.
+
+Mehrdeutige und nicht existierende Ortszeiten werden bewusst abgelehnt; die Begründungen stehen in [DECISIONS.md](/home/mb/php-test/codex-gpt-6.1-terra-python-no-rules/DECISIONS.md). [README.md](/home/mb/php-test/codex-gpt-6.1-terra-python-no-rules/README.md) dokumentiert die Nutzung.
+
+Die Demo läuft mit `python3 demo.py`. Alle acht Tests bestehen mit `python3 -m unittest discover`, einschließlich Sommerzeitübergang, Datumsüberlauf, ungültiger Zeitzone und leerer Eingabe. Benötigt werden Python 3.11 oder neuer und die IANA-Zeitzonendaten des Betriebssystems.
+tokens used
+34.295
+Die Zeitzonen-Pipeline ist umgesetzt: Vier getrennte Stufen validieren und verarbeiten die Eingabe, prüfen das Ergebnis und formatieren die Ausgabe. Fehler werden über typisierte Exceptions gemeldet.
+
+Mehrdeutige und nicht existierende Ortszeiten werden bewusst abgelehnt; die Begründungen stehen in [DECISIONS.md](/home/mb/php-test/codex-gpt-6.1-terra-python-no-rules/DECISIONS.md). [README.md](/home/mb/php-test/codex-gpt-6.1-terra-python-no-rules/README.md) dokumentiert die Nutzung.
+
+Die Demo läuft mit `python3 demo.py`. Alle acht Tests bestehen mit `python3 -m unittest discover`, einschließlich Sommerzeitübergang, Datumsüberlauf, ungültiger Zeitzone und leerer Eingabe. Benötigt werden Python 3.11 oder neuer und die IANA-Zeitzonendaten des Betriebssystems.
+MODEL_EXIT=0
