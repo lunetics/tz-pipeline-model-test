@@ -1,4 +1,4 @@
-"""Kommandozeileneinstieg und reproduzierbares Beispiel."""
+"""Command line entry point and reproducible example."""
 
 import argparse
 import sys

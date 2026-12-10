@@ -1,4 +1,4 @@
-"""Vier typisierte Schritte für die Umrechnung eines Zeitpunkts."""
+"""Four typed steps for converting an instant."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 class PipelineError(ValueError):
-    """Ein Vertragsfehler mit auswertbarem Feld und Wert."""
+    """A contract error with an evaluable field and value."""
 
     def __init__(self, field: str, value: object, message: str) -> None:
         super().__init__(message)
@@ -15,31 +15,31 @@ class PipelineError(ValueError):
 
 
 class InvalidInputError(PipelineError):
-    """Ein Pflichtwert fehlt oder der Zeitstempel ist ungültig."""
+    """A required value is missing or the timestamp is invalid."""
 
 
 class InvalidTimeZoneError(PipelineError):
-    """Die angegebene IANA-Zone kann nicht geladen werden."""
+    """The given IANA zone cannot be loaded."""
 
 
 class NonexistentLocalTimeError(PipelineError):
-    """Die Quellzeit liegt in einer Lücke der lokalen Uhr."""
+    """The source time lies in a gap of the local clock."""
 
 
 class AmbiguousLocalTimeError(PipelineError):
-    """Die Quellzeit bezeichnet zwei verschiedene Zeitpunkte."""
+    """The source time denotes two different instants."""
 
 
 class ConversionError(PipelineError):
-    """Die Umrechnung kann mit der übergebenen Eingabe nicht erfolgen."""
+    """The conversion cannot be performed with the given input."""
 
 
 class ResultValidationError(PipelineError):
-    """Das Ergebnis verletzt den Vertrag über Zeitpunkt oder Zielzone."""
+    """The result violates the contract on instant or target zone."""
 
 
 class OutputValidationError(PipelineError):
-    """Die Ausgabe benötigt eine Ortszeit mit benannter Zone."""
+    """The output requires a wall time with a named zone."""
 
 
 @dataclass(frozen=True)
@@ -198,7 +198,7 @@ def _resolve_instant(local_time: datetime, source_zone: ZoneInfo) -> datetime:
         for fold in (0, 1):
             candidate = local_time.replace(tzinfo=source_zone, fold=fold)
             instant = candidate.astimezone(UTC)
-            # Nur Uhrzeiten, die beim Rückweg erhalten bleiben, existieren in der Zone.
+            # Only times that survive the round trip exist in the zone.
             if instant.astimezone(source_zone).isoformat() == candidate.isoformat():
                 instants.add(instant)
     except OverflowError as error:
