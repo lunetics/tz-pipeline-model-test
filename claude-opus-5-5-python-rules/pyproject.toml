@@ -1,25 +1,25 @@
-# Nur Werkzeug-Konfiguration, eine Datei für alle Werkzeuge.
-# Kein [project]-Block: die Aufgabe verlangt ein Skript ohne Installation und ohne Abhängigkeiten.
+# Tool configuration only, one file for all tools.
+# No [project] block: the task requires a script without installation and without dependencies.
 
 [tool.ruff]
 target-version = "py311"
-# 100 statt 88: deutsche Fehlermeldungen und Docstrings brechen sonst mitten im Satz um.
+# 100 instead of 88: German error messages and docstrings would otherwise wrap mid-sentence.
 line-length = 100
 
 [tool.ruff.lint]
-# Positivliste statt ALL; ASYNC fehlt (keine Async-Fläche), PT fehlt
-# (die Aufgabe verlangt unittest, PT009 würde jedes self.assertEqual melden).
+# Positive list instead of ALL; ASYNC missing (no async surface), PT missing
+# (the task requires unittest, PT009 would flag every self.assertEqual).
 select = ["F", "E", "W", "B", "UP", "SIM", "C4", "S", "I", "BLE", "TRY", "RET", "DTZ", "TC", "T201", "RUF", "PGH004"]
 ignore = [
-    "TRY003",  # unterscheidet Domänenfehler nicht vom Hilfsfehler; Kontext steht in Attributen
-    "SIM105",  # schlägt suppress(Exception) vor, danach meldet keine Regel mehr etwas
-    "RUF001",  # meldet deutsche Typografie (–, „“) systematisch falsch
-    "RUF002",  # dito
-    "RUF003",  # dito
+    "TRY003",  # does not distinguish domain errors from helper errors; context lives in attributes
+    "SIM105",  # suggests suppress(Exception), after which no rule reports anything anymore
+    "RUF001",  # flags German typography (–, „“) systematically wrong
+    "RUF002",  # ditto
+    "RUF003",  # ditto
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"demo.py" = ["T201"]  # Die Demo IST Konsolenausgabe.
+"demo.py" = ["T201"]  # The demo IS console output.
 
 [tool.mypy]
 python_version = "3.11"

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace TzPipeline\Model;
 
-/** Ausgabefertige Darstellung eines Zeitpunkts in einer Zone (Teil des Reports). */
+/** Print-ready representation of an instant in a zone (part of the report). */
 final readonly class ZonedTimeView
 {
     /**
-     * @param string $iso8601      z. B. "2024-03-31T03:30:00+02:00"
-     * @param string $zone         IANA-Name, z. B. "Europe/Berlin"
-     * @param string $abbreviation z. B. "CEST" (oder "+0530", falls die Zone keine Abkürzung hat)
-     * @param string $utcOffset    z. B. "+02:00"
+     * @param string $iso8601      e.g. "2024-03-31T03:30:00+02:00"
+     * @param string $zone         IANA name, e.g. "Europe/Berlin"
+     * @param string $abbreviation e.g. "CEST" (or "+0530" if the zone has no abbreviation)
+     * @param string $utcOffset    e.g. "+02:00"
      */
     public function __construct(
         public string $iso8601,

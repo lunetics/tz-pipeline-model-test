@@ -1,4 +1,4 @@
-"""Tests des Demo-/CLI-Einstiegspunkts."""
+"""Tests of the demo/CLI entry point."""
 
 import io
 import unittest

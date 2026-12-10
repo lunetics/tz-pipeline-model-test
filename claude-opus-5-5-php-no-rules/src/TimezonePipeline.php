@@ -13,13 +13,13 @@ use TzPipeline\Stage\ResultVerificationStage;
 use TzPipeline\Stage\ZoneConversionStage;
 
 /**
- * Die Schritt-Kette: Eingabe validieren → in Zielzone umformen →
- * Ergebnis prüfen → ausgeben.
+ * The step chain: validate input → convert to target zone →
+ * verify result → output.
  *
- * Die Verkettung ist bewusst explizit statt über eine generische
- * Stage-Liste: Jeder Übergang ist so statisch typisiert (Ausgabetyp von
- * Stufe n = Parametertyp von Stufe n+1), und eine falsch verdrahtete Kette
- * kann gar nicht erst entstehen.
+ * The chaining is deliberately explicit instead of going through a generic
+ * stage list: every transition is statically typed this way (output type of
+ * stage n = parameter type of stage n+1), and a miswired chain cannot even
+ * come into existence.
  */
 final class TimezonePipeline
 {
@@ -32,9 +32,9 @@ final class TimezonePipeline
     }
 
     /**
-     * Bricht bei der ersten fehlschlagenden Stufe ab.
+     * Breaks off at the first failing stage.
      *
-     * @throws PipelineException mit stage() = Stufe, in der der Fehler auftrat
+     * @throws PipelineException with stage() = the stage in which the error occurred
      */
     public function run(ConversionRequest $request): ConversionReport
     {

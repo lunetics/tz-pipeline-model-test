@@ -6,7 +6,7 @@ namespace TzPipeline\Tests\Harness;
 
 use Exception;
 
-/** Signalisiert eine fehlgeschlagene Zusicherung (≠ unerwartete Exception im Testcode). */
+/** Signals a failed assertion (≠ unexpected exception in test code). */
 final class AssertionFailed extends Exception
 {
 }

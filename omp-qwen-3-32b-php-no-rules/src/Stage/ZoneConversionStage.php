@@ -11,19 +11,19 @@ use TimePipeline\ValueObject\ConversionResult;
 use TimePipeline\ValueObject\Timestamp;
 
 /**
- * Stufe 2 — in die Ziel-Zone umformen.
+ * Stage 2 — convert into the target zone.
  *
- * Eingabe:  Timestamp (aus Stufe 1)
- * Ausgabe:  ConversionResult (Quelle + umgeformter Zeitstempel + Ziel-Zonen-Name)
+ * Input:  Timestamp (from stage 1)
+ * Output:  ConversionResult (source + converted timestamp + target zone name)
  *
- * Validierung der Eingabe:
- *  - Eingabe ist ein Timestamp
- *  - Die Ziel-Zone ist gültig (schon im Konstruktor: InvalidTimezoneException)
- *  - Die Quell-Zone des Zeitstempels ist noch auflösbar (defensiv)
+ * Input validation:
+ *  - Input is a Timestamp
+ *  - The target zone is valid (already in the constructor: InvalidTimezoneException)
+ *  - The source zone of the timestamp is still resolvable (defensively)
  *
- * Berechnung:
- *  - Derselbe Zeitpunkt, in der Ziel-Zone dargestellt
- *    (DateTimeImmutable::setTimezone) — die UTC-Epoch bleibt gleich.
+ * Computation:
+ *  - The same instant, represented in the target zone
+ *    (DateTimeImmutable::setTimezone) — the UTC epoch stays the same.
  *
  * @implements Stage<Timestamp, ConversionResult>
  */
@@ -47,7 +47,7 @@ final class ZoneConversionStage implements Stage
             throw InvalidStageInputException::forStage($this->name(), Timestamp::class, $input);
         }
 
-        // Defensiv: ohne auflösbare Quell-Zone wäre die Umformung nicht definiert.
+        // Defensive: without a resolvable source zone the conversion would be undefined.
         Timestamp::resolveZone($input->zoneName());
     }
 

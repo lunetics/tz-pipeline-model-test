@@ -1,4 +1,4 @@
-"""Tests der Zeitzonen-Pipeline. Erwartete Werte sind von Hand gerechnet, nicht aus dem Code."""
+"""Tests of the timezone pipeline. Expected values are computed by hand, not taken from the code."""
 
 from __future__ import annotations
 
@@ -115,11 +115,11 @@ class InvalidTimestampTest(unittest.TestCase):
 
     def test_offset_contradicting_zone_rejected(self) -> None:
         with self.assertRaises(OffsetZoneMismatchError):
-            convert_timestamp("2026-07-01T12:00:00+01:00", BERLIN, "UTC")  # im Juli +02:00
+            convert_timestamp("2026-07-01T12:00:00+01:00", BERLIN, "UTC")  # in July +02:00
 
 
 class DstTransitionTest(unittest.TestCase):
-    """Berlin: Vorstellung 2026-03-29 02:00 -> 03:00; Rückstellung 2026-10-25 03:00 -> 02:00."""
+    """Berlin: spring forward 2026-03-29 02:00 -> 03:00; fall back 2026-10-25 03:00 -> 02:00."""
 
     def test_gap_rejected_by_default(self) -> None:
         with self.assertRaises(NonexistentLocalTimeError) as ctx:
@@ -153,7 +153,7 @@ class DstTransitionTest(unittest.TestCase):
         self.assertEqual(convert_timestamp("2026-10-25 03:00", BERLIN, "UTC").instant_utc, "2026-10-25T02:00:00Z")
 
     def test_target_side_transition_uses_offset_at_that_moment(self) -> None:
-        # 00:30Z liegt vor, 01:30Z nach der Rückstellung (Quelle UTC, Ziel Berlin)
+        # 00:30Z lies before, 01:30Z after the fall-back (source UTC, target Berlin)
         before = convert_timestamp("2026-10-25 00:30", "UTC", BERLIN)
         after = convert_timestamp("2026-10-25 01:30", "UTC", BERLIN)
         self.assertEqual(before.target_local, "2026-10-25T02:30:00+02:00")
@@ -171,7 +171,7 @@ class DstTransitionTest(unittest.TestCase):
             convert_timestamp("2026-10-04 02:30", "Australia/Sydney", "UTC")
 
     def test_gap_at_midnight(self) -> None:
-        # Santiago: 2026-09-06 00:00 -> 01:00, es gibt dort kein 00:30
+        # Santiago: 2026-09-06 00:00 -> 01:00, there is no 00:30 there
         with self.assertRaises(NonexistentLocalTimeError):
             convert_timestamp("2026-09-06 00:30", "America/Santiago", "UTC")
 
@@ -205,7 +205,7 @@ class MidnightOverflowTest(unittest.TestCase):
 
 
 class StageContractTest(unittest.TestCase):
-    """Jede Stufe prüft ihre Eingabe selbst, auch wenn die Kette davor sie schon sichert."""
+    """Every stage validates its own input, even when the chain before it already secured it."""
 
     def test_resolve_rejects_aware_wall_time(self) -> None:
         bad = ValidatedInput(

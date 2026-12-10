@@ -1,149 +1,149 @@
 # DECISIONS
 
-One-Shot-Entscheidungen dieser Facette: Entscheidung + Begründung.
-Verbindliches Regelwerk: `~/Projekte/master-rules/RULES.md` (Router),
-`core/*.md` und der `php/`-Arm, soweit für ein Einzel-Skript ohne Framework
-sinnvoll. Nicht Anwendbares steht am Ende mit Begründung.
+One-shot decisions of this facet: decision + rationale.
+Binding ruleset: `~/Projekte/master-rules/RULES.md` (router),
+`core/*.md` and the `php/` arm, as far as meaningful for a single script
+without a framework. What does not apply is listed at the end with rationale.
 
-## Schnitt und Struktur
+## Cut and structure
 
-1. **Schritt-Kette als aufrufbare Klassen mit eigenen Typsignaturen.**
-   Jede Stufe ist eine `final`-Klasse mit `__invoke()`;
-   `TimestampPipeline::run()` wendet validieren → umformen → prüfen →
-   ausgeben in dieser Reihenfolge an. *Begründung:* Die Aufgabe verlangt
-   pro Stufe eine eigene Klasse mit Berechnung und Validierung. Ein
-   gemeinsames `PipelineStage`-Interface mit `mixed` hätte die Typen
-   aufgeweicht (Aufgabe: starke Typen); die Kette bleibt je Stufe typisiert
-   und wird an einer Stelle sichtbar verdrahtet. Die Pipeline selbst ist
-   dünner Komponist, keine God-Klasse.
+1. **Step chain as invokable classes with their own type signatures.**
+   Every stage is a `final` class with `__invoke()`;
+   `TimestampPipeline::run()` applies validate → convert → verify →
+   format in this order. *Rationale:* The task requires
+   per stage its own class with computation and validation. A
+   shared `PipelineStage` interface with `mixed` would have softened the
+   types (task: strong types); the chain stays typed per stage
+   and is visibly wired in one place. The pipeline itself is a
+   thin composer, not a god class.
 
-2. **Stufen nehmen VOs, keine Rohstrings.** Der Rohtext des Zeitstempels
-   tritt nur in Stufe 1 ein; Zonennamen treten als `ZoneName`-VOs an den
-   Einstiegspunkten ein. *Begründung:* core/design Gebot 4 (Vertrauensgrenze:
-   einmal dekodieren, der Rest arbeitet mit der dekodierten Form). Die
-   Validierung von Stufe 2–4 ist damit Vertragsguard (dokumentiert), die
-   inhaltliche Validierung lebt in Stufe 1 (Eingabe) und Stufe 3 (Ergebnis).
+2. **Stages take VOs, not raw strings.** The raw text of the timestamp
+   enters only at stage 1; zone names enter as `ZoneName` VOs at the
+   entry points. *Rationale:* core/design rule 4 (trust boundary:
+   decode once, the rest works with the decoded form). The
+   validation of stages 2–4 is thus a contract guard (documented), the
+   substantive validation lives in stage 1 (input) and stage 3 (result).
 
-3. **Zonen als Lauf-Parameter, nicht als Pipeline-Konfiguration.** Die
-   Pipeline bleibt zustandslos und wiederverwendbar; Zone A und Zone B sind
-   Daten des jeweiligen Laufs.
+3. **Zones as run parameters, not as pipeline configuration.** The
+   pipeline stays stateless and reusable; zone A and zone B are
+   data of the respective run.
 
-## Eingabevertrag und DST-Politik
+## Input contract and DST policy
 
-4. **Eingabevertrag:** `YYYY-MM-DD[ T]HH:MM[:SS]`, optionaler Offset (`Z`,
-   `+HH:MM`, `+HHMM`, `+HH`). Ein Regex prüft die Form, bevor die Plattform
-   parst; die Kalendertag-Prüfung (z. B. `2026-10-25 25:00`) liefert die
-   Plattform über `DateException`. *Begründung:* expliziter Vertrag an der
-   Grenze (core/design Gebot 4); Plattform vor Eigenbau (core/design Gebot 3)
-   — semantisch geparst wird nie von Hand, nur die Form.
+4. **Input contract:** `YYYY-MM-DD[ T]HH:MM[:SS]`, optional offset (`Z`,
+   `+HH:MM`, `+HHMM`, `+HH`). A regex checks the form before the platform
+   parses; the calendar-day check (e.g. `2026-10-25 25:00`) is delivered by
+   the platform via `DateException`. *Rationale:* explicit contract at the
+   boundary (core/design rule 4); platform before home-built (core/design
+   rule 3) — what is parsed semantically is never done by hand, only the form.
 
-5. **Offset sticht; ohne Offset wird in Zone A gedeutet.** *Begründung:*
-   php/idioms Gebot 27 / core/time Gebot 3 — ein Eingang ohne Offset wird
-   abgewiesen oder ausdrücklich in einer benannten Zone gedeutet; hier ist
-   Zone A die deklarierte Deutung, der Offset gewinnt, wenn er da ist.
-   Getestet (Positiv- und Negativfall).
+5. **Offset wins; without offset it is interpreted in zone A.** *Rationale:*
+   php/idioms rule 27 / core/time rule 3 — an input without offset is
+   either rejected or explicitly interpreted in a named zone; here
+   zone A is the declared interpretation, the offset wins when it is there.
+   Tested (positive and negative case).
 
-6. **DST-Politik (core/time Gebot 7)** — die Wahl steht ausdrücklich im
-   Code (`ValidateInputStage`) und ist durch Tests festgehalten, nicht in
-   der Voreinstellung der Bibliothek:
-   - **Doppelung** (Herbstumstellung): die **frühere Instanz** gewinnt.
-     Gemessen (PHP 8.5.4): der Konstruktor wählt die *spätere* Instanz
-     (`2026-10-25 02:30` Berlin → `01:30Z`); die Stufe erkennt die
-     Doppelung (die zweite Vorkommnis liegt genau eine Umstellung entfernt)
-     und nimmt die frühere (`00:30Z`).
-   - **Lücke** (Frühjahrsumstellung): **nach vorn verschieben**
-     (Plattform-Verhalten: `2026-03-29 02:30` Berlin → `03:30+02:00`).
-   - **Datumsüberlauf** (z. B. 30.02.): die Plattform rollt über
-     (`2026-02-30` → `2026-03-02`); die Verschiebe-Politik behält dieses
-     Ergebnis.
-   - Umstellungsgrößen-Kandidaten sind 30/45/60/90 Minuten — der Bereich
-     moderner IANA-Umstellungen; ältere, größere Umstellungen liegen
-     außerhalb des gültigen Bereichs (dokumentierte Grenze).
-   - Die Doppelungs-Suche rechnet mit `DateInterval` add/sub (**duration**
-     auf der Zeitachse), nicht mit `modify()` (Kalenderschritt) —
-     php/idioms Gebot 23.
+6. **DST policy (core/time rule 7)** — the choice is stated explicitly in
+   the code (`ValidateInputStage`) and pinned down by tests, not in
+   the preset of the library:
+   - **Duplication** (fall transition): the **earlier instance** wins.
+     Measured (PHP 8.5.4): the constructor picks the *later* instance
+     (`2026-10-25 02:30` Berlin → `01:30Z`); the stage recognises the
+     duplication (the second occurrence lies exactly one transition away)
+     and takes the earlier one (`00:30Z`).
+   - **Gap** (spring transition): **shift forward**
+     (platform behaviour: `2026-03-29 02:30` Berlin → `03:30+02:00`).
+   - **Date overflow** (e.g. Feb 30): the platform rolls over
+     (`2026-02-30` → `2026-03-02`); the shift policy keeps this
+     result.
+   - Transition-size candidates are 30/45/60/90 minutes — the range
+     of modern IANA transitions; older, larger transitions lie
+     outside the valid range (documented limit).
+   - The duplication search computes with `DateInterval` add/sub (**duration**
+     on the time axis), not with `modify()` (calendar step) —
+     php/idioms rule 23.
 
-## Typen und Fehler
+## Types and errors
 
-7. **VO-Form nach php/domain/value-objects.md:** `final readonly class`,
-   privater Konstruktor + benannte Konstruktoren, `equals()`,
-   `toString()`/`__toString()`. Ausnahme mit Begründung: `Timestamp` trägt
-   keine eigene Validierung — die Invariante „gültiger Moment" trägt der
-   `DateTimeImmutable` (Plattform-Typ, php/architecture Gebot 3:
-   Domain-Klassen hängen von `DateTimeImmutable` ab); die
-   String-Validierung lebt in Stufe 1. *Begründung:* „VO ohne Validierung"
-   ist ein Anti-Pattern, aber eine zweite Validierungsschicht über einem
-   Plattform-Typ wäre Doppelarbeit.
+7. **VO form per php/domain/value-objects.md:** `final readonly class`,
+   private constructor + named constructors, `equals()`,
+   `toString()`/`__toString()`. Exception with rationale: `Timestamp` carries
+   no own validation — the invariant "valid moment" is carried by the
+   `DateTimeImmutable` (platform type, php/architecture rule 3:
+   domain classes may depend on `DateTimeImmutable`); the
+   string validation lives in stage 1. *Rationale:* "VO without validation"
+   is an anti-pattern, but a second validation layer over a
+   platform type would be duplicate work.
 
-8. **Exception-Hierarchie:** `PipelineException extends \RuntimeException`
-   als gemeinsame Basis; `EmptyInputException`,
+8. **Exception hierarchy:** `PipelineException extends \RuntimeException`
+   as the common base; `EmptyInputException`,
    `MalformedTimestampException`, `UnknownTimeZoneException`,
-   `ResultMismatchException` als Endklassen. `\DateException` wird eng
-   gefangen (php/idioms Gebot 25), die Ursache bleibt an `previous`
-   erhalten. Die Demo fängt `PipelineException` an der Boundary und mappt
-   auf Konsolen-Ausgabe — kein stilles Schlucken (php/idioms Gebote 10/11).
+   `ResultMismatchException` as leaf classes. `\DateException` is caught
+   narrowly (php/idioms rule 25), the cause stays preserved on `previous`.
+   The demo catches `PipelineException` at the boundary and maps
+   onto console output — no silent swallowing (php/idioms rules 10/11).
 
-9. **Deutsche Exception-Meldungen und Testnamen** — Projektentscheidung für
-   dieses Werkzeug: Identifier bleiben englisch (php/architecture Gebot 7),
-   die meldenden Texte sind nutzergewandte Kernaussagen; ein Glossar trägt
-   eine Einzel-Facette nicht.
+9. **German exception messages and test names** — project decision for
+   this tool: identifiers stay English (php/architecture rule 7),
+   the reporting texts are user-facing core statements; a glossary does
+   not carry a single facet.
 
-10. **Ausgabeformat** `Y-m-d H:i:sP` plus Zonenname
-    (`2026-10-25 13:30:00+00:00 UTC`). *Begründung:* core/time Gebot 3 —
-    eine Ausgabe für Menschen trägt den Offset einer benannten Zone und
-    nennt die Zone; maschinelle Grenzen gibt es hier keine.
+10. **Output format** `Y-m-d H:i:sP` plus zone name
+    (`2026-10-25 13:30:00+00:00 UTC`). *Rationale:* core/time rule 3 —
+    an output for humans carries the offset of a named zone and
+    names the zone; there are no machine boundaries here.
 
-## Tooling und Prozess
+## Tooling and process
 
-11. **Handgeschriebener PSR-4-Autoloader** (`src/autoload.php`, `App\` →
-    `src/`) — kein Composer laut Aufgabentext. Namespace-Muster
-    `App\<Context>\<Layer>` (php/architecture Gebot 1: Kontext zuerst). Der
-    Autoloader setzt zusätzlich die Prozesszone auf UTC (core/time Gebot 4:
-    fachliche Zone steht im Ausdruck, nie als Prozess-Voreinstellung); ein
-    Test pinnt die Prozesszone.
+11. **Hand-written PSR-4 autoloader** (`src/autoload.php`, `App\` →
+    `src/`) — no Composer per the task text. Namespace pattern
+    `App\<Context>\<Layer>` (php/architecture rule 1: context first). The
+    autoloader additionally sets the process zone to UTC (core/time rule 4:
+    the domain zone lives in the expression, never as a process preset);
+    a test pins the process zone.
 
-12. **Lite-Profil** — `Domain/` (Model, Exception) und `Pipeline/` (Stage/),
-    ohne Application/Infrastructure/UserInterface-Schichten, ohne ORM.
-    `demo.php` und `tests.php` sind dünne Einstiegspunkte (php/architecture
-    Gebot 6: Eingangsadapter sind dünn).
+12. **Lite profile** — `Domain/` (Model, Exception) and `Pipeline/` (Stage/),
+    without Application/Infrastructure/UserInterface layers, without ORM.
+    `demo.php` and `tests.php` are thin entry points (php/architecture
+    rule 6: inbound adapters are thin).
 
-13. **Mini-Test-Harness statt PHPUnit** — kein Composer. `tests.php` führt
-    einen kleinen `TestRunner`/`Assertions`; Vergleiche strikt (`===`) nach
-    dem Geist von php/testing Gebot 12, Fehlschlag ergibt Exit-Code 1.
-    Die PHPUnit-spezifischen Regeln (Layout, Attribute, expected-failure
-    Marker, mago-phpunit, Test-Größen) greifen damit nicht.
+13. **Mini test harness instead of PHPUnit** — no Composer. `tests.php` carries
+    a small `TestRunner`/`Assertions`; comparisons strict (`===`) per
+    the spirit of php/testing rule 12, a failure yields exit code 1.
+    The PHPUnit-specific rules (layout, attributes, expected-failure
+    markers, mago-phpunit, test sizes) thus do not apply.
 
-14. **Gate = `verify.sh`** (`php -l` über alle Dateien + `php demo.php` +
-    `php tests.php`) — steht hier für `just qa` bzw. Mago/PHPStan, die
-    Composer-Werkzeugkette voraussetzen. CI gibt es in dieser Facette nicht.
+14. **Gate = `verify.sh`** (`php -l` over all files + `php demo.php` +
+    `php tests.php`) — stands in here for `just qa` resp. Mago/PHPStan, which
+    presuppose the Composer toolchain. There is no CI in this facet.
 
-## Nicht angewandt (mit Begründung)
+## Not applied (with rationale)
 
-- **php/symfony** — kein Symfony-Framework (Aufgabentext: kein Framework);
-  die Datei gilt nur auf dem Symfony-Framework (RULES.md).
-- **php/stack** (Psl/Valinor, roave, Foundry, composer audit …) — keine
-  Pakete per Vertrag; Boundary-Parsing ist Form-Regex plus Plattform-Parser
-  (core/design Gebot 3: Plattform vor Bibliothek, Bibliothek ohne Composer).
-- **phpat / PHPStan / Mago / PHP-CS-Fixer** — keine Composer-Toolchain in
-  dieser Facette; das Gate ist `verify.sh`. `strict_types=1` steht von Hand
-  in jeder Datei (php/quality Gebot 5 sinngemäß).
-- **php/domain/modeling, entities-aggregates, domain-events** — ein
-  Einzelwerkzeug hat keine Aggregate, Events oder Event Sourcing; die
-  VO-Regeln (value-objects.md) greifen und sind angewandt (Entscheidung 7).
-- **core/time-storage.md** — keine Datenbank; die Datei ist Referenz, ihre
-  gemessenen Fakten tragen hier nichts (Gebot 2/4-DB-Teil: `Gilt-wenn:
-  persistente Daten` entfällt).
-- **core/time Gebot 5 (Tagesgrenzen, „heute")** — das Programm berechnet
-  keine Tagesgrenzen aus „jetzt"; Mitternacht erscheint nur als
-  Umformungs- und Überlauf-Fall (getestet).
-- **core/time Gebot 8 / php/idioms 18 (Clock-Injektion)** — kein Code
-  ermittelt „jetzt"; jeder instant wird als Wert hereingereicht. Es gibt
-  keine Zeitquelle-Rolle, die eine Uhr bräuchte.
-- **core/process (just, CI, pre-commit, Deployment)** — keine containerisierte
-  Toolchain und kein Repo-Workflow in dieser Facette; `verify.sh` ist die
-  Befehlsschnittstelle.
-- **methods/strategic-ddd** — ein Kontext, keine Kontextkarte.
-- **core/process Gebote 10/11 (UI-Fehlerkultur)** — keine UI; die Demo
-  mappt erwartete Fehler an der Boundary auf Konsolenausgabe.
-- **Threat-Model (core/process Gebot 20)** — keine Threat-Model-Datei;
-  Ein-Text-Tool, der fail-closed-Default gilt unverändert.
+- **php/symfony** — no Symfony framework (task text: no framework);
+  the file applies only on the Symfony framework (RULES.md).
+- **php/stack** (Psl/Valinor, roave, Foundry, composer audit …) — no
+  packages by contract; boundary parsing is form regex plus platform parser
+  (core/design rule 3: platform before library, library without Composer).
+- **phpat / PHPStan / Mago / PHP-CS-Fixer** — no Composer toolchain in
+  this facet; the gate is `verify.sh`. `strict_types=1` is written by hand
+  in every file (php/quality rule 5, mutatis mutandis).
+- **php/domain/modeling, entities-aggregates, domain-events** — a
+  single tool has no aggregates, events or event sourcing; the
+  VO rules (value-objects.md) apply and are applied (decision 7).
+- **core/time-storage.md** — no database; the file is a reference, its
+  measured facts carry nothing here (rules 2/4-DB part: `Applies when:
+  persistent data` does not apply).
+- **core/time rule 5 (day boundaries, "today")** — the program computes
+  no day boundaries from "now"; midnight appears only as a
+  conversion and overflow case (tested).
+- **core/time rule 8 / php/idioms 18 (clock injection)** — no code
+  determines "now"; every instant is handed in as a value. There is
+  no time-source role that would need a clock.
+- **core/process (just, CI, pre-commit, deployment)** — no containerised
+  toolchain and no repo workflow in this facet; `verify.sh` is the
+  command interface.
+- **methods/strategic-ddd** — one context, no context map.
+- **core/process rules 10/11 (UI error culture)** — no UI; the demo
+  maps expected errors at the boundary onto console output.
+- **Threat model (core/process rule 20)** — no threat-model file;
+  single-text tool, the fail-closed default still holds unchanged.

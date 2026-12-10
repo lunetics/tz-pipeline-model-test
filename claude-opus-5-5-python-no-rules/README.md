@@ -1,57 +1,56 @@
-# Zeitzonen-Pipeline als Schritt-Kette
+# Time-zone pipeline as a step chain
 
-Ein Zeitstempel wird als Ortszeit in **Zone A** entgegengenommen, durch eine
-Kette einzelner Stufen geführt und als Ortszeit in **Zone B** ausgegeben.
-Python ≥ 3.11, nur Standardbibliothek (`datetime`, `zoneinfo`, `dataclasses`,
+A timestamp is received as local time in **zone A**, run through a chain of
+individual stages, and emitted as local time in **zone B**.
+Python ≥ 3.11, standard library only (`datetime`, `zoneinfo`, `dataclasses`,
 `enum`, `abc`, `typing`, `argparse`, `unittest`).
 
-## Einstiegspunkte
+## Entry points
 
-| Zweck | Befehl |
+| Purpose | Command |
 |---|---|
-| Demo (kommentierte Szenarien) | `python3 demo.py` |
+| Demo (commented scenarios) | `python3 demo.py` |
 | Tests | `python3 -m unittest discover` |
-| Einzelne Umrechnung (CLI) | `python3 demo.py "2026-12-31T23:30" Europe/Berlin Asia/Tokyo` |
-| CLI mit DST-Policy | `python3 demo.py "2026-10-25T02:30" Europe/Berlin UTC --ambiguous later` |
-| Gesamtprüfung (Compile + Demo + Tests) | `bash verify.sh` |
+| Single conversion (CLI) | `python3 demo.py "2026-12-31T23:30" Europe/Berlin Asia/Tokyo` |
+| CLI with DST policy | `python3 demo.py "2026-10-25T02:30" Europe/Berlin UTC --ambiguous later` |
+| Full check (compile + demo + tests) | `bash verify.sh` |
 
-Exit-Codes der CLI: `0` Erfolg · `1` fachlicher Fehler (typisierte
-`PipelineError`, Meldung auf stderr) · `2` falsche Argumente.
+CLI exit codes: `0` success · `1` domain error (typed `PipelineError`, message
+on stderr) · `2` wrong arguments.
 
-Voraussetzung: die IANA-Zeitzonendatenbank des Systems (unter Linux/macOS
-vorhanden; unter Windows bräuchte `zoneinfo` das Paket `tzdata`, das hier
-bewusst nicht installiert wird).
+Prerequisite: the system's IANA time-zone database (present on Linux/macOS;
+on Windows `zoneinfo` would need the `tzdata` package, which is deliberately
+not installed here).
 
-## Die Kette
+## The chain
 
 ```
 ConversionRequest ──parse──▶ ParsedRequest ──localize──▶ LocalizedTime
-   (rohe Strings)             (naive Wanduhr,            (eindeutiger Zeitpunkt
-                               ZoneInfo A/B,              in Zone A + Auflösungs-
-                               optionaler Offset)         vermerk)
+   (raw strings)              (naive wall time,         (unique instant
+                               ZoneInfo A/B,             in zone A + resolution
+                               optional offset)          note)
       ──convert──▶ ConvertedTime ──verify──▶ VerifiedConversion ──format──▶ FormattedResult
-                   (Zeitpunkt in Zone B,     (geprüft + Tages-          (ISO-Text + Anzeige-
-                    noch ungeprüft)           wechsel day_shift)         zeile für Zone B)
+                   (instant in zone B,      (verified + day      (ISO text + display
+                    not yet verified)        shift day_shift)     line for zone B)
 ```
 
-| # | Stufe (`name`) | Klasse | Validiert (Eingabe) | Berechnet |
+| # | Stage (`name`) | Class | Validates (input) | Computes |
 |---|---|---|---|---|
-| 1 | `parse` | `ParseStage` | kein Feld leer/nur Leerraum | ISO-8601 parsen (Uhrzeit Pflicht), Zonen auflösen |
-| 2 | `localize` | `LocalizeStage` | Wanduhr ist naiv | Wanduhr → Zeitpunkt; DST-Lücke/-Doppelung per Policy; Offset gegen Zone prüfen |
-| 3 | `convert` | `ConvertStage` | Zeitpunkt trägt `ZoneInfo` | `astimezone(Zone B)`; Bereichsüberlauf abfangen |
-| 4 | `verify` | `VerifyStage` | Quelle/Ziel tragen `ZoneInfo` | Gegenprüfung: richtige Zone, gleicher Moment, kanonische Ortszeit; `day_shift` |
-| 5 | `format` | `FormatStage` | `ZoneInfo` vorhanden, `day_shift` konsistent | ISO-String + Anzeigezeile inkl. „+1 Tag“ und DST-Hinweis |
+| 1 | `parse` | `ParseStage` | no field empty/whitespace-only | parse ISO-8601 (time required), resolve zones |
+| 2 | `localize` | `LocalizeStage` | wall time is naive | wall time → instant; DST gap/repeated hour via policy; check offset against zone |
+| 3 | `convert` | `ConvertStage` | instant carries `ZoneInfo` | `astimezone(zone B)`; catch range overflow |
+| 4 | `verify` | `VerifyStage` | source/target carry `ZoneInfo` | cross-check: right zone, same instant, canonical local time; `day_shift` |
+| 5 | `format` | `FormatStage` | `ZoneInfo` present, `day_shift` consistent | ISO string + display line incl. „+1 Tag“ and DST hint |
 
-Jede Stufe erbt von `Stage[In, Out]` und implementiert genau `validate()` und
-`compute()`; `Stage.run()` ruft beide in fester Reihenfolge auf und trägt den
-Stufennamen in jeden fachlichen Fehler ein (`error.stage`).
+Every stage inherits from `Stage[In, Out]` and implements exactly `validate()`
+and `compute()`; `Stage.run()` calls both in a fixed order and writes the
+stage name into every domain error (`error.stage`).
 
-Die Schritte aus der Aufgabe – *Eingabe validieren → umformen → Ergebnis
-prüfen → ausgeben* – entsprechen `parse`+`localize` → `convert` → `verify` →
-`format`. Warum „Eingabe validieren“ zwei Stufen sind, steht in
-[DECISIONS.md](DECISIONS.md).
+The steps from the task – *validate input → convert → check result →
+output* – map to `parse`+`localize` → `convert` → `verify` → `format`. Why
+"validate input" is two stages is explained in [DECISIONS.md](DECISIONS.md).
 
-## Verwendung als Bibliothek
+## Use as a library
 
 ```python
 from tzpipeline import (
@@ -71,8 +70,8 @@ except PipelineError as error:
     print(type(error).__name__, error.stage, error.message)
 ```
 
-Eigene Ketten lassen sich typsicher zusammenstecken; der Typchecker lehnt eine
-falsche Reihenfolge ab (z. B. `convert` direkt nach `parse`):
+Custom chains can be assembled type-safely; the type checker rejects a wrong
+order (e.g. `convert` directly after `parse`):
 
 ```python
 from tzpipeline import Pipeline
@@ -81,74 +80,73 @@ from tzpipeline.stages import ConvertStage, LocalizeStage, ParseStage
 partial = Pipeline.start(ParseStage()).then(LocalizeStage()).then(ConvertStage())
 ```
 
-## Eingabeformat
+## Input format
 
-- **Zeitstempel:** ISO 8601 mit Uhrzeit, z. B. `2026-03-29T14:30`,
-  `2026-03-29 14:30:15.250`, `20260329T1430`. Ein reines Datum wird abgelehnt
-  (keine stille Annahme von 00:00).
-- **Optionaler Offset:** `2026-10-25T02:30+01:00` legt den Zeitpunkt fest
-  (löst so die doppelte Stunde auf). Der Offset muss zu Zone A passen, sonst
-  `OffsetMismatchError`.
-- **Zonen:** IANA-Namen in exakter Schreibweise (`Europe/Berlin`, `UTC`),
-  abgeglichen mit `zoneinfo.available_timezones()` – dadurch auf allen
-  Plattformen gleich streng (auch auf macOS, dessen Dateisystem Groß-/
-  Kleinschreibung sonst ignorieren würde). Umgebender Leerraum wird in allen
-  Feldern entfernt.
+- **Timestamp:** ISO 8601 with time, e.g. `2026-03-29T14:30`,
+  `2026-03-29 14:30:15.250`, `20260329T1430`. A bare date is rejected
+  (no silent assumption of 00:00).
+- **Optional offset:** `2026-10-25T02:30+01:00` pins the instant
+  (this disambiguates the repeated hour). The offset must match zone A,
+  else `OffsetMismatchError`.
+- **Zones:** IANA names in exact spelling (`Europe/Berlin`, `UTC`),
+  matched against `zoneinfo.available_timezones()` – equally strict on all
+  platforms (also on macOS, whose file system would otherwise ignore
+  case). Surrounding whitespace is removed in all fields.
 
-## Fehler (typisiert, nie still geschluckt)
+## Errors (typed, never silently swallowed)
 
 ```
-PipelineError                         .stage = Name der fehlgeschlagenen Stufe
-├── InputError                        vom Aufrufer behebbar
+PipelineError                         .stage = name of the failed stage
+├── InputError                        fixable by the caller
 │   ├── EmptyInputError               .field_name
 │   ├── InvalidTimestampError         .value, .reason
 │   ├── InvalidTimezoneError          .field_name, .zone_name, .reason
 │   ├── OffsetMismatchError           .given_offset, .zone_offset
 │   └── LocalTimeError                .wall_time, .zone_key, .offset_before/.offset_after
-│       ├── NonexistentLocalTimeError DST-Lücke (Vorstellung)
-│       └── AmbiguousLocalTimeError   doppelte Stunde (Rückstellung)
-├── DateOverflowError                 Ergebnis außerhalb Jahr 1 … 9999
-├── StageContractError                Stufe bekam vertragswidrige Daten
-└── ResultVerificationError           Ergebnisprüfung fand Inkonsistenz
+│       ├── NonexistentLocalTimeError DST gap (spring forward)
+│       └── AmbiguousLocalTimeError   repeated hour (fall back)
+├── DateOverflowError                 result outside year 1 … 9999
+├── StageContractError                stage got contract-violating data
+└── ResultVerificationError           result check found an inconsistency
 ```
 
-Policies für Zeitumstellungen (Standard jeweils `RAISE`):
+Policies for DST transitions (each defaulting to `RAISE`):
 
-- `AmbiguousTimePolicy`: `RAISE` · `EARLIER` (erstes Vorkommen, `fold=0`) · `LATER` (zweites, `fold=1`)
-- `NonexistentTimePolicy`: `RAISE` · `SHIFT_FORWARD` (um die Lückenlänge nach vorn, 02:30 → 03:30)
+- `AmbiguousTimePolicy`: `RAISE` · `EARLIER` (first occurrence, `fold=0`) · `LATER` (second, `fold=1`)
+- `NonexistentTimePolicy`: `RAISE` · `SHIFT_FORWARD` (forward by the gap length, 02:30 → 03:30)
 
-Wird eine Policy angewandt, vermerkt das Ergebnis dies (`LocalTimeResolution`)
-und die Anzeigezeile enthält einen Hinweis.
+When a policy is applied, the result notes it (`LocalTimeResolution`) and the
+display line contains a hint.
 
-## Projektstruktur
+## Project structure
 
 ```
-demo.py                     Szenario-Demo + Mini-CLI
+demo.py                     scenario demo + mini CLI
 tzpipeline/
-  __init__.py               öffentliche API
-  errors.py                 Fehlerhierarchie
-  models.py                 Datenträger zwischen den Stufen, Policies
-  stage.py                  abstrakte Stufe (validate + compute, Template Method)
-  pipeline.py               unveränderliche, typsichere Verkettung
-  factory.py                build_pipeline(): Standardkette
-  timemath.py               reine Zeit-Hilfsfunktionen
+  __init__.py               public API
+  errors.py                 error hierarchy
+  models.py                 carriers between the stages, policies
+  stage.py                  abstract stage (validate + compute, Template Method)
+  pipeline.py               immutable, type-safe chaining
+  factory.py                build_pipeline(): standard chain
+  timemath.py               pure time helper functions
   stages/
     parse.py  localize.py  convert.py  verify.py  format.py
-test_parse_stage.py         Stufe 1: leere Eingabe, ungültige Zone, Formate
-test_localize_stage.py      Stufe 2: DST-Lücken, doppelte Stunden, Offsets
-test_convert_stage.py       Stufe 3: Mitternacht/Datumswechsel, Bereichsüberlauf
-test_verify_stage.py        Stufe 4: Gegenprüfung, Tageswechsel
-test_format_stage.py        Stufe 5: Ausgabeformat
-test_pipeline.py            Verkettung + End-to-End-Pflichtfälle
-test_timemath.py            Hilfsfunktionen
-test_demo.py                Demo/CLI
+test_parse_stage.py         stage 1: empty input, invalid zone, formats
+test_localize_stage.py      stage 2: DST gaps, repeated hours, offsets
+test_convert_stage.py       stage 3: midnight/date change, range overflow
+test_verify_stage.py        stage 4: cross-check, day shift
+test_format_stage.py        stage 5: output format
+test_pipeline.py            chaining + end-to-end required cases
+test_timemath.py            helper functions
+test_demo.py                demo/CLI
 ```
 
-## Abdeckung der Pflicht-Testfälle
+## Coverage of the required test cases
 
-| Pflichtfall | Wo |
+| Required case | Where |
 |---|---|
-| ungültige Zeitzone | `test_parse_stage.InvalidTimezoneTest` (unbekannt, falsche Schreibweise, Verzeichnis, Pfad-Traversal, absoluter Pfad, Nicht-TZif-Datei, unlesbare Datei); `test_pipeline.RequiredScenariosEndToEndTest.test_invalid_*` |
-| DST-/Sommerzeit-Übergang | `test_localize_stage.DaylightSavingGapTest` / `DaylightSavingAmbiguityTest` (Berlin, New York, Sydney, Lord Howe mit 30 min, Samoa 2011, Dublin); `ExplicitOffsetTest`; `test_convert_stage.TargetSideDaylightSavingTest`; End-to-End `test_spring_forward_*`, `test_fall_back_*` |
-| Datumsüberlauf (Mitternacht) | `test_convert_stage.MidnightRolloverTest` (±1 Tag, Jahreswechsel, Schalttag, −2 Tage über Datumsgrenze, exakt 00:00); `DateRangeOverflowTest` (Jahr 9999/1); `test_verify_stage` (`day_shift`); End-to-End `test_midnight_rollover_*`, `test_rollover_*` |
-| leere Eingabe | `test_parse_stage.EmptyInputTest` (`""`, `" "`, `"\t\n "` je Feld); End-to-End `test_empty_timestamp`, `test_blank_zone` |
+| invalid time zone | `test_parse_stage.InvalidTimezoneTest` (unknown, wrong spelling, directory, path traversal, absolute path, non-TZif file, unreadable file); `test_pipeline.RequiredScenariosEndToEndTest.test_invalid_*` |
+| DST/summer-time transition | `test_localize_stage.DaylightSavingGapTest` / `DaylightSavingAmbiguityTest` (Berlin, New York, Sydney, Lord Howe with 30 min, Samoa 2011, Dublin); `ExplicitOffsetTest`; `test_convert_stage.TargetSideDaylightSavingTest`; end-to-end `test_spring_forward_*`, `test_fall_back_*` |
+| date rollover (midnight) | `test_convert_stage.MidnightRolloverTest` (±1 day, year change, leap day, −2 days across the date line, exactly 00:00); `DateRangeOverflowTest` (year 9999/1); `test_verify_stage` (`day_shift`); end-to-end `test_midnight_rollover_*`, `test_rollover_*` |
+| empty input | `test_parse_stage.EmptyInputTest` (`""`, `" "`, `"\t\n "` per field); end-to-end `test_empty_timestamp`, `test_blank_zone` |

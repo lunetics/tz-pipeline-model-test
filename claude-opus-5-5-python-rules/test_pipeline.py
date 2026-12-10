@@ -1,4 +1,4 @@
-"""Die ganze Kette: Pflichtfälle der Aufgabe, Stufenfolge, Unabhängigkeit von der Prozesszone."""
+"""The whole chain: required cases of the task, stage order, independence from the process zone."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ class DstTransitionAcceptanceTest(unittest.TestCase):
                 self.assertEqual(result.target, expected)
 
     def test_hours_around_the_transition_map_without_gaps_or_doubles(self) -> None:
-        # Jede halbe Stunde UTC am Tag der Rückstellung ergibt genau einen anderen Berliner Wert.
+        # Every half hour UTC on the day of the fall back yields exactly one different Berlin value.
         instants = [
             f"2026-10-24T{hour:02d}:{minute:02d}Z" for hour in range(22, 24) for minute in (0, 30)
         ]
@@ -199,12 +199,12 @@ class ChainTest(unittest.TestCase):
 
     def test_verify_stops_a_wrong_conversion_before_output(self) -> None:
         class CopiesWallClock(Stage[LocalizedTime, ConvertedTime]):
-            """Fehlerhafte Umformung: übernimmt die wall-clock time, statt umzurechnen."""
+            """Faulty reshape: takes over the wall-clock time instead of converting."""
 
             name: ClassVar[StageName] = StageName.CONVERT
 
             def validate(self, value: LocalizedTime) -> None:
-                """Prüft absichtlich nichts."""
+                """Deliberately checks nothing."""
 
             def _compute(self, value: LocalizedTime) -> ConvertedTime:
                 return ConvertedTime(
@@ -228,7 +228,7 @@ class ChainTest(unittest.TestCase):
 
 @unittest.skipUnless(hasattr(time, "tzset"), "time.tzset gibt es nur auf Unix")
 class ProcessZoneIndependenceTest(unittest.TestCase):
-    """Kein Pfad der Pipeline deutet etwas in der Prozesszone."""
+    """No path of the pipeline interprets anything in the process zone."""
 
     def setUp(self) -> None:
         self._saved_tz = os.environ.get("TZ")
@@ -254,7 +254,7 @@ class ProcessZoneIndependenceTest(unittest.TestCase):
         self.assertEqual(results["UTC"][0].instant_utc, "2026-10-25T01:30:00Z")
 
     def test_process_zone_was_really_switched(self) -> None:
-        # Gegenprobe: ohne wirksamen Wechsel bewiese der Test oben nichts.
+        # Counter-check: without an effective switch the test above would prove nothing.
         os.environ["TZ"] = "Pacific/Kiritimati"
         time.tzset()
         summer_2026 = int(datetime(2026, 7, 14, tzinfo=UTC).timestamp())

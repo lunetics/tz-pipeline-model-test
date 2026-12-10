@@ -14,14 +14,14 @@ use TzPipeline\Model\ZonedTimeView;
 use TzPipeline\Time\SupportedYears;
 
 /**
- * Stufe 4 – ausgeben.
+ * Stage 4 – output.
  *
- *  (b) validate(): beide Zeitpunkte sind als vierstelliges ISO-8601-Jahr darstellbar
- *  (a) compute():  ausgabefertigen Report (ISO 8601 mit Offset, Abkürzung,
- *                  Sommerzeit-Flag, Tagesverschiebung, Zusammenfassung) erzeugen
+ *  (b) validate(): both instants are representable as a four-digit ISO-8601 year
+ *  (a) compute():  build a print-ready report (ISO 8601 with offset, abbreviation,
+ *                  daylight-saving flag, day shift, summary)
  *
- * Bewusst ohne I/O: Die Stufe liefert einen Report, das Schreiben nach STDOUT
- * übernimmt der Aufrufer (demo.php). So bleibt sie ohne Mocks testbar.
+ * Deliberately without I/O: the stage returns a report; writing to STDOUT is
+ * handled by the caller (demo.php). That keeps it testable without mocks.
  */
 final class OutputFormattingStage
 {

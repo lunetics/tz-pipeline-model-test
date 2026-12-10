@@ -1,4 +1,4 @@
-"""Die Schritt-Kette: eine Stufe prüft ihre Eingabe und rechnet; `Pipeline` verkettet typsicher."""
+"""The step chain: a stage checks its input and computes; `Pipeline` chains type-safely."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ NextT = TypeVar("NextT")
 
 
 class Stage(ABC, Generic[InT, OutT]):
-    """Eine Pipeline-Stufe: `run` prüft zuerst die Eingabe, dann rechnet sie.
+    """One pipeline stage: `run` checks the input first, then computes.
 
-    Es gibt keinen öffentlichen Weg an `validate` vorbei: `_compute` ist nur
-    über `run` erreichbar.
+    There is no public way past `validate`: `_compute` is reachable only
+    via `run`.
     """
 
     name: ClassVar[StageName]
@@ -31,16 +31,16 @@ class Stage(ABC, Generic[InT, OutT]):
 
     @abstractmethod
     def validate(self, value: InT) -> None:
-        """Wirft einen `PipelineError`, wenn diese Stufe die Eingabe nicht annimmt."""
+        """Throws a `PipelineError` when this stage does not accept the input."""
 
     @abstractmethod
     def _compute(self, value: InT) -> OutT:
-        """Rechnet; setzt voraus, dass `validate` die Eingabe angenommen hat."""
+        """Computes; assumes `validate` has accepted the input."""
 
 
 @final
 class Pipeline(Generic[InT, OutT]):
-    """Verkettung von Stufen; `then` nimmt nur eine Stufe, deren Eingabe zum Ausgang passt."""
+    """Chaining of stages; `then` accepts only a stage whose input matches the output."""
 
     def __init__(self, run: Callable[[InT], OutT], stage_names: tuple[StageName, ...]) -> None:
         self._run = run

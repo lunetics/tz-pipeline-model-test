@@ -6,7 +6,7 @@ namespace TzPipeline;
 
 use DateTimeZone;
 
-/** Erzeugt nur echte IANA-Zonen; lehnt Offsets/Abkürzungen ("+02:00", "EST") ab. */
+/** Creates only real IANA zones; rejects offsets/abbreviations ("+02:00", "EST"). */
 final class TimeZoneFactory
 {
     public static function create(string $name, string $stage, string $label): DateTimeZone

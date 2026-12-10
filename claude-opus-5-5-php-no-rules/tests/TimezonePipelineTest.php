@@ -15,8 +15,8 @@ use TzPipeline\Tests\Harness\TestSuite;
 use TzPipeline\TimezonePipeline;
 
 /*
- * End-to-end über alle vier Stufen. Die Pflichtfälle aus der Aufgabe sind
- * mit „Pflicht:“ markiert (filterbar: php tests.php Pflicht).
+ * End-to-end over all four stages. The required cases from the task are
+ * marked with „Pflicht:" (filterable: php tests.php Pflicht).
  */
 return static function (TestSuite $suite): void {
     $pipeline = new TimezonePipeline();

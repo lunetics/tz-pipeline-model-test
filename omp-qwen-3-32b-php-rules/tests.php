@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Tests für die Zeitzonen-Pipeline. Eigenes Mini-Harness (kein Composer,
-// kein PHPUnit): lauffähig mit `php tests.php` allein; Exit-Code 1 bei einem
-// Fehlschlag, damit verify.sh den Lauf zum Gate macht.
+// Tests for the timezone pipeline. Own mini harness (no Composer,
+// no PHPUnit): runnable with `php tests.php` alone; exit code 1 on a
+// failure, so verify.sh turns the run into the gate.
 
 require __DIR__ . '/src/autoload.php';
 
@@ -114,7 +114,7 @@ $utc = ZoneName::fromString('UTC');
 $tokyo = ZoneName::fromString('Asia/Tokyo');
 $santiago = ZoneName::fromString('America/Santiago');
 
-// --- Pflichtfälle der Aufgabe ---------------------------------------------
+// --- Required cases of the task ---------------------------------------------
 
 $runner->run('leere Eingabe wird abgewiesen', function (Assertions $a) use ($pipeline, $berlin, $utc): void {
     $a->throws(EmptyInputException::class, fn (): string => $pipeline->run('', $berlin, $utc));
@@ -130,38 +130,38 @@ $runner->run('ungültige Zeitzone wird abgewiesen', function (Assertions $a) use
 });
 
 $runner->run('DST-Doppelung wählt die frühere Instanz', function (Assertions $a) use ($pipeline, $berlin, $utc): void {
-    // 2026-10-25 02:30 Europe/Berlin kommt an der Herbstumstellung zweimal
-    // vor; die frühere Instanz ist 02:30+02:00 = 00:30Z.
+    // 2026-10-25 02:30 Europe/Berlin occurs twice at the fall transition;
+    // the earlier instance is 02:30+02:00 = 00:30Z.
     $a->same('2026-10-25 00:30:00+00:00 UTC', $pipeline->run('2026-10-25 02:30', $berlin, $utc));
 });
 
 $runner->run('DST-Lücke wird nach vorn verschoben', function (Assertions $a) use ($pipeline, $berlin, $utc): void {
-    // 2026-03-29 02:30 Europe/Berlin existiert an der Frühjahrsumstellung
-    // nicht; die Verschiebung nach vorn ergibt 03:30+02:00 = 01:30Z.
+    // 2026-03-29 02:30 Europe/Berlin does not exist at the spring transition;
+    // the shift forward yields 03:30+02:00 = 01:30Z.
     $a->same('2026-03-29 01:30:00+00:00 UTC', $pipeline->run('2026-03-29 02:30', $berlin, $utc));
 });
 
 $runner->run('Datumsüberlauf an der Mitternacht', function (Assertions $a) use ($pipeline, $berlin, $tokyo, $santiago, $utc): void {
-    // 23:30 Berlin ist in Tokyo bereits am Folgetag — die Mitternacht wird
-    // gekreuzt, das Ergebnis landet auf dem nächsten Kalendertag.
+    // 23:30 Berlin is already the next day in Tokyo — midnight is
+    // crossed, the result lands on the next calendar day.
     $a->same('2026-10-26 07:30:00+09:00 Asia/Tokyo', $pipeline->run('2026-10-25 23:30', $berlin, $tokyo));
 
-    // Ein Tag ohne Mitternacht (America/Santiago 2026-09-06): 00:00
-    // existiert nicht, die Verschiebung nach vorn ergibt 01:00-03:00 = 04:00Z.
+    // A day without midnight (America/Santiago 2026-09-06): 00:00
+    // does not exist, the shift forward yields 01:00-03:00 = 04:00Z.
     $a->same('2026-09-06 04:00:00+00:00 UTC', $pipeline->run('2026-09-06 00:00', $santiago, $utc));
 });
 
-// --- Weitere Fälle ----------------------------------------------------------
+// --- Further cases ----------------------------------------------------------
 
 $runner->run('malformed Eingabe wird abgewiesen', function (Assertions $a) use ($pipeline, $berlin, $utc): void {
     $a->throws(MalformedTimestampException::class, fn (): string => $pipeline->run('kaputt', $berlin, $utc));
     $a->throws(MalformedTimestampException::class, fn (): string => $pipeline->run('25.10.2026 10:00', $berlin, $utc));
-    // Stunde 25 besteht den Form-Check, scheitert aber am Kalendertag.
+    // Hour 25 passes the form check but fails on the calendar day.
     $a->throws(MalformedTimestampException::class, fn (): string => $pipeline->run('2026-10-25 25:00', $berlin, $utc));
 });
 
 $runner->run('Offset-Eingabe sticht die Quellzone', function (Assertions $a) use ($pipeline, $berlin, $utc): void {
-    // Der Offset im String bestimmt den instant; Zone A ist nur der Rückfall.
+    // The offset in the string determines the instant; zone A is only the fallback.
     $a->same('2026-10-25 00:30:00+00:00 UTC', $pipeline->run('2026-10-25T02:30:00+02:00', $berlin, $utc));
 });
 
@@ -199,7 +199,7 @@ $runner->run('Value Objects validieren und vergleichen', function (Assertions $a
 
     $berlinMoment = Timestamp::fromDateTime(new \DateTimeImmutable('2026-10-25 14:30', new \DateTimeZone('Europe/Berlin')));
     $utcMoment = Timestamp::fromDateTime(new \DateTimeImmutable('2026-10-25 13:30', new \DateTimeZone('UTC')));
-    // Dieselbe Zeit auf der Zeitachse, in zwei Zonen gelesen.
+    // Same time on the time axis, read in two zones.
     $a->same(true, $berlinMoment->equals($utcMoment));
     $a->same('Europe/Berlin', $berlinMoment->zoneName());
     $a->same('2026-10-25T13:30:00+00:00', $utcMoment->toString());

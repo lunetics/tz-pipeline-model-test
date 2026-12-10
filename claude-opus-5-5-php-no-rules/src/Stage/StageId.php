@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TzPipeline\Stage;
 
-/** Identität und Reihenfolge der vier Pipeline-Stufen. */
+/** Identity and order of the four pipeline stages. */
 enum StageId: string
 {
     case ValidateInput = 'validate-input';

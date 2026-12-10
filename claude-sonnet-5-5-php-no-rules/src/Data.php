@@ -7,7 +7,7 @@ namespace TzPipeline;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** Rohe, unvalidierte Eingabe. */
+/** Raw, unvalidated input. */
 final readonly class RawRequest
 {
     public function __construct(
@@ -17,7 +17,7 @@ final readonly class RawRequest
     ) {}
 }
 
-/** Validierte Eingabe: eindeutiger Zeitpunkt in Zone A plus Zielzone. */
+/** Validated input: unambiguous instant in zone A plus target zone. */
 final readonly class ValidatedRequest
 {
     public function __construct(
@@ -26,7 +26,7 @@ final readonly class ValidatedRequest
     ) {}
 }
 
-/** Umgerechneter Zeitpunkt. */
+/** Converted instant. */
 final readonly class Conversion
 {
     public function __construct(
@@ -34,7 +34,7 @@ final readonly class Conversion
         public DateTimeImmutable $target,
     ) {}
 
-    /** Kalendertage-Differenz Ziel minus Quelle (lokale Daten), z. B. +1 bei Mitternachtsüberlauf. */
+    /** Calendar-day difference target minus source (local dates), e.g. +1 at midnight overflow. */
     public function dayShift(): int
     {
         $a = new DateTimeImmutable($this->source->format('Y-m-d'), new \DateTimeZone('UTC'));
@@ -43,7 +43,7 @@ final readonly class Conversion
     }
 }
 
-/** Endergebnis der Pipeline. */
+/** Final result of the pipeline. */
 final readonly class ConversionResult
 {
     public function __construct(

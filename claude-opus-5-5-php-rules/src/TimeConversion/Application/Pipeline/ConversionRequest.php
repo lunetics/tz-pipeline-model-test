@@ -8,8 +8,8 @@ use App\TimeConversion\Domain\Enum\GapPolicy;
 use App\TimeConversion\Domain\Enum\OverlapPolicy;
 
 /**
- * Eingang der Pipeline, roh wie von außen geliefert. Geprüft wird erst in Stufe 1.
- * Die Politiken haben eine Voreinstellung, weil ihr Fehlen erlaubt ist: "abweisen" ist der Vertrag.
+ * Pipeline input, raw as delivered from outside. Checked only in stage 1.
+ * The policies have a default because their absence is allowed: "reject" is the contract.
  */
 final readonly class ConversionRequest
 {

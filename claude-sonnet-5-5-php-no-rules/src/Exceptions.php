@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TzPipeline;
 
-/** Basis aller Pipeline-Fehler; trägt den Namen der fehlgeschlagenen Stufe. */
+/** Base of all pipeline errors; carries the name of the failed stage. */
 abstract class PipelineException extends \DomainException
 {
     public function __construct(public readonly string $stage, string $message)
@@ -19,11 +19,11 @@ final class InvalidTimeZoneException extends PipelineException {}
 
 final class InvalidTimestampException extends PipelineException {}
 
-/** Lokale Zeit existiert wegen Zeitumstellung nicht (Lücke im Frühjahr). */
+/** Local time does not exist because of the clock switch (gap in spring). */
 final class NonexistentLocalTimeException extends PipelineException {}
 
-/** Lokale Zeit tritt wegen Zeitumstellung zweimal auf (Herbst). */
+/** Local time occurs twice because of the clock switch (autumn). */
 final class AmbiguousLocalTimeException extends PipelineException {}
 
-/** Interne Konsistenzprüfung nach der Umrechnung ist fehlgeschlagen. */
+/** Internal consistency check after the conversion failed. */
 final class InconsistentResultException extends PipelineException {}

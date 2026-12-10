@@ -6,9 +6,9 @@ namespace App\TimeConversion\Application\Pipeline\Exception;
 
 enum VerificationDefect
 {
-    /** Ziel und Quelle bezeichnen nicht mehr denselben Moment auf der Zeitachse. */
+    /** Target and source no longer denote the same moment on the time axis. */
     case InstantChanged;
 
-    /** Das Ziel trägt nicht die angefragte Zielzone. */
+    /** The target does not carry the requested target zone. */
     case WrongTargetZone;
 }

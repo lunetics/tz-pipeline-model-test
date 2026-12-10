@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Timezone\Domain\Model;
 
 /**
- * Ein instant: ein Moment auf der Zeitachse (core/time §Arten). Die Invariante
- * „gültiger Moment" trägt der DateTimeImmutable; die Validierung des
- * Außendaten-Strings lebt in ValidateInputStage, nicht in diesem VO.
+ * An instant: a moment on the time axis (core/time §Arten). The invariant
+ * "valid moment" is carried by the DateTimeImmutable; the validation of
+ * the outside-data string lives in ValidateInputStage, not in this VO.
  */
 final readonly class Timestamp
 {
@@ -21,7 +21,7 @@ final readonly class Timestamp
     }
 
     /**
-     * Derselbe instant in einer anderen Zone — Umformen, nicht Verschieben.
+     * The same instant in another zone — conversion, not shifting.
      */
     public function inZone(\DateTimeZone $zone): self
     {

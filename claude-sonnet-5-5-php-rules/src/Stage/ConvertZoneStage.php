@@ -8,7 +8,7 @@ use App\Timezone\Validation\ParsedRequestValidator;
 use App\Timezone\Value\ConvertedInstant;
 use App\Timezone\Value\ParsedRequest;
 
-/** Stufe 2: denselben instant in der Zielzone lesen (Zeitachse bleibt, wall-clock time ändert sich). */
+/** Stage 2: read the same instant in the target zone (the time axis stays, the wall-clock time changes). */
 final readonly class ConvertZoneStage
 {
     public function __construct(private ParsedRequestValidator $validator = new ParsedRequestValidator())

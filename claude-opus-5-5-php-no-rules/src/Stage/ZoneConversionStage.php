@@ -14,12 +14,12 @@ use TzPipeline\Time\SupportedYears;
 use TzPipeline\Time\TimeZoneCatalog;
 
 /**
- * Stufe 2 – in die Zielzone umformen.
+ * Stage 2 – convert to the target zone.
  *
- *  (b) validate(): Quell- und Zielzone sind regelbasierte IANA-Zonen,
- *                  Quelljahr im unterstützten Bereich
- *  (a) compute():  denselben Zeitpunkt in Zone B darstellen und die
- *                  Kalendertags-Verschiebung (Mitternachtsüberlauf) bestimmen
+ *  (b) validate(): source and target zone are rule-based IANA zones,
+ *                  source year within the supported range
+ *  (a) compute():  represent the same instant in zone B and determine the
+ *                  calendar-day shift (midnight overflow)
  */
 final class ZoneConversionStage
 {

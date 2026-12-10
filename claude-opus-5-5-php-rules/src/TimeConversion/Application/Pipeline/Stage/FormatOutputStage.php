@@ -11,8 +11,8 @@ use App\TimeConversion\Domain\ValueObject\IanaTimeZone;
 use App\TimeConversion\Domain\ValueObject\LocalDateTime;
 
 /**
- * Stufe 4 – Ausgabe formatieren. Schreibt jede Ortszeit als RFC 9557 (Offset plus Zonenname) und den
- * instant als RFC 3339 in UTC mit "Z" (core/time Gebot 3). Ausgeben auf einen Kanal ist Sache des Rands.
+ * Stage 4 – format output. Writes every wall clock as RFC 9557 (offset plus zone name) and the
+ * instant as RFC 3339 in UTC with "Z" (core/time rule 3). Output on a channel is the edge's job.
  */
 final readonly class FormatOutputStage
 {
@@ -38,8 +38,8 @@ final readonly class FormatOutputStage
     }
 
     /**
-     * Vorbedingung: Quelle und Ziel sind in RFC 3339 verlustfrei schreibbar – vierstelliges Jahr im
-     * unterstützten Bereich und ein Offset in ganzen Minuten.
+     * Precondition: source and target are writable in RFC 3339 without loss – a four-digit year
+     * in the supported range and an offset in whole minutes.
      *
      * @throws UnrepresentableResult
      */

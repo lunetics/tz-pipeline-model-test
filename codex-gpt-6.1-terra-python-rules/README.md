@@ -1,12 +1,12 @@
-# Zeitzonen-Pipeline
+# Timezone Pipeline
 
-Voraussetzungen: Python 3.11 oder neuer und eine verfügbare IANA-Zeitzonendatenbank des Betriebssystems. Keine zusätzlichen Python-Pakete.
+Prerequisites: Python 3.11 or newer and an IANA timezone database available on the operating system. No additional Python packages.
 
 ```sh
 python3 demo.py
 python3 -m unittest discover
 ```
 
-Die Funktion `convert(Request(timestamp, source_zone, target_zone))` nimmt einen lokalen ISO-Zeitstempel **ohne Offset** und zwei IANA-Zonennamen entgegen, etwa `Request("2024-01-01T12:00", "Europe/Berlin", "UTC")`. Sie liefert einen ISO-Zeitstempel mit Offset und Zonennamen. Ungültige Eingaben und Fehler in den Stufen werden als Unterklassen von `PipelineError` gemeldet. Nicht existierende oder mehrdeutige lokale Uhrzeiten werden abgewiesen.
+The function `convert(Request(timestamp, source_zone, target_zone))` takes a local ISO timestamp **without offset** and two IANA zone names, for example `Request("2024-01-01T12:00", "Europe/Berlin", "UTC")`. It returns an ISO timestamp with offset and zone name. Invalid inputs and errors in the stages are reported as subclasses of `PipelineError`. Non-existent or ambiguous local times are rejected.
 
-Die Stufen `ValidateInput`, `ConvertTime`, `VerifyResult` und `FormatOutput` validieren jeweils ihre Eingabe. Die Ergebnisprüfung vergleicht die Zeitpunkte in UTC und prüft die Zielzone.
+The stages `ValidateInput`, `ConvertTime`, `VerifyResult` and `FormatOutput` each validate their input. The result check compares the instants in UTC and checks the target zone.

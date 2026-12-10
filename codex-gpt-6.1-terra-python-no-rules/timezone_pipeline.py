@@ -1,4 +1,4 @@
-"""Validierte Verarbeitung lokaler Zeitstempel durch vier unabhängige Stufen."""
+"""Validated processing of local timestamps by four independent stages."""
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -6,23 +6,23 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 class PipelineError(ValueError):
-    """Ungültige Eingabe oder ungültiges Zwischenergebnis der Pipeline."""
+    """Invalid input or invalid intermediate result of the pipeline."""
 
 
 class InputError(PipelineError):
-    """Ein Eingabefeld ist ungültig."""
+    """One input field is invalid."""
 
 
 class TimeZoneError(InputError):
-    """Eine Zeitzone ist unbekannt oder ungültig."""
+    """A timezone is unknown or invalid."""
 
 
 class LocalTimeError(InputError):
-    """Eine Ortszeit ist nicht eindeutig oder existiert nicht."""
+    """A local time is not unique or does not exist."""
 
 
 class ConversionError(PipelineError):
-    """Eine Umrechnung oder deren Ergebnis ist ungültig."""
+    """A conversion or its result is invalid."""
 
 
 @dataclass(frozen=True)
@@ -81,7 +81,7 @@ class ValidateInput:
         if local.tzinfo is not None:
             raise InputError("Zeitstempel darf keinen UTC-Offset enthalten")
 
-        # UTC-Rundreise erkennt Lücken; unterschiedliche gültige Offsets erkennen Folds.
+        # A UTC round trip detects gaps; differing valid offsets detect folds.
         valid: dict[object, datetime] = {}
         try:
             for fold in (0, 1):
@@ -131,7 +131,7 @@ class FormatOutput:
 
 
 def convert(request: Request) -> str:
-    """Führt die Stufen in ihrer festgelegten Reihenfolge aus."""
+    """Runs the stages in their defined order."""
     validated = ValidateInput().run(request)
     converted = ConvertZone().run(validated)
     checked = CheckResult().run(converted)

@@ -1,185 +1,184 @@
-# DECISIONS — Entscheidungen und Begründungen
+# DECISIONS — decisions and rationales
 
-One-Shot-Aufgabe ohne Rückfragen: alle Qualitätsentscheidungen sind
-hier festgehalten (Entscheidung + Begründung).
+One-shot task without follow-up questions: every quality decision is
+recorded here (decision + rationale).
 
-## 1. Stufen-Vertrag: Interface mit `validate()` + `apply()`
+## 1. Stage contract: interface with `validate()` + `apply()`
 
-**Entscheidung:** Jede Pipeline-Stufe implementiert `TimePipeline\Stage`
-mit `name()`, `validate(mixed): void` und `apply(mixed): mixed`. Der
-Runner (`StagePipeline::run`) ruft pro Stufe zwingend erst `validate()`,
-dann `apply()` auf.
+**Decision:** Every pipeline stage implements `TimePipeline\Stage`
+with `name()`, `validate(mixed): void` and `apply(mixed): mixed`. The
+runner (`StagePipeline::run`) per stage mandatorily calls `validate()`
+first, then `apply()`.
 
-**Begründung:** Die Aufgabe verlangt pro Stufe (a) Berechnung und (b)
-Validierung ihrer Eingabe. Ein gemeinsamer Vertrag macht die Kette
-homogen verkettbar und dem Runner prüfbar: Keine Stufe kann ihre
-Validierung umgehen. `name()` speist die Fehlermeldungen („Stufe
-'Eingabe-Validierung' erwartet …") und macht Kettenfehler lesbar.
+**Rationale:** The task requires per stage (a) computation and (b)
+validation of its input. A shared contract makes the chain homogeneously
+chainable and checkable by the runner: no stage can bypass its
+validation. `name()` feeds the error messages ("stage
+'input validation' expects …") and makes chain errors readable.
 
-## 2. Fehler als typisierte Exceptions, kein Result-Typ
+## 2. Errors as typed exceptions, no result type
 
-**Entscheidung:** Fehler sind eine kleine Exceptions-Hierarchie unter
-`PipelineException extends RuntimeException`; Erfolgsflüsse sind
-Value-Objects. Alles unter `PipelineException` ist mit einem einzigen
-catch fangbar, die Spezialklassen erlauben differenzierte Behandlung.
+**Decision:** Errors are a small exception hierarchy under
+`PipelineException extends RuntimeException`; success flows are
+value objects. Everything under `PipelineException` is catchable with a
+single catch, the specialized classes allow differentiated handling.
 
-**Begründung:** „Fehler werden sichtbar, kein stilles Schlucken" — eine
-geworfene Exception kann nicht übersehen werden (anders als `false`-/
-`null`-Rückgaben, die man ignorieren kann). Ein Result-Typ hätte jeden
-Erfolgszweig mit einer Prüfung überschattet; hier passt „validieren →
-rechnen" natürlich auf Werfen.
+**Rationale:** "errors become visible, no silent swallowing" — a thrown
+exception cannot be overlooked (unlike `false`/
+`null` returns, which one can ignore). A result type would have shadowed
+every success branch with a check; here "validate →
+compute" naturally fits throwing.
 
-## 3. Value-Objects an den Stufen-Grenzen
+## 3. Value objects at the stage boundaries
 
-**Entscheidung:** Zwischen den Stufen fließen benannte Value-Objects
+**Decision:** Between the stages, named value objects flow
 (`TimestampInput`, `Timestamp`, `ConversionResult`, `ValidatedConversion`,
-`ConversionReport`) statt roher `DateTimeImmutable`/Strings.
+`ConversionReport`) instead of raw `DateTimeImmutable`/strings.
 
-**Begründung:** Jede Kante der Kette bekommt einen benannten Vertrag —
-sonst wüsste keine Stufe, wo ihre Eingabe herkommt. Die VOs tragen
-zusätzlich Provenienz (Roheingabe, DST-Befund), die sonst an den
-Stufen-Grenzen verloren ginge. Kleine Klassen statt einer God-Klasse:
-jede Datei ist eine Verantwortung.
+**Rationale:** Every edge of the chain gets a named contract —
+otherwise no stage would know where its input comes from. The VOs also
+carry provenance (raw input, DST finding), which would otherwise be lost
+at the stage boundaries. Small classes instead of a god class:
+every file is one responsibility.
 
-## 4. Provenienz am Zeitstempel: `originWallClock` + `WallClockOccurrence`
+## 4. Provenance at the timestamp: `originWallClock` + `WallClockOccurrence`
 
-**Entscheidung:** `Timestamp` trägt die eingegangene Wanduhrzeit
-(`originWallClock`) und ihren DST-Befund (`WallClockOccurrence`:
-Unique / Ambiguous / Nonexistent). Aus Umformungen hervorgehende
-Zeitstempel (`toZone()`) tragen keine Provenienz mehr.
+**Decision:** `Timestamp` carries the received wall clock time
+(`originWallClock`) and its DST finding (`WallClockOccurrence`:
+Unique / Ambiguous / Nonexistent). Timestamps resulting from conversions
+(`toZone()`) no longer carry provenance.
 
-**Begründung:** Nur Stufe 1 kennt die Roheingabe. Damit die
-DST-Auflösung („02:30 existiert nicht, aufgelöst auf 03:30") bis in den
-Report sichtbar bleibt, muss die Information mitreisen. Da `toZone()`
-derselbe Zeitpunkt in anderer Darstellung ist, gehört die Provenienz
-nicht zum Ziel.
+**Rationale:** Only stage 1 knows the raw input. So that the
+DST resolution ("02:30 does not exist, resolved to 03:30") stays visible
+all the way into the report, the information has to travel along. Since
+`toZone()` is the same instant in a different representation, the
+provenance belongs to the source, not the target.
 
-## 5. DST-Klassifikation über ein `getTransitions()`-Fenster (±72 h)
+## 5. DST classification via a `getTransitions()` window (±72 h)
 
-**Entscheidung:** `DstInspector` parst die Wanduhrzeit, holt die
-Zonen-Übergänge in ±72 h um den Anker und prüft per Epoch-Arithmetik,
-ob die Uhrzeit in einem Lücken- (Nonexistent) oder Überlappungs-
-Intervall (Ambiguous) liegt.
+**Decision:** `DstInspector` parses the wall clock time, fetches the
+zone transitions in ±72 h around the anchor and checks by epoch
+arithmetic whether the time lies in a gap (Nonexistent) or an overlap
+interval (Ambiguous).
 
-**Begründung:** Reine Standardbibliothek, zonenunabhängig — funktioniert
-für Nord- wie Südhalbkugel und für Zonen ohne DST. ±72 h deckt alle
-realen DST-Abstände großzügig ab; die Intervallgrenzen (Übergangs-Epoch
-± Offset) sind direkt mit der als UTC geparsten Wanduhrzeit
-vergleichbar. Getestet an Berlin (Nordsphäre) und Sydney
-(Südosphäre) sowie an den Rändern der Lücke.
+**Rationale:** Pure standard library, zone-independent — works
+for the northern and the southern hemisphere and for zones without DST.
+±72 h generously covers all real DST spacings; the interval bounds
+(transition epoch ± offset) are directly comparable with the wall clock
+time parsed as UTC. Tested at Berlin (northern hemisphere) and Sydney
+(southern hemisphere) as well as at the edges of the gap.
 
-## 6. Strenges, kanonisches Eingabe-Format
+## 6. Strict, canonical input format
 
-**Entscheidung:** Default-Format `Y-m-d H:i:s` (pro Stufe/Kette
-konfigurierbar). `createFromFormat` muss exakt passen: Trümmer →
-`false` → Fehler; Werte, die PHP stillschweigend normalisieren würde
-(Datumsüberlauf `2026-02-30`, Stunde 25, Schaltsekunde), werden über
-einen Re-Format-Vergleich abgelehnt — mit einer Ausnahme: Uhrzeiten,
-die der DstInspector als Lücke/Überlappung klassifiziert, dürfen
-normalisiert werden (→ Entscheidung 7), weil ihre Auflösung
-plattformdefiniert ist und im Report vermerkt wird.
+**Decision:** Default format `Y-m-d H:i:s` (configurable per stage/chain).
+`createFromFormat` must match exactly: leftovers →
+`false` → error; values PHP would silently normalize
+(date overflow `2026-02-30`, hour 25, leap second) are rejected via
+a re-format comparison — with one exception: wall clock times the DstInspector
+classifies as gap/overlap may be normalized (→ decision 7), because
+their resolution is platform-defined and noted in the report.
 
-**Begründung:** Vorab gemessen: `createFromFormat('Y-m-d H:i:s',
-'2026-02-30 …')` liefert in PHP 8.5 still `2026-03-02`. Ohne Vergleich
-würde die Pipeline Überläufe verschlucken — genau das, was die Aufgabe
-verbietet. Der Vergleich macht die Regel „Eingabe muss kanonisch sein"
-mit einer Zeile prüfbar.
+**Rationale:** Measured up front: `createFromFormat('Y-m-d H:i:s',
+'2026-02-30 …')` silently yields `2026-03-02` in PHP 8.5. Without the
+comparison the pipeline would swallow overflows — exactly what the task
+forbids. The comparison makes the rule "input must be canonical"
+checkable with one line.
 
-## 7. DST-Lücken/Überlappungen: auflösen und melden, nicht ablehnen
+## 7. DST gaps/overlaps: resolve and report, do not reject
 
-**Entscheidung:** Existiert eine Uhrzeit nicht (Lücke) oder doppelt
-(Überlappung), wirft die Pipeline keinen Fehler, sondern übernimmt
-PHPs Auflösung und meldet sie im Report (`occurrence`,
-`wasWallClockResolved()`, aufgelöste Uhrzeit). Die strikte
-Formatprüfung (Entscheidung 6) lässt genau diese Auflösung passieren;
-jede andere Normalisierung wird abgelehnt.
+**Decision:** When a wall clock time does not exist (gap) or occurs twice
+(overlap), the pipeline throws no error but takes over PHP's resolution
+and reports it in the report (`occurrence`,
+`wasWallClockResolved()`, resolved wall clock time). The strict
+format check (decision 6) lets exactly this resolution happen;
+every other normalization is rejected.
 
-**Begründung:** Beides sind definierte Plattform-Verhalten (gemessen an
-PHP 8.5.4: Lücke → erster Zeitpunkt nach der Lücke; Überlappung → der
-Zeitpunkt mit dem Standard-Offset). Ablehnen hätte gültige Eingaben
-verweigert; Verschweigen hätte das verbotene „stille Schlucken"
-getrieben. Gemessen und vermerkt ist der Mittelweg.
+**Rationale:** Both are defined platform behaviour (measured on
+PHP 8.5.4: gap → first instant after the gap; overlap → the instant
+with the standard offset). Rejecting would have refused valid inputs;
+silence would have driven the forbidden "silent swallowing". Measured
+and noted, the middle way is taken.
 
-## 8. Zeitpunkt-Bewahrung als Pipeline-Invariante
+## 8. Instant preservation as a pipeline invariant
 
-**Entscheidung:** Stufe 3 prüft (1) Epochengleichheit von Quelle und
-Ergebnis, (2) Ziel-Zonen-Korrektheit und (3) einen Round-Trip zurück in
-die Quell-Zone — drei unabhängige Checks.
+**Decision:** Stage 3 checks (1) epoch equality of source and
+result, (2) target-zone correctness and (3) a round-trip back into the
+source zone — three independent checks.
 
-**Begründung:** „Dieselbe Zeit, andere Darstellung" ist das Kern-
-versprechen der Umformung; Epochengleichheit ist die präzise
-Formulierung davon. Der Round-Trip fängt zusätzlich
-Zonen-Datenbank-Sonderfälle ab; zwei billige Checks sind strenger als
-ein vertrauensvoller.
+**Rationale:** "Same time, different representation" is the core
+promise of the conversion; epoch equality is its precise
+formulation. The round-trip additionally catches
+time zone database corner cases; two cheap checks are stricter than
+one trusting one.
 
-## 9. Unveränderlicher Runner
+## 9. Immutable runner
 
-**Entscheidung:** `StagePipeline::pipe()` gibt eine neue Pipeline
-zurück; bestehende Stufen bleiben unverändert.
+**Decision:** `StagePipeline::pipe()` returns a new pipeline;
+existing stages stay unchanged.
 
-**Begründung:** Ketten-Beschreibungen werden so zu Daten: beliebig oft
-wiederverwendbar, erweiterbar ohne Seiteneffekte, testbar durch
-Zusammensetzen (getestet: `count()` der Basis bleibt 0).
+**Rationale:** Chain descriptions become data this way: reusable
+any number of times, extendable without side effects, testable by
+composition (tested: `count()` of the base stays 0).
 
-## 10. Fassade baut die Kette pro Aufruf
+## 10. Facade builds the chain per call
 
-**Entscheidung:** `TimestampPipeline::convert()` baut bei jedem Aufruf
-die vier Stufen (mit den Aufruf-Kontexten Ziel-Zone und Format) und
-verkettet sie über `StagePipeline`.
+**Decision:** `TimestampPipeline::convert()` builds the four stages on
+every call (with the call contexts target zone and format) and
+chains them via `StagePipeline`.
 
-**Begründung:** Ziel-Zone und Ausgabe-Format sind Aufruf-Parameter —
-eine geteilte Kette müsste sie pro Aufruf ohnehin neu konfigurieren.
-Die Kette bleibt so im Code sichtbar (die Aufgabe: die Kette IST die
-Architektur) statt in einem Gott-Objekt versteckt.
+**Rationale:** Target zone and output format are call parameters —
+a shared chain would have to reconfigure them per call anyway.
+The chain stays visible in the code (the task: the chain IS the
+architecture) instead of being hidden in a god object.
 
-## 11. Eigenes Mini-Test-Harness statt PHPUnit
+## 11. Own mini test harness instead of PHPUnit
 
-**Entscheidung:** `tests.php` bringt einen kleinen Harness
-(`TestRunner` mit `section()`, `test()`, `same()`, `throws()`, Summary
-und Exit-Code) mit.
+**Decision:** `tests.php` brings its own small harness
+(`TestRunner` with `section()`, `test()`, `same()`, `throws()`, summary
+and exit code).
 
-**Begründung:** „Keine Abhängigkeiten, lauffähig mit `php` allein" —
-PHPUnit hätte Composer/Phar nötig. Der Harness deckt ab, was die Aufgabe
-verlangt: benannte Tests, präzise Assertions (streng `!==`, Enum-
-Anzeige), Exception-Typ-Prüfung mit Nachrichtenauswertung, sichtbare
-Summary, Exit-Code für `verify.sh`.
+**Rationale:** "No dependencies, runnable with `php` alone" —
+PHPUnit would need Composer/Phar. The harness covers what the task
+requires: named tests, precise assertions (strict `!==`, enum
+display), exception type checking with message evaluation, visible
+summary, exit code for `verify.sh`.
 
-## 12. Sprachschichtung: englische Bezeichner, deutsche Meldungen
+## 12. Language layering: English identifiers, German messages
 
-**Entscheidung:** Klassen/Methoden/Eigenschaften englisch
-(`ParseTimestampStage`, `wallClock()`), Nutzer-Meldungen (Exceptions,
-Demo, Doku) deutsch.
+**Decision:** Classes/methods/properties in English
+(`ParseTimestampStage`, `wallClock()`), user-facing messages (exceptions,
+demo, docs) in German.
 
-**Begründung:** PHP-Konvention sind englische Bezeichner; die
-Aufgabensprache ist Deutsch — Fehlermeldungen und Demo sollen die
-Aufgabe direkt spiegeln.
+**Rationale:** PHP convention is English identifiers; the
+task language is German — error messages and demo should mirror the
+task directly.
 
-## 13. PHP-8.3-Merkmale, verwendet und geprüft
+## 13. PHP-8.3 features, used and checked
 
-**Entscheidung:** `strict_types=1` in jeder Datei; `readonly`
-Properties; Enum (`WallClockOccurrence`); Konstruktor-Promotion;
-Union-Typen (`DateTimeZone|string`) und Non-Capturing-Catch.
-Lauffähigkeitsprüfung auf PHP 8.5.4 (installiert);
-Syntax-Ziel ≥ 8.3.
+**Decision:** `strict_types=1` in every file; `readonly`
+properties; enum (`WallClockOccurrence`); constructor promotion;
+union types (`DateTimeZone|string`) and non-capturing catch.
+Runnability checked on PHP 8.5.4 (installed);
+syntax target ≥ 8.3.
 
-**Begründung:** Starke Typen sind Aufgaben-Vorgabe; die Merkmale sind
-seit 8.1/8.3 stabil und rotten Nullable-/Typ-Raten aus dem Code aus.
+**Rationale:** Strong types are a task requirement; the features are
+stable since 8.1/8.3 and rot out nullable/type guessing from the code.
 
-## 14. Manuelles Autoloading statt Composer
+## 14. Manual autoloading instead of Composer
 
-**Entscheidung:** `src/autoload.php` requires die 24 Dateien in
-Abhängigkeits-Reihenfolge (Interfaces/Basisklassen/Enums vor abgeleiteten
-Typen).
+**Decision:** `src/autoload.php` requires the 24 files in
+dependency order (interfaces/base classes/enums before derived
+types).
 
-**Begründung:** Kein Composer erlaubt; eine sortierte Require-Liste ist
-der transparenteste Weg und dokumentiert die Abhängigkeitsordnung der
-Dateien gleich mit.
+**Rationale:** No Composer allowed; a sorted require list is
+the most transparent way and documents the dependency order of the
+files at the same time.
 
-## 15. No-Op-Umformung (Quelle == Ziel) ist erlaubt
+## 15. No-op conversion (source == target) is allowed
 
-**Entscheidung:** Zone A == Zone B ist kein Fehler; Stufe 2 rechnet und
-Stufe 3 prüft wie üblich.
+**Decision:** Zone A == zone B is not an error; stage 2 computes and
+stage 3 checks as usual.
 
-**Begründung:** „Derselbe Zeitpunkt in derselben Zone" ist valide; ein
-Fehler hätte willkürlich ausschiessen müssen, wann dieselbe Zone
-„zu oft" angefragt wird. Getestet als fester Fall.
+**Rationale:** "The same instant in the same zone" is valid; an
+error would have had to arbitrarily exclude when the same zone
+is requested "too often". Tested as a fixed case.

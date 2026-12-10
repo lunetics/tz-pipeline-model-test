@@ -1,4 +1,4 @@
-"""Abstrakte Pipeline-Stufe: Validierung der Eingabe + Berechnung."""
+"""Abstract pipeline stage: input validation + computation."""
 
 from abc import ABC, abstractmethod
 from typing import ClassVar, Generic, TypeVar
@@ -10,25 +10,25 @@ OutT_co = TypeVar("OutT_co", covariant=True)
 
 
 class Stage(ABC, Generic[InT_contra, OutT_co]):
-    """Eine Stufe der Pipeline.
+    """One stage of the pipeline.
 
-    Unterklassen implementieren genau zwei Dinge:
+    Subclasses implement exactly two things:
 
-    * :meth:`validate` – prüft die Eingabe und löst bei Verstoß einen
-      typisierten :class:`~tzpipeline.errors.PipelineError` aus;
-    * :meth:`compute` – berechnet die Ausgabe; darf sich darauf verlassen,
-      dass ``validate`` vorher erfolgreich war.
+    * :meth:`validate` – checks the input and raises a typed
+      :class:`~tzpipeline.errors.PipelineError` on violation;
+    * :meth:`compute` – computes the output; may rely on ``validate`` having
+      succeeded beforehand.
 
-    :meth:`run` verbindet beides in fester Reihenfolge (Template Method)
-    und trägt den Stufennamen in jeden fachlichen Fehler ein. Andere
-    Exceptions (Programmierfehler) werden unverändert durchgereicht.
+    :meth:`run` combines both in a fixed order (Template Method) and writes
+    the stage name into every domain error. Other exceptions
+    (programming errors) are passed through unchanged.
     """
 
     name: ClassVar[str]
-    """Kurzer, stabiler Bezeichner der Stufe für Fehlermeldungen und Logs."""
+    """Short, stable identifier of the stage for error messages and logs."""
 
     def run(self, data: InT_contra) -> OutT_co:
-        """Validiert ``data`` und berechnet anschließend das Ergebnis."""
+        """Validates ``data`` and then computes the result."""
         try:
             self.validate(data)
             return self.compute(data)
@@ -39,8 +39,8 @@ class Stage(ABC, Generic[InT_contra, OutT_co]):
 
     @abstractmethod
     def validate(self, data: InT_contra) -> None:
-        """Prüft die Eingabe dieser Stufe; löst bei Verstoß PipelineError aus."""
+        """Checks the input of this stage; raises PipelineError on violation."""
 
     @abstractmethod
     def compute(self, data: InT_contra) -> OutT_co:
-        """Berechnet die Ausgabe dieser Stufe aus einer validierten Eingabe."""
+        """Computes the output of this stage from a validated input."""

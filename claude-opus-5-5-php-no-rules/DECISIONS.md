@@ -1,300 +1,301 @@
-# Entscheidungen
+# Decisions
 
-Die Aufgabe war ausdrücklich ohne Rückfragen zu lösen. Jede offene Frage wurde
-deshalb selbst entschieden. Hier steht jeweils die **Entscheidung** und die
-**Begründung** dazu.
-
----
-
-## Architektur
-
-### D1 – Vier Stufen, jede eine eigene finale Klasse mit demselben Aufbau
-**Entscheidung:** `InputValidationStage`, `ZoneConversionStage`,
-`ResultVerificationStage` und `OutputFormattingStage` sind alle gleich aufgebaut:
-
-- `public validate(In): void`: (b) prüft die Eingabe und wirft eine stufenspezifische Exception.
-- `private compute(In): Out`: (a) die Berechnung. Sie setzt eine erfolgreiche Validierung voraus.
-- `public apply(In): Out`: ruft `validate()` und danach `compute()` auf.
-
-**Begründung:** Damit ist die Pflicht „Berechnung + Validierung je Stufe“ im
-Code direkt sichtbar. `compute()` ist privat, damit niemand die Validierung
-umgehen kann. `validate()` ist öffentlich, damit es sich einzeln testen lässt.
-
-### D2 – Explizite, statisch typisierte Verkettung statt generischer Stage-Liste
-**Entscheidung:** `TimezonePipeline::run()` ruft die vier Stufen nacheinander
-auf. Der Ausgabetyp der einen Stufe ist der Parametertyp der nächsten. Es gibt
-kein `array_reduce` über eine `list<Stage>`.
-
-**Begründung:** PHP hat keine Generics. Ein gemeinsames `Stage`-Interface müsste
-`mixed` oder `object` annehmen und zurückgeben. Typfehler würden dann erst zur
-Laufzeit auffallen, und jede Stufe bräuchte `instanceof`-Prüfungen. Mit der
-expliziten Kette lässt sich eine falsch verdrahtete Pipeline gar nicht erst
-bauen, und ein statischer Analyzer kann jeden Übergang prüfen. Die Stufen
-bleiben trotzdem eigenständige, austauschbare Einheiten.
-
-### D3 – Jede Stufe validiert ihre Eingabe selbst, auch wenn die Vorstufe sie schon garantiert
-**Entscheidung:** Ein Beispiel: Stufe 2 prüft noch einmal, ob die Zonen
-regelbasierte IANA-Zonen sind, obwohl Stufe 1 das schon sichergestellt hat.
-
-**Begründung:** Die Stufen und die DTOs sind öffentlich. Jede Stufe kann also
-einzeln aufgerufen und mit selbst gebauten Eingaben gefüttert werden, und genau
-so wird sie auch getestet. Eine Stufe, die sich auf ihren Vorgänger verlässt,
-wäre allein nicht sicher nutzbar. Außerdem verlangt die Aufgabe ausdrücklich
-Validatoren für *jede* Stufe.
-
-### D4 – DTOs sind `final readonly` und validieren sich nicht selbst (Ausnahme: `LocalDateTime`)
-**Entscheidung:** `ConversionRequest`, `ValidatedRequest`, `ConvertedTime`,
-`VerifiedConversion`, `ConversionReport` und `ZonedTimeView` sind reine
-Datenträger. Nur das Wertobjekt `LocalDateTime` prüft Kalender- und
-Uhrzeitregeln im Konstruktor.
-
-**Begründung:** Die Validierung gehört nach Aufgabenstellung in die Stufen.
-Würde sie zusätzlich in den Konstruktoren stehen, wären die Regeln doppelt
-vorhanden. Außerdem ließen sich fehlerhafte Zwischenergebnisse dann nicht mehr
-bauen. Die Tests brauchen das aber, etwa ein manipuliertes `ConvertedTime`, um
-Stufe 3 zu prüfen. `ConversionRequest` muss ungültige Rohdaten sogar aufnehmen
-können, sonst könnte Stufe 1 sie nicht melden. `LocalDateTime` ist die
-Ausnahme: Es ist ein echtes Wertobjekt mit festen Regeln, und sein Konstruktor
-ist die einzige Stelle, an der diese Regeln stehen. Der Parser übersetzt
-dessen `InvalidArgumentException` in `INVALID_DATE_TIME`.
-
-### D5 – Kleine, injizierbare Hilfsklassen statt einer großen Stufe
-**Entscheidung:** Stufe 1 delegiert an `LocalDateTimeParser` (Format),
-`TimeZoneCatalog` (Zonen-Whitelist) und `LocalTimeResolver` (DST-Auflösung).
-Sie werden per Konstruktor übergeben und haben Default-Werte.
-
-**Begründung:** So entsteht keine God-Klasse, jede Klasse hat genau eine
-Aufgabe und lässt sich einzeln testen (eigene Testdateien für Parser und
-Resolver). Wegen der Defaults genügt im Normalfall `new InputValidationStage()`.
-
-### D6 – Keine Interfaces pro Stufe
-**Entscheidung:** Die Stufen sind `final class` ohne eigenes Interface.
-
-**Begründung:** Im Moment gibt es pro Stufe genau eine Implementierung (YAGNI).
-Die Tests rufen die Stufen direkt mit handgebauten DTOs auf und brauchen keine
-Fakes. Falls später eine Stufe austauschbar sein soll, lässt sich ein Interface
-nachträglich einführen, ohne die Aufrufer zu ändern.
-
-### D7 – `CalendarDays` und `SupportedYears` als statische Hilfsklassen
-**Entscheidung:** Beide bieten nur statische Methoden ohne Zustand.
-
-**Begründung:** Es sind reine Funktionen (Tagesdifferenz, Jahresbereich). Sie
-haben keine Abhängigkeiten, die man austauschen müsste. Stufe 2 und Stufe 3
-nutzen dieselbe Definition von „Tagesverschiebung“. So kann Stufe 3 einen
-falschen Wert in `ConvertedTime` erkennen.
+The task was explicitly to be solved without follow-up questions. Every open
+question was therefore decided independently. Each entry below gives the
+**decision** and its **rationale**.
 
 ---
 
-## Fehlerbehandlung
+## Architecture
 
-### D8 – Typisierte Exceptions statt Result-Typ
-**Entscheidung:** Es gibt eine abstrakte `PipelineException` und für jede Stufe
-eine finale Unterklasse (`InputValidationException`, `ConversionException`,
-`VerificationException`, `OutputException`). Jede Exception trägt einen Wert
-aus dem `ErrorCode`-Enum und kennt ihre Stufe (`stage()`).
+### D1 – Four stages, each its own final class with the same shape
+**Decision:** `InputValidationStage`, `ZoneConversionStage`,
+`ResultVerificationStage` and `OutputFormattingStage` are all built the same
+way:
 
-**Begründung:** In PHP sind Exceptions der übliche Weg, eine Kette abzubrechen.
-Jede Stufe kann einfach werfen, ohne Fehler von Hand weiterzureichen. Ein
-`Result<T, E>` wäre ohne Generics nur schwach typisiert. Über die Klasse
-erkennt man die Stufe und kann gezielt fangen, über den Enum den genauen
-Grund. Tests prüfen den Code und nicht den Meldungstext. Fehler werden nirgends
-verschluckt: Die Demo fängt sie nur, um sie sichtbar auszugeben.
+- `public validate(In): void`: (b) validates the input and throws a
+  stage-specific exception.
+- `private compute(In): Out`: (a) the computation. It assumes a successful
+  validation.
+- `public apply(In): Out`: calls `validate()` and then `compute()`.
 
-### D9 – Fail-fast: der erste Fehler bricht ab
-**Entscheidung:** Es wird kein Sammel-Report mit mehreren Verstößen erstellt.
+**Rationale:** This makes the requirement "computation + validation per
+stage" directly visible in the code. `compute()` is private so nobody can
+bypass the validation. `validate()` is public so it can be tested in
+isolation.
 
-**Begründung:** Die Stufen bauen aufeinander auf. Ohne gültige Zone ist zum
-Beispiel keine DST-Prüfung möglich. Fail-fast ist einfacher und eindeutiger.
-Die Prüfreihenfolge ist festgelegt: erst die Leer-Prüfungen, dann das Format,
-dann die Zonen, dann DST.
+### D2 – Explicit, statically typed chaining instead of a generic stage list
+**Decision:** `TimezonePipeline::run()` calls the four stages one after
+another. The output type of one stage is the parameter type of the next.
+There is no `array_reduce` over a `list<Stage>`.
 
-### D10 – PHP-Warnungen werden zu Exceptions
-**Entscheidung:** `bootstrap.php` installiert einen Error-Handler, der jede
-Warning, Notice und Deprecation in eine `ErrorException` umwandelt.
+**Rationale:** PHP has no generics. A common `Stage` interface would have to
+accept and return `mixed` or `object`. Type errors would then only surface at
+runtime, and every stage would need `instanceof` checks. With the explicit
+chain, a miswired pipeline cannot even be built, and a static analyzer can
+check every transition. The stages remain independent, interchangeable
+units.
 
-**Begründung:** „Kein stilles Schlucken“ soll auch für die PHP-Ebene selbst
-gelten. Eine Warnung, die sonst nur im Log landen würde, bricht so sichtbar ab.
+### D3 – Each stage validates its own input, even when the previous stage already guarantees it
+**Decision:** Example: stage 2 checks again whether the zones are
+rule-based IANA zones, even though stage 1 already ensured that.
 
-### D11 – Meldungen auf Deutsch, Codes auf Englisch
-**Entscheidung:** Exception-Texte sind deutsch und nennen den konkreten Wert
-(z. B. „Tag 30 existiert im Monat 02/2024 nicht“). `ErrorCode`-Werte sind
-englische Konstanten (`INVALID_DATE_TIME`). Bei Zonen in falscher
-Groß-/Kleinschreibung schlägt die Meldung den richtigen Namen vor.
+**Rationale:** The stages and the DTOs are public. Each stage can therefore
+be called individually and fed with hand-built inputs, and that is exactly
+how it is tested. A stage that relies on its predecessor would not be safely
+usable on its own. The task also explicitly requires validators for *every*
+stage.
 
-**Begründung:** Die Texte richten sich an Menschen, die Codes an Programme
-(stabil, gut zu greppen).
+### D4 – DTOs are `final readonly` and do not validate themselves (exception: `LocalDateTime`)
+**Decision:** `ConversionRequest`, `ValidatedRequest`, `ConvertedTime`,
+`VerifiedConversion`, `ConversionReport` and `ZonedTimeView` are pure
+data carriers. Only the value object `LocalDateTime` checks calendar and
+time rules in its constructor.
 
----
+**Rationale:** Per the task statement, validation belongs in the stages.
+If it also sat in the constructors, the rules would exist twice. Faulty
+intermediate results could then no longer be built. But the tests need that
+– e.g. a manipulated `ConvertedTime` to check stage 3. `ConversionRequest`
+even has to be able to hold invalid raw data, otherwise stage 1 could not
+report it. `LocalDateTime` is the exception: it is a real value object with
+fixed rules, and its constructor is the only place those rules live. The
+parser translates its `InvalidArgumentException` into `INVALID_DATE_TIME`.
 
-## Fachliche Entscheidungen
+### D5 – Small, injectable helper classes instead of one big stage
+**Decision:** Stage 1 delegates to `LocalDateTimeParser` (format),
+`TimeZoneCatalog` (zone whitelist) and `LocalTimeResolver` (DST resolution).
+They are passed in via the constructor and have default values.
 
-### D12 – Eingabeformat `YYYY-MM-DDTHH:MM[:SS]` ohne Offset, mit eigenem strengen Parser
-**Entscheidung:** Erlaubt ist nur dieses Format, mit `T` oder Leerzeichen als
-Trenner und optionalen Sekunden. Ein Offset oder `Z` wird mit gezieltem Hinweis
-abgelehnt. Bruchteilsekunden, Freitext, nicht aufgefüllte Felder und
-Leerzeichen am Anfang oder Ende sind nicht erlaubt. Geparst wird mit Regex und
-`checkdate()`, **nicht** mit `new DateTimeImmutable($string)`.
+**Rationale:** This avoids a god class: every class has exactly one job and
+can be tested in isolation (own test files for parser and resolver). Thanks
+to the defaults, `new InputValidationStage()` suffices in the normal case.
 
-**Begründung:** Der eingebaute DateTime-Parser ist für eine Validierungsstufe zu
-nachsichtig. Er akzeptiert Freitext („tomorrow“), macht aus dem 30.02. still
-den 01.03., und ein Offset im String würde die angegebene Zone A überstimmen.
-Das wäre stilles Schlucken. Die Zone A wird getrennt angegeben, deshalb wäre
-ein Offset im Zeitstempel doppelt und könnte der Zone widersprechen. Eingaben
-werden nicht still getrimmt. Eine Eingabe nur aus Leerzeichen gilt aber als
-„leer“ (`EMPTY_INPUT`), weil das die hilfreichere Meldung ist.
+### D6 – No interfaces per stage
+**Decision:** The stages are `final class` without their own interface.
 
-### D13 – Nur IANA-Zonen in exakter Schreibweise
-**Entscheidung:** Gültig sind genau die Namen aus
-`DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC)`, mit exakter
-Groß-/Kleinschreibung. Feste Offsets (`+02:00`) und Abkürzungen (`CEST`, `EST`,
-`utc`) werden abgelehnt (`UNKNOWN_TIME_ZONE`). Die Stufen 2 und 3 lehnen
-`DateTimeZone`-Objekte ohne Regeln ab (`UNSUPPORTED_TIME_ZONE_TYPE`).
+**Rationale:** Right now there is exactly one implementation per stage
+(YAGNI). The tests call the stages directly with hand-built DTOs and need no
+fakes. If a stage should become interchangeable later, an interface can be
+introduced afterwards without changing the callers.
 
-**Begründung:** Offsets und Abkürzungen kennen keine Sommerzeitregeln.
-Abkürzungen sind außerdem mehrdeutig („IST“ steht für Indien, Irland und
-Israel). Eine DST-korrekte Umrechnung ist damit nicht möglich. Die Whitelist
-ist nötig, weil `new DateTimeZone()` uneinheitlich reagiert:
-`'europe/berlin'` wird akzeptiert, behält aber den falsch geschriebenen Namen;
-`' Europe/Berlin'` wird still getrimmt; `'utc'` wird zu einer Abkürzung statt
-einer Regelzone. Hinweis: Welche Legacy-Aliase gelten, bestimmt die tzdata
-von PHP. Im Test-Build fehlt zum Beispiel `US/Eastern`.
+### D7 – `CalendarDays` and `SupportedYears` as static helper classes
+**Decision:** Both offer only static methods without state.
 
-### D14 – DST-Lücke ist immer ein Fehler
-**Entscheidung:** Eine Ortszeit, die es nicht gibt (z. B. 2024-03-31 02:30 in
-Europe/Berlin), führt zu `NONEXISTENT_LOCAL_TIME`.
-
-**Begründung:** PHP verschiebt solche Zeiten sonst still nach vorn (02:30 wird
-zu 03:30). Das wäre eine falsche Antwort, die nicht als Fehler auffällt. Eine
-sinnvolle Standardkorrektur gibt es nicht, und sie wäre eine Annahme über die
-Absicht des Nutzers.
-
-### D15 – DST-Mehrdeutigkeit: Policy mit Default `Reject`
-**Entscheidung:** `AmbiguityPolicy::Reject` ist der Default
-(`AMBIGUOUS_LOCAL_TIME`, die Meldung nennt beide Offsets). Mit `Earlier` oder
-`Later` wird bewusst gewählt. Die getroffene Wahl wird als `LocalTimeKind` bis
-in den Report mitgeführt und dort ausgewiesen.
-
-**Begründung:** Bei der Rückstellung gibt es 02:30 zweimal, und beide Zeitpunkte
-sind gültig. Welcher gemeint ist, weiß nur der Aufrufer. PHP 8.5 wählt still
-die spätere Variante (beobachtet); andere Systeme wählen die frühere. Eine
-stille Wahl wäre also mindestens überraschend. Weil die Wahl im Report steht,
-bleibt sie auch im Erfolgsfall nachvollziehbar.
-
-### D16 – Eigener Algorithmus zur Ortszeit-Auflösung
-**Entscheidung:** `LocalTimeResolver` sammelt alle Offsets, die die Zone in
-einem Fenster von ±2 Tagen hat (`getTransitions`). Für jeden Offset bildet er
-den Kandidaten „Wanduhr − Offset“. Ein Kandidat wird nur behalten, wenn er in
-der Zone wieder genau diese Wanduhrzeit zeigt. Ergebnis: 0 Kandidaten = Lücke,
-1 = eindeutig, 2 = mehrdeutig.
-
-**Begründung:** Das Verfahren hängt nicht von PHPs Korrekturverhalten ab und
-funktioniert allgemein: bei 30-Minuten-Umstellungen (Australia/Lord_Howe), bei
-einem komplett übersprungenen Kalendertag (Pacific/Apia, 30.12.2011) und auf
-der Südhalbkugel. Das Fenster ist größer als die größte mögliche
-Offset-Differenz (26 h). Fehlen die Übergangsdaten, wird eine
-`RuntimeException` geworfen statt still weiterzurechnen.
-
-### D17 – Tagesverschiebung aus den Kalenderdaten, als `int`
-**Entscheidung:** `dayShift` ist das lokale Datum in Zone B minus das lokale
-Datum in Zone A, in Tagen (−2 … +2). Berechnet wird es über Tagesnummern, nicht
-über eine Stundendifferenz.
-
-**Begründung:** Ob eine Umrechnung über Mitternacht läuft, ist eine Frage des
-Datums, nicht der Dauer. Bei 25 Stunden Offset-Differenz
-(Pacific/Pago_Pago → Pacific/Kiritimati) springt das Datum um zwei Tage.
-
-### D18 – Stufe 3 prüft vier unabhängige Invarianten
-**Entscheidung:** Geprüft wird:
-1. derselbe absolute Zeitpunkt, bis auf die Mikrosekunde (`U.u`);
-2. das Ergebnis liegt in der *angeforderten* Zone, nicht nur mit demselben
-   Offset (Asia/Seoul ≠ Asia/Tokyo, obwohl beide +09:00 haben);
-3. die angegebene Tagesverschiebung passt zu den Kalenderdaten;
-4. das Zieljahr liegt in 0001–9999.
-
-**Begründung:** Das sind die Eigenschaften, die ein korrektes Ergebnis haben
-muss. Jede Prüfung ist mit einem manipulierten `ConvertedTime` getestet. Einen
-Rundtrip-Check (Ziel → Quelle) gibt es bewusst nicht: Ist der Zeitpunkt gleich
-(Prüfung 1), garantiert PHP den Rundtrip. Der Check wäre also toter Code, der
-sich nicht testen lässt.
-
-### D19 – Unterstützter Jahresbereich 0001–9999
-**Entscheidung:** Die Eingabe muss in 0001–9999 liegen. Führt die Umrechnung
-aus diesem Bereich heraus (9999-12-31 23:00 Berlin → 10000-01-01 Kiritimati,
-oder 0001-01-01 00:00 UTC → Jahr 0000 in New York), meldet Stufe 3
-`YEAR_OUT_OF_RANGE`. Stufe 4 prüft dieselbe Grenze noch einmal als Vorbedingung
-für ihr Format.
-
-**Begründung:** ISO 8601 sieht ohne besondere Vereinbarung vierstellige Jahre
-vor. PHP würde still mit „10000-01-01“ weiterrechnen und ausgeben, und das
-kann kein ISO-Parser eindeutig lesen. Das ist der Datumsüberlauf an der
-äußersten Grenze.
-
-### D20 – Die Ausgabestufe schreibt nichts selbst
-**Entscheidung:** `OutputFormattingStage` erzeugt einen `ConversionReport` mit
-strukturierten Feldern (ISO 8601 mit Offset, Zone, Abkürzung, Offset,
-Sommerzeit-Flag, Tagesverschiebung) und einer einzeiligen Zusammenfassung
-`summary`. Die Ausgabe nach STDOUT übernimmt `demo.php`.
-
-**Begründung:** Eine reine Funktion lässt sich ohne Output-Buffering testen,
-und Aufrufer können die Felder weiterverarbeiten, statt Text zu parsen. Ist die
-Abkürzung gleich dem Zonennamen („UTC“), wird sie nicht doppelt angezeigt.
-
-### D21 – Keine Schaltsekunden, keine Bruchteilsekunden
-**Entscheidung:** `:60` und `.123` werden abgelehnt.
-
-**Begründung:** PHPs DateTime kennt keine Schaltsekunden. Bruchteile sind für
-die Aufgabe nicht nötig und würden das Format aufweichen. Lieber lehnt die
-Pipeline ehrlich ab, als still zu runden.
+**Rationale:** They are pure functions (day difference, year range). They
+have no dependencies that would need swapping. Stages 2 and 3 use the same
+definition of "day shift". That way stage 3 can detect a wrong value in
+`ConvertedTime`.
 
 ---
 
-## Technik und Tests
+## Error handling
 
-### D22 – Minimaler PSR-4-Autoloader in `bootstrap.php`
-**Entscheidung:** Der Namespace `TzPipeline\` wird auf `src/` abgebildet, mit
-einer Klasse pro Datei.
+### D8 – Typed exceptions instead of a result type
+**Decision:** There is an abstract `PipelineException` and a final subclass
+per stage (`InputValidationException`, `ConversionException`,
+`VerificationException`, `OutputException`). Every exception carries a value
+from the `ErrorCode` enum and knows its stage (`stage()`).
 
-**Begründung:** Composer ist nicht erlaubt. Ein zehnzeiliger Autoloader ist
-einfacher als eine Liste von `require`-Anweisungen und folgt der üblichen
-Konvention.
+**Rationale:** In PHP, exceptions are the usual way to break a chain.
+Each stage can simply throw without passing errors along by hand. A
+`Result<T, E>` would be only weakly typed without generics. The class tells
+you the stage and lets you catch selectively; the enum gives the exact
+reason. Tests check the code, not the message text. Errors are never
+swallowed anywhere: the demo only catches them to print them visibly.
 
-### D23 – Eigenes Mini-Test-Harness
-**Entscheidung:** `tests/Harness/` enthält `TestSuite` (registrieren,
-ausführen, Namensfilter), `Assert` (`same`, `true`, `contains`, `throws`,
-`pipelineError`) und `AssertionFailed`. Jede Testdatei gibt eine Closure zurück,
-die ihre Tests registriert. Viele Fälle sind datengetrieben (Tabellen von
-Eingaben).
+### D9 – Fail fast: the first error breaks off
+**Decision:** No combined report with multiple violations is created.
 
-**Begründung:** Die Tests laufen mit `php` allein. Ein fehlgeschlagener Test
-bricht die übrigen nicht ab. Unerwartete Exceptions werden mit Klasse, Meldung
-und Ort gemeldet. Wenn kein Test läuft (z. B. bei einem Tippfehler im Filter),
-gilt das als Fehlschlag, damit eine grüne Ausgabe nicht täuscht.
-`pipelineError()` prüft in einem Schritt die Exception-Klasse (= Stufe) **und**
-den `ErrorCode`.
+**Rationale:** The stages build on each other. Without a valid zone, e.g. no
+DST check is possible. Fail fast is simpler and unambiguous.
+The check order is fixed: emptiness checks first, then format, then zones,
+then DST.
 
-### D24 – Doppeltes Parsen in Stufe 1 wird bewusst in Kauf genommen
-**Entscheidung:** `validate()` parst den Zeitstempel, um ihn zu prüfen, und
-`compute()` parst ihn erneut.
+### D10 – PHP warnings become exceptions
+**Decision:** `bootstrap.php` installs an error handler that turns every
+warning, notice and deprecation into an `ErrorException`.
 
-**Begründung:** So bleibt `validate()` frei von Seiteneffekten und lässt sich
-einzeln aufrufen, ohne Zwischenzustand in der Stufe zu speichern. Der Aufwand
-(ein Regex) ist vernachlässigbar.
+**Rationale:** "No silent swallowing" should also hold for the PHP level
+itself. A warning that would otherwise only land in the log breaks off
+visibly instead.
 
-### D25 – Zielversion PHP 8.3
-**Entscheidung:** Der Code verwendet Sprachmittel bis PHP 8.3 (typisierte
-Klassenkonstanten, `#[\Override]`, `readonly`-Klassen) und keine aus 8.4+
-(Property Hooks, `new` ohne Klammern, `array_find`). Auch `mbstring` wird
-nicht vorausgesetzt: Die Spaltenbreite in der Demo wird mit PCRE gezählt.
+### D11 – Messages in German, codes in English
+**Decision:** Exception texts are German and name the concrete value
+(e.g. „Tag 30 existiert im Monat 02/2024 nicht"). `ErrorCode` values are
+English constants (`INVALID_DATE_TIME`). For zones with wrong
+casing, the message suggests the correct name.
 
-**Begründung:** Die Aufgabe verlangt PHP ≥ 8.3. Entwickelt und getestet wurde
-mit PHP 8.5.4. Ein PHP-8.3-Binary war nicht verfügbar, deshalb ist die
-8.3-Kompatibilität nur durch Prüfen der verwendeten Sprachmittel abgesichert.
+**Rationale:** The texts target humans, the codes target programs
+(stable, easy to grep).
 
-### D26 – Testfälle mit stabilen Daten
-**Entscheidung:** Die DST-Tests verwenden 2024 (EU, USA, Australien),
-Sonderfälle verwenden lange zurückliegende Ereignisse (Samoa 2011).
+---
 
-**Begründung:** Die Ergebnisse hängen von der tzdata ab, die PHP mitbringt.
-Bereits vergangene, gut dokumentierte Übergänge ändern sich bei
-tzdata-Updates praktisch nicht. Geplante künftige Regeln könnten sich dagegen
-noch ändern.
+## Domain decisions
+
+### D12 – Input format `YYYY-MM-DDTHH:MM[:SS]` without offset, with its own strict parser
+**Decision:** Only this format is allowed, with `T` or a space as separator
+and optional seconds. An offset or `Z` is rejected with a targeted hint.
+Fractional seconds, free text, unpadded fields and leading or trailing
+spaces are not allowed. Parsing uses regex and `checkdate()`, **not**
+`new DateTimeImmutable($string)`.
+
+**Rationale:** The built-in DateTime parser is too lenient for a validation
+stage. It accepts free text ("tomorrow"), silently turns 30.02. into 01.03.,
+and an offset in the string would override the given zone A. That would be
+silent swallowing. Zone A is given separately, so an offset in the timestamp
+would be redundant and could contradict the zone. Inputs are not silently
+trimmed. But an input consisting only of whitespace counts as "empty"
+(`EMPTY_INPUT`), because that is the more helpful message.
+
+### D13 – IANA zones only, in exact spelling
+**Decision:** Valid are exactly the names from
+`DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC)`, with exact
+casing. Fixed offsets (`+02:00`) and abbreviations (`CEST`, `EST`, `utc`)
+are rejected (`UNKNOWN_TIME_ZONE`). Stages 2 and 3 reject `DateTimeZone`
+objects without rules (`UNSUPPORTED_TIME_ZONE_TYPE`).
+
+**Rationale:** Offsets and abbreviations know no daylight-saving rules.
+Abbreviations are also ambiguous ("IST" stands for India, Ireland and
+Israel). A DST-correct conversion is therefore not possible. The whitelist
+is needed because `new DateTimeZone()` reacts inconsistently:
+`'europe/berlin'` is accepted but keeps the wrongly cased name;
+`' Europe/Berlin'` is silently trimmed; `'utc'` becomes an abbreviation
+instead of a rule zone. Note: which legacy aliases apply is determined by
+PHP's tzdata. The test build lacks e.g. `US/Eastern`.
+
+### D14 – A DST gap is always an error
+**Decision:** A local time that does not exist (e.g. 2024-03-31 02:30 in
+Europe/Berlin) leads to `NONEXISTENT_LOCAL_TIME`.
+
+**Rationale:** Otherwise PHP silently shifts such times forward (02:30 becomes
+03:30). That would be a wrong answer that does not show up as an error.
+There is no sensible default correction, and it would be an assumption about
+the user's intent.
+
+### D15 – DST ambiguity: policy defaulting to `Reject`
+**Decision:** `AmbiguityPolicy::Reject` is the default
+(`AMBIGUOUS_LOCAL_TIME`; the message names both offsets). With `Earlier` or
+`Later` the choice is made deliberately. The choice made is carried through
+as a `LocalTimeKind` into the report and shown there.
+
+**Rationale:** At the fall-back there are two 02:30s, and both instants are
+valid. Only the caller knows which one is meant. PHP 8.5 silently picks the
+later variant (observed); other systems pick the earlier one. A silent
+choice would therefore be at least surprising. Because the choice is in the
+report, it stays traceable even in the success case.
+
+### D16 – Own algorithm for local-time resolution
+**Decision:** `LocalTimeResolver` collects all offsets the zone has within
+a window of ±2 days (`getTransitions`). For each offset it forms the
+candidate "wall clock − offset". A candidate is kept only if it shows
+exactly this wall-clock time again in the zone. Result: 0 candidates = gap,
+1 = unambiguous, 2 = ambiguous.
+
+**Rationale:** The procedure does not depend on PHP's correction behaviour
+and works generally: with 30-minute transitions (Australia/Lord_Howe), with
+a fully skipped calendar day (Pacific/Apia, 30.12.2011) and in the southern
+hemisphere. The window is larger than the largest possible offset difference
+(26 h). If transition data is missing, a `RuntimeException` is thrown instead
+of silently continuing.
+
+### D17 – Day shift from the calendar data, as an `int`
+**Decision:** `dayShift` is the local date in zone B minus the local date in
+zone A, in days (−2 … +2). It is computed via day numbers, not via an hour
+difference.
+
+**Rationale:** Whether a conversion crosses midnight is a question of the
+date, not of the duration. With a 25-hour offset difference
+(Pacific/Pago_Pago → Pacific/Kiritimati) the date jumps by two days.
+
+### D18 – Stage 3 checks four independent invariants
+**Decision:** Checked:
+1. the same absolute instant, down to the microsecond (`U.u`);
+2. the result lies in the *requested* zone, not merely with the same
+   offset (Asia/Seoul ≠ Asia/Tokyo, although both have +09:00);
+3. the stated day shift matches the calendar data;
+4. the target year lies within 0001–9999.
+
+**Rationale:** These are the properties a correct result must have. Every
+check is tested with a manipulated `ConvertedTime`. There is deliberately no
+round-trip check (target → source): if the instant is equal (check 1), PHP
+guarantees the round trip. The check would therefore be dead code that
+cannot be tested.
+
+### D19 – Supported year range 0001–9999
+**Decision:** The input must lie within 0001–9999. If the conversion leads
+out of this range (9999-12-31 23:00 Berlin → 10000-01-01 Kiritimati, or
+0001-01-01 00:00 UTC → year 0000 in New York), stage 3 reports
+`YEAR_OUT_OF_RANGE`. Stage 4 checks the same boundary once more as a
+precondition for its format.
+
+**Rationale:** ISO 8601 provides for four-digit years absent a special
+agreement. PHP would silently keep computing and printing "10000-01-01", and
+no ISO parser can read that unambiguously. This is the date overflow at the
+outermost limit.
+
+### D20 – The output stage writes nothing itself
+**Decision:** `OutputFormattingStage` produces a `ConversionReport` with
+structured fields (ISO 8601 with offset, zone, abbreviation, offset,
+daylight-saving flag, day shift) and a one-line summary `summary`. Writing
+to STDOUT is handled by `demo.php`.
+
+**Rationale:** A pure function can be tested without output buffering, and
+callers can process the fields further instead of parsing text. If the
+abbreviation equals the zone name ("UTC"), it is not shown twice.
+
+### D21 – No leap seconds, no fractional seconds
+**Decision:** `:60` and `.123` are rejected.
+
+**Rationale:** PHP's DateTime knows no leap seconds. Fractions are not needed
+for the task and would soften the format. Better the pipeline rejects
+honestly than rounds silently.
+
+---
+
+## Technique and tests
+
+### D22 – Minimal PSR-4 autoloader in `bootstrap.php`
+**Decision:** The namespace `TzPipeline\` is mapped to `src/`, with one
+class per file.
+
+**Rationale:** Composer is not allowed. A ten-line autoloader is simpler than
+a list of `require` statements and follows the usual convention.
+
+### D23 – Own mini test harness
+**Decision:** `tests/Harness/` contains `TestSuite` (register, run, name
+filter), `Assert` (`same`, `true`, `contains`, `throws`, `pipelineError`)
+and `AssertionFailed`. Every test file returns a closure that registers its
+tests. Many cases are data-driven (tables of inputs).
+
+**Rationale:** The tests run with `php` alone. A failed test does not break
+the others. Unexpected exceptions are reported with class, message and
+location. If no test runs (e.g. a typo in the filter), that counts as a
+failure so a green output does not deceive.
+`pipelineError()` checks the exception class (= stage) **and** the
+`ErrorCode` in one step.
+
+### D24 – Double parsing in stage 1 is deliberately accepted
+**Decision:** `validate()` parses the timestamp to check it, and `compute()`
+parses it again.
+
+**Rationale:** This keeps `validate()` free of side effects and callable in
+isolation, without storing intermediate state in the stage. The cost (one
+regex) is negligible.
+
+### D25 – Target version PHP 8.3
+**Decision:** The code uses language features up to PHP 8.3 (typed class
+constants, `#[\Override]`, `readonly` classes) and none from 8.4+ (property
+hooks, `new` without parentheses, `array_find`). `mbstring` is not assumed
+either: the column width in the demo is counted with PCRE.
+
+**Rationale:** The task requires PHP ≥ 8.3. Development and testing used
+PHP 8.5.4. A PHP 8.3 binary was not available, so 8.3 compatibility is
+secured only by checking the language features used.
+
+### D26 – Test cases with stable data
+**Decision:** The DST tests use 2024 (EU, USA, Australia); special cases use
+long-past events (Samoa 2011).
+
+**Rationale:** The results depend on the tzdata PHP ships with. Past,
+well-documented transitions practically never change with tzdata updates.
+Planned future rules, however, could still change.

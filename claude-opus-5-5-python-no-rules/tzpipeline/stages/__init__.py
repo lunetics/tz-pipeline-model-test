@@ -1,4 +1,4 @@
-"""Die Stufen der Zeitzonen-Pipeline in Ausführungsreihenfolge."""
+"""The stages of the time-zone pipeline in execution order."""
 
 from tzpipeline.stages.convert import ConvertStage
 from tzpipeline.stages.format import FormatStage

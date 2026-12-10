@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 /*
- * Demo der Zeitzonen-Pipeline.
- *   php demo.php                                        – führt die Szenarien unten vor
+ * Demo of the time zone pipeline.
+ *   php demo.php                                        – runs the scenarios below
  *   php demo.php "2026-03-29 02:30:00" Europe/Berlin America/New_York --gap=shift-forward
  *
- * Jedes Szenario läuft durch denselben Kommandozeilen-Adapter wie ein echter Aufruf und nennt den
- * erwarteten Exit-Code; weicht einer ab, endet die Demo mit Exit 1.
+ * Every scenario runs through the same command line adapter as a real call and names the
+ * expected exit code; if one deviates, the demo ends with exit 1.
  */
 
 require __DIR__ . '/bootstrap.php';

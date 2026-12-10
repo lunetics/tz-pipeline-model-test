@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\TimeConversion\Domain\Enum;
 
-/** Die drei Pflichtfelder einer Umrechnungsanfrage. */
+/** The three required fields of a conversion request. */
 enum InputField
 {
     case Timestamp;

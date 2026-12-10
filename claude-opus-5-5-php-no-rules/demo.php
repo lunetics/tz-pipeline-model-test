@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 /*
- * Demo der Zeitzonen-Pipeline.
+ * Demo of the timezone pipeline.
  *
  *   php demo.php
- *       Vorführung: ein Durchlauf Stufe für Stufe, danach typische Szenarien
- *       (inkl. erwarteter, sichtbar gemeldeter Fehler). Exit-Code 0.
+ *       Showcase: one run stage by stage, then typical scenarios
+ *       (incl. expected, visibly reported errors). Exit code 0.
  *
- *   php demo.php <Ortszeit> <Quellzone> <Zielzone> [reject|earlier|later]
- *       Einzelne Umrechnung, z. B.:
+ *   php demo.php <local time> <source zone> <target zone> [reject|earlier|later]
+ *       Single conversion, e.g.:
  *       php demo.php "2024-10-27 02:30" Europe/Berlin Asia/Tokyo earlier
- *       Exit-Code 0 = Erfolg, 1 = Pipeline-Fehler, 2 = falscher Aufruf.
+ *       Exit code 0 = success, 1 = pipeline error, 2 = wrong invocation.
  */
 
 require __DIR__ . '/bootstrap.php';
@@ -27,7 +27,7 @@ use TzPipeline\Stage\StageId;
 use TzPipeline\Stage\ZoneConversionStage;
 use TzPipeline\TimezonePipeline;
 
-/** Rechtsbündiges Auffüllen nach Zeichen (nicht Bytes) – ohne mbstring-Abhängigkeit. */
+/** Right-aligned padding by characters (not bytes) – without an mbstring dependency. */
 function padRight(string $text, int $width): string
 {
     $characters = preg_match_all('/./u', $text);
@@ -61,7 +61,7 @@ function runSingleConversion(array $args): int
     }
 }
 
-/** Zeigt die Schritt-Kette, indem jede Stufe einzeln aufgerufen und ihr Zwischenergebnis ausgegeben wird. */
+/** Shows the step chain by calling each stage individually and printing its intermediate result. */
 function showStepByStep(ConversionRequest $request): void
 {
     printf("1) Schritt für Schritt: %s %s → %s\n", $request->localTime, $request->sourceZone, $request->targetZone);

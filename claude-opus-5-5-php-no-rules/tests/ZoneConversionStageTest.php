@@ -17,7 +17,7 @@ return static function (TestSuite $suite): void {
         new ValidatedRequest(new DateTimeImmutable($local, new DateTimeZone($from)), new DateTimeZone($to)),
     );
 
-    // --- Grundfall -----------------------------------------------------------
+    // --- base case -----------------------------------------------------------
 
     $suite->add('Stufe 2: gleicher Kalendertag (Berlin Winter → New York)', static function () use ($convert): void {
         $result = $convert('2024-01-15 12:00', 'Europe/Berlin', 'America/New_York');
@@ -26,7 +26,7 @@ return static function (TestSuite $suite): void {
         Assert::same('America/New_York', $result->requestedTargetZone->getName());
     });
 
-    // --- Datumsüberlauf (Mitternacht) ----------------------------------------
+    // --- date overflow (midnight) --------------------------------------------
 
     $overflow = [
         'Mitternacht vorwärts: Berlin 23:30 → Tokio Folgetag' => ['2024-06-15 23:30', 'Europe/Berlin', 'Asia/Tokyo', '2024-06-16T06:30:00+09:00', 1],
@@ -47,7 +47,7 @@ return static function (TestSuite $suite): void {
         });
     }
 
-    // --- DST / Sommerzeit in der Zielzone ------------------------------------
+    // --- DST / daylight saving in the target zone ----------------------------
 
     $suite->add('Stufe 2: DST-Beginn in der Zielzone – eine Sekunde Abstand, eine Stunde Sprung', static function () use ($convert): void {
         Assert::same('2024-03-31T01:59:59+01:00', $convert('2024-03-31 00:59:59', 'UTC', 'Europe/Berlin')->targetTime->format(DATE_ATOM));
@@ -70,7 +70,7 @@ return static function (TestSuite $suite): void {
         Assert::same(LocalTimeKind::AmbiguousEarlier, $stage->apply($input)->localTimeKind);
     });
 
-    // --- Validierung der Eingabe ---------------------------------------------
+    // --- validation of the input ---------------------------------------------
 
     $suite->add('Stufe 2: Quellzeit mit festem Offset statt Regelzone → UNSUPPORTED_TIME_ZONE_TYPE', static function () use ($stage): void {
         $input = new ValidatedRequest(new DateTimeImmutable('2024-01-01T10:00:00+02:00'), new DateTimeZone('UTC'));

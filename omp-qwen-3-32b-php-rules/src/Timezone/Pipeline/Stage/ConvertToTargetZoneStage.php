@@ -9,8 +9,8 @@ use App\Timezone\Domain\Model\Timestamp;
 use App\Timezone\Domain\Model\ZoneName;
 
 /**
- * Stufe 2 — Umformen in die Zielzone: derselbe instant in Zone B, mit
- * anderer wall-clock time und anderem Offset.
+ * Stage 2 — convert into the target zone: the same instant in zone B, with
+ * a different wall-clock time and a different offset.
  */
 final class ConvertToTargetZoneStage
 {
@@ -22,9 +22,9 @@ final class ConvertToTargetZoneStage
     }
 
     /**
-     * (b) Validierung der Stufeneingabe. Der instant ist durch Stufe 1
-     * geprüfter VO und wird nicht erneut gedeutet (core/design Gebot 4);
-     * die Prüfung hält den Stufenvertrag eigenständig.
+     * (b) Validation of the stage input. The instant is a VO validated by
+     * stage 1 and is not re-interpreted (core/design rule 4);
+     * the check keeps the stage contract independent.
      */
     private function validate(ZoneName $targetZone): void
     {

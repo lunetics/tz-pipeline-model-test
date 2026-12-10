@@ -11,10 +11,10 @@ use App\TimeConversion\Application\Pipeline\Stage\VerifyResultStage;
 use App\TimeConversion\Domain\Exception\TimeConversionFailed;
 
 /**
- * Die Schritt-Kette: Eingabe validieren → in die Zielzone umformen → Ergebnis prüfen → Ausgabe formatieren.
- * Jede Stufe prüft zuerst ihre eigene Eingabe; der erste Verstoß bricht die Kette mit einer
- * TimeConversionFailed-Unterklasse ab, die ihren Schritt nennt. Die Übergaben sind statisch typisiert,
- * deshalb ist die Kette ausgeschrieben statt über eine generische Stufen-Liste verdrahtet.
+ * The step chain: validate input → convert into the target zone → verify the result → format output.
+ * Every stage checks its own input first; the first violation breaks the chain with a
+ * TimeConversionFailed subclass that names its step. The handoffs are statically typed,
+ * therefore the chain is written out instead of wired through a generic stage list.
  */
 final readonly class TimeZoneConversionPipeline
 {

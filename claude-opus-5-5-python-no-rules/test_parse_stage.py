@@ -1,4 +1,4 @@
-"""Tests für Stufe 1 (parse): leere Eingabe, Zeitstempel-Format, ungültige Zeitzonen."""
+"""Tests for stage 1 (parse): empty input, timestamp format, invalid time zones."""
 
 import unittest
 from datetime import datetime, timedelta
@@ -25,7 +25,7 @@ def _request(
 
 
 class EmptyInputTest(unittest.TestCase):
-    """Pflichtanforderung: leere Eingabe."""
+    """Required requirement: empty input."""
 
     def test_empty_or_blank_fields_raise_empty_input_error_naming_the_field(self) -> None:
         stage = ParseStage()
@@ -53,7 +53,7 @@ class EmptyInputTest(unittest.TestCase):
 
 
 class InvalidTimezoneTest(unittest.TestCase):
-    """Pflichtanforderung: ungültige Zeitzone."""
+    """Required requirement: invalid time zone."""
 
     def test_invalid_zone_names_raise_invalid_timezone_error(self) -> None:
         invalid_names = {
@@ -81,7 +81,7 @@ class InvalidTimezoneTest(unittest.TestCase):
         self.assertEqual(caught.exception.field_name, "source_zone")
 
     def test_unreadable_zone_file_raises_invalid_timezone_error(self) -> None:
-        # Nicht portabel herstellbar (Dateirechte), daher per Mock simuliert.
+        # Not portable to reproduce (file permissions), hence simulated via mock.
         denied = PermissionError(13, "Permission denied")
         with (
             mock.patch("tzpipeline.stages.parse.ZoneInfo", side_effect=denied),
@@ -97,8 +97,8 @@ class InvalidTimezoneTest(unittest.TestCase):
         self.assertEqual(str(error), error.message)
 
     def test_zone_name_is_case_sensitive_on_every_platform(self) -> None:
-        # Auf macOS (Dateisystem ohne Groß-/Kleinschreibung) würde ZoneInfo
-        # "europe/berlin" laden; der Abgleich mit der Zonenliste verhindert das.
+        # On macOS (case-insensitive file system) ZoneInfo would load
+        # "europe/berlin"; the match against the zone list prevents that.
         with self.assertRaises(InvalidTimezoneError):
             ParseStage().run(_request(source="EUROPE/BERLIN"))
 
@@ -150,7 +150,7 @@ class TimestampParsingTest(unittest.TestCase):
         for text in (
             "29.03.2026 14:00",
             "2026-13-01T00:00",
-            "2026-02-29T10:00",  # 2026 ist kein Schaltjahr
+            "2026-02-29T10:00",  # 2026 is no leap year
             "2026-03-29T25:00",
             "gestern",
             "2026-03-29T14:30 Europe/Berlin",
@@ -168,7 +168,7 @@ class TimestampParsingTest(unittest.TestCase):
                 self.assertIn("Uhrzeit fehlt", caught.exception.reason)
 
     def test_validate_runs_before_parsing(self) -> None:
-        # Leerer Zeitstempel + ungültige Zone: Validierung schlägt zuerst an.
+        # Empty timestamp + invalid zone: validation fails first.
         with self.assertRaises(EmptyInputError):
             ParseStage().run(ConversionRequest("", "Nowhere/City", TOKYO))
 

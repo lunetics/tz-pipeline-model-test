@@ -8,9 +8,9 @@ use App\Timezone\Domain\Exception\ResultMismatchException;
 use App\Timezone\Domain\Model\Timestamp;
 
 /**
- * Stufe 4 — Ausgeben: menschenlesbarer String in Zone B. Eine Ausgabe für
- * Menschen trägt den Offset der benannten Zone und nennt die Zone
- * (core/time Gebot 3).
+ * Stage 4 — format output: human-readable string in zone B. An output for
+ * humans carries the offset of the named zone and names the zone
+ * (core/time rule 3).
  */
 final class FormatOutputStage
 {
@@ -20,9 +20,9 @@ final class FormatOutputStage
     {
         $zoneName = $timestamp->zoneName();
 
-        // (b) Validierung der Stufeneingabe: das Ergebnis muss benennbar
-        // sein, sonst wäre die Ausgabe ohne Zone — der Vertrag der Stufe
-        // „ausgeben in Zone B" wäre verletzt.
+        // (b) Validation of the stage input: the result must be nameable,
+        // otherwise the output would be without zone — the contract of the
+        // stage "output in zone B" would be violated.
         if ($zoneName === '') {
             throw new ResultMismatchException('Das Ergebnis trägt keinen Zonennamen und kann nicht benannt ausgegeben werden.');
         }

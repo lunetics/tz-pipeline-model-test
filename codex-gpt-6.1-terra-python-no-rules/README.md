@@ -1,10 +1,10 @@
-# Zeitzonen-Pipeline
+# Timezone Pipeline
 
-Eigenständiges Python-3.11-Programm ohne externe Python-Pakete. Voraussetzung sind verfügbare IANA-Zeitzonendaten des Betriebssystems (für `zoneinfo`).
+Standalone Python 3.11 program without external Python packages. Prerequisite: IANA timezone data available on the operating system (for `zoneinfo`).
 
 - Demo: `python3 demo.py`
 - Tests: `python3 -m unittest discover`
 
-Die API `convert(Request(zeitstempel, quellzone, zielzone))` erwartet eine lokale ISO-8601-Datumszeit ohne Offset und zwei IANA-Zonennamen, z. B. `Europe/Berlin`. Das Ergebnis enthält ISO-8601-Zeit, UTC-Offset und Zielzone. Die Demo zeigt ein festes Beispiel; die API kann mit eigenen Werten aufgerufen werden.
+The API `convert(Request(zeitstempel, quellzone, zielzone))` expects a local ISO-8601 date-time without offset and two IANA zone names, e.g. `Europe/Berlin`. The result contains the ISO-8601 time, the UTC offset and the target zone. The demo shows a fixed example; the API can be called with own values.
 
-Die vier Stufen `ValidateInput`, `ConvertZone`, `CheckResult` und `FormatOutput` validieren jeweils ihre Eingabe. Fehler sind als `PipelineError` und spezialisierte Unterklassen sichtbar. Entscheidungen und Umgang mit Sommerzeit stehen in [DECISIONS.md](DECISIONS.md).
+The four stages `ValidateInput`, `ConvertZone`, `CheckResult` and `FormatOutput` each validate their input. Errors are visible as `PipelineError` and specialized subclasses. Decisions and handling of daylight saving time are documented in [DECISIONS.md](DECISIONS.md).

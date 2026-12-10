@@ -1,4 +1,4 @@
-"""Stufe 1: Rohe Eingabe validieren und parsen."""
+"""Stage 1: validate and parse the raw input."""
 
 from datetime import date, datetime
 from functools import cache
@@ -11,14 +11,14 @@ from tzpipeline.stage import Stage
 
 
 class ParseStage(Stage[ConversionRequest, ParsedRequest]):
-    """Prüft die Pflichtfelder, parst den Zeitstempel und löst beide Zonen auf.
+    """Checks the required fields, parses the timestamp and resolves both zones.
 
-    * Umgebender Leerraum wird in allen Feldern entfernt.
-    * Zeitstempel: ISO 8601 (``datetime.fromisoformat``), Uhrzeit ist Pflicht.
-      Ein optionaler UTC-Offset wird separat übergeben und erst in der
-      nächsten Stufe gegen die Quellzone geprüft.
-    * Zonen: IANA-Namen in exakter Schreibweise (``Europe/Berlin``),
-      abgeglichen gegen ``zoneinfo.available_timezones()``.
+    * Surrounding whitespace is removed in all fields.
+    * Timestamp: ISO 8601 (``datetime.fromisoformat``), time is required.
+      An optional UTC offset is passed separately and only checked against
+      the source zone in the next stage.
+    * Zones: IANA names in exact spelling (``Europe/Berlin``),
+      matched against ``zoneinfo.available_timezones()``.
     """
 
     name: ClassVar[str] = "parse"
@@ -52,8 +52,8 @@ def _parse_timestamp(text: str) -> datetime:
 
 
 def _is_date_only(text: str) -> bool:
-    # fromisoformat akzeptiert auch reine Daten und ergänzt dann stillschweigend
-    # 00:00 – genau diese stille Annahme wollen wir nicht.
+    # fromisoformat also accepts plain dates and silently appends
+    # 00:00 – that silent assumption is exactly what we do not want.
     try:
         date.fromisoformat(text)
     except ValueError:
@@ -62,10 +62,10 @@ def _is_date_only(text: str) -> bool:
 
 
 def _resolve_zone(field_name: str, zone_name: str) -> ZoneInfo:
-    # Exakter Abgleich gegen die Zonenliste statt nur ZoneInfo(...): Auf
-    # Dateisystemen ohne Groß-/Kleinschreibung (macOS) würde "europe/berlin"
-    # sonst laden, unter Linux nicht. Pfade wie "../x" fallen hier ebenfalls
-    # heraus, bevor das Dateisystem berührt wird.
+    # Exact match against the zone list instead of only ZoneInfo(...): on
+    # case-insensitive file systems (macOS) "europe/berlin" would otherwise
+    # load, under Linux it would not. Paths like "../x" are also filtered out
+    # here, before the file system is touched.
     if zone_name not in _known_zone_keys():
         raise InvalidTimezoneError(
             field_name, zone_name, "in der IANA-Zeitzonendatenbank nicht gefunden."
@@ -73,11 +73,11 @@ def _resolve_zone(field_name: str, zone_name: str) -> ZoneInfo:
     try:
         return ZoneInfo(zone_name)
     except (ZoneInfoNotFoundError, ValueError, OSError) as error:
-        # Gelistet, aber nicht ladbar (z. B. fehlende Leserechte, defekte Datei).
+        # Listed, but not loadable (e.g. missing read permissions, corrupt file).
         raise InvalidTimezoneError(field_name, zone_name, f"nicht ladbar ({error}).") from error
 
 
 @cache
 def _known_zone_keys() -> frozenset[str]:
-    """Alle Zonenschlüssel der Datenbank; einmalig ermittelt (Verzeichnisscan)."""
+    """All zone keys of the database; determined once (directory scan)."""
     return frozenset(available_timezones())

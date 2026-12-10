@@ -1,4 +1,4 @@
-"""Tests der Verkettung (Pipeline-Mechanik) und End-to-End-Szenarien der Standard-Pipeline."""
+"""Tests of the chaining (pipeline mechanics) and end-to-end scenarios of the standard pipeline."""
 
 import unittest
 from dataclasses import FrozenInstanceError
@@ -25,12 +25,12 @@ from tzpipeline import (
 )
 
 # --------------------------------------------------------------------------
-# Hilfsstufen für die Mechanik-Tests
+# Helper stages for the mechanics tests
 # --------------------------------------------------------------------------
 
 
 class RecordingStage(Stage[list[str], list[str]]):
-    """Hängt ihren Namen an und protokolliert validate/compute in einem gemeinsamen Log."""
+    """Appends its name and logs validate/compute into a shared log."""
 
     name: ClassVar[str] = "recording"
 
@@ -56,7 +56,7 @@ class RejectingStage(Stage[list[str], list[str]]):
         self.log.append("rejecting.validate")
         raise InputError("abgelehnt")
 
-    def compute(self, data: list[str]) -> list[str]:  # pragma: no cover - darf nie laufen
+    def compute(self, data: list[str]) -> list[str]:  # pragma: no cover - must never run
         self.log.append("rejecting.compute")
         return data
 
@@ -181,17 +181,17 @@ class PipelineMechanicsTest(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------
-# End-to-End: Pflichtfälle aus der Aufgabenstellung
+# End-to-end: required cases from the task
 # --------------------------------------------------------------------------
 
 
 class RequiredScenariosEndToEndTest(unittest.TestCase):
-    """Die vier geforderten Testfälle durch die vollständige Pipeline."""
+    """The four required test cases through the full pipeline."""
 
     def setUp(self) -> None:
         self.pipeline = build_pipeline()
 
-    # --- ungültige Zeitzone -----------------------------------------------
+    # --- invalid time zone ------------------------------------------------
 
     def test_invalid_source_timezone(self) -> None:
         with self.assertRaises(InvalidTimezoneError) as caught:
@@ -204,7 +204,7 @@ class RequiredScenariosEndToEndTest(unittest.TestCase):
             self.pipeline.run(ConversionRequest("2026-07-15T14:00", "UTC", "Europe/Atlantis"))
         self.assertEqual(caught.exception.field_name, "target_zone")
 
-    # --- DST-/Sommerzeit-Übergang -----------------------------------------
+    # --- DST/summer-time transition ---------------------------------------
 
     def test_spring_forward_gap_is_reported(self) -> None:
         with self.assertRaises(NonexistentLocalTimeError) as caught:
@@ -235,8 +235,8 @@ class RequiredScenariosEndToEndTest(unittest.TestCase):
         self.assertEqual(result.iso, "2026-10-25T10:30:00+09:00")
 
     def test_conversion_across_dst_between_zones_with_different_rules(self) -> None:
-        # Zwischen US- (08.03.) und EU-Umstellung (29.03.) beträgt der Abstand
-        # Berlin–New York nur 5 statt 6 Stunden.
+        # Between the US (08.03.) and EU transition (29.03.) the distance
+        # Berlin–New York is only 5 instead of 6 hours.
         normal = self.pipeline.run(
             ConversionRequest("2026-03-02T12:00", "Europe/Berlin", "America/New_York")
         )
@@ -252,7 +252,7 @@ class RequiredScenariosEndToEndTest(unittest.TestCase):
         self.assertEqual(result.conversion.target.fold, 1)
         self.assertIn("CET", result.display)
 
-    # --- Datumsüberlauf (Mitternacht) -------------------------------------
+    # --- date rollover (midnight) -----------------------------------------
 
     def test_midnight_rollover_forward(self) -> None:
         result = self.pipeline.run(
@@ -285,7 +285,7 @@ class RequiredScenariosEndToEndTest(unittest.TestCase):
             self.pipeline.run(ConversionRequest("9999-12-31T23:00", "UTC", "Pacific/Kiritimati"))
         self.assertEqual(caught.exception.stage, "convert")
 
-    # --- leere Eingabe ----------------------------------------------------
+    # --- empty input ------------------------------------------------------
 
     def test_empty_timestamp(self) -> None:
         with self.assertRaises(EmptyInputError) as caught:

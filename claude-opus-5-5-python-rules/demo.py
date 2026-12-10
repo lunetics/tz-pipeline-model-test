@@ -1,7 +1,7 @@
-"""Demo der Zeitzonen-Pipeline: Aufruf `python3 demo.py`, Exit-Code 0 bei erwartetem Verlauf.
+"""Demo of the time-zone pipeline: invocation `python3 demo.py`, exit code 0 on the expected course.
 
-Jedes Szenario sagt vorher, ob es ein Ergebnis oder welche Abweisung es
-erwartet; weicht der Verlauf ab, endet die Demo mit Exit-Code 1.
+Each scenario says upfront whether it expects a result or which rejection;
+if the course deviates, the demo ends with exit code 1.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ SCENARIOS = (
 
 
 def _run(scenario: Scenario) -> bool:
-    """Führt ein Szenario aus, druckt den Verlauf und meldet, ob er der Erwartung entsprach."""
+    """Runs a scenario, prints the course and reports whether it matched the expectation."""
     pipeline = build_pipeline(
         gap_policy=scenario.gap_policy, overlap_policy=scenario.overlap_policy
     )

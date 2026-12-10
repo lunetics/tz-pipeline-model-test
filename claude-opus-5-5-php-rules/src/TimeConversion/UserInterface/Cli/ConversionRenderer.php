@@ -7,7 +7,7 @@ namespace App\TimeConversion\UserInterface\Cli;
 use App\TimeConversion\Application\Pipeline\FormattedConversion;
 use App\TimeConversion\Domain\Exception\TimeConversionFailed;
 
-/** Menschenlesbare Darstellung für die Konsole; die Werte selbst schreibt Stufe 4. */
+/** Human-readable rendering for the console; stage 4 writes the values themselves. */
 final readonly class ConversionRenderer
 {
     private const int SECONDS_PER_HOUR = 3600;

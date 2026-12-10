@@ -7,13 +7,13 @@ namespace App\TimeConversion\Application\Pipeline;
 use App\TimeConversion\Domain\Enum\WallClockResolution;
 
 /**
- * Ausgang von Stufe 4 und damit der Pipeline. Je Wert genau eine deklarierte Schreibweise (core/time Gebot 3):
- * Ortszeiten als RFC 9557 (RFC-3339-Zeitstempel mit Offset, dahinter der Zonenname in eckigen
- * Klammern), der instant für Maschinen als RFC 3339 in UTC mit "Z".
+ * Output of stage 4 and thus of the pipeline. Exactly one declared notation per value (core/time rule 3):
+ * wall clocks as RFC 9557 (RFC-3339 timestamp with offset, followed by the zone name in square
+ * brackets), the instant for machines as RFC 3339 in UTC with "Z".
  */
 final readonly class FormattedConversion
 {
-    // Flaches Ausgabe-DTO: jedes Feld ist ein eigener Ausgabewert, eine Gruppierung brächte nur Verschachtelung.
+    // Flat output DTO: every field is its own output value; a grouping would only add nesting.
     // @mago-expect lint:excessive-parameter-list
     public function __construct(
         public string $requestedWallClock,

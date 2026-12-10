@@ -1,4 +1,4 @@
-"""Stufe 5 — Format: deklarierte Schreibweise der Ausgabe und Abweisung einer namenlosen Zone."""
+"""Stage 5 — format: declared notation of the output and rejection of a nameless zone."""
 
 from __future__ import annotations
 

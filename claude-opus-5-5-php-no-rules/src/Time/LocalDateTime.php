@@ -9,18 +9,18 @@ use DateTimeZone;
 use InvalidArgumentException;
 
 /**
- * Zonenlose Wanduhrzeit („was auf der Uhr steht“), sekundengenau.
+ * Zone-less wall-clock time ("what is on the clock"), to the second.
  *
- * Der Konstruktor ist die einzige Stelle, an der Kalender- und Uhrzeitregeln
- * geprüft werden; ein ungültiger Wert (30. Februar, 24:00, Jahr 0) ist nicht
- * darstellbar. Schaltsekunden (:60) kennt PHP nicht – sie werden abgelehnt.
+ * The constructor is the only place where calendar and time rules are
+ * checked; an invalid value (30 February, 24:00, year 0) is not
+ * representable. PHP knows no leap seconds (:60) – they are rejected.
  */
 final readonly class LocalDateTime
 {
-    /** DateTimeInterface::format()-Muster, das {@see self::toIsoString()} entspricht. */
+    /** DateTimeInterface::format() pattern matching {@see self::toIsoString()}. */
     public const string ISO_FORMAT = 'Y-m-d\\TH:i:s';
 
-    /** @throws InvalidArgumentException bei ungültigem Datum oder ungültiger Uhrzeit */
+    /** @throws InvalidArgumentException on invalid date or invalid time */
     public function __construct(
         public int $year,
         public int $month,
@@ -49,7 +49,7 @@ final readonly class LocalDateTime
         }
     }
 
-    /** Kanonische Schreibweise, z. B. "2024-03-31T02:30:00". */
+    /** Canonical spelling, e.g. "2024-03-31T02:30:00". */
     public function toIsoString(): string
     {
         return sprintf(
@@ -64,8 +64,8 @@ final readonly class LocalDateTime
     }
 
     /**
-     * Die Wanduhrzeit so gelesen, als stünde sie in UTC – als Unix-Sekunden.
-     * Hilfsgröße für die Auflösung: echter Zeitpunkt = dieser Wert − Offset.
+     * The wall-clock time read as if it were in UTC – as Unix seconds.
+     * Helper quantity for the resolution: real instant = this value − offset.
      */
     public function secondsAsIfUtc(): int
     {

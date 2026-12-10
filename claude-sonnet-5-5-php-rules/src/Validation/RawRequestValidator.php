@@ -9,7 +9,7 @@ use App\Timezone\Exception\InvalidTimeZoneException;
 use App\Timezone\Value\RawRequest;
 use App\Timezone\Value\ZoneId;
 
-/** Stufe 1, Eingabe: nichts leer, beide Zonen sind IANA-Zonen. */
+/** Stage 1, input: nothing empty, both zones are IANA zones. */
 final class RawRequestValidator
 {
     public function validate(RawRequest $input): void

@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace TzPipeline\Model;
 
 /**
- * Wie eine mehrdeutige Ortszeit (Rückstellung der Uhr, z. B. 02:30 am letzten
- * Oktobersonntag in Europe/Berlin existiert zweimal) behandelt wird.
+ * How an ambiguous local time is handled (the clocks go back, e.g. 02:30 on
+ * the last Sunday of October exists twice in Europe/Berlin).
  *
- * Standard ist {@see self::Reject}: die Pipeline entscheidet nicht still,
- * sondern verlangt eine explizite Wahl.
+ * The default is {@see self::Reject}: the pipeline does not decide silently
+ * but demands an explicit choice.
  */
 enum AmbiguityPolicy: string
 {
-    /** Mehrdeutigkeit ist ein Fehler (AMBIGUOUS_LOCAL_TIME). */
+    /** Ambiguity is an error (AMBIGUOUS_LOCAL_TIME). */
     case Reject = 'reject';
-    /** Den früheren Zeitpunkt wählen (noch Sommerzeit / alter Offset). */
+    /** Choose the earlier instant (still daylight saving / old offset). */
     case Earlier = 'earlier';
-    /** Den späteren Zeitpunkt wählen (schon Normalzeit / neuer Offset). */
+    /** Choose the later instant (already standard time / new offset). */
     case Later = 'later';
 }

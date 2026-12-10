@@ -1,4 +1,4 @@
-"""Stufe 4 — Ergebnis prüfen: nur ein Ergebnis, das zur Anforderung passt, erreicht die Ausgabe."""
+"""Stage 4 — check the result: only a result matching the requirement reaches the output."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from tzpipeline.model import ConvertedTime, VerifiedConversion, utc_offset, zone
 
 
 class VerifyStage(Stage[ConvertedTime, VerifiedConversion]):
-    """Prüft Zielzone, instant und Lesart des Ergebnisses.
+    """Checks target zone, instant and reading of the result.
 
-    Vergleiche laufen in UTC: `==` bei gleicher Zone ignoriert `fold`.
+    Comparisons run in UTC: `==` with the same zone ignores `fold`.
     """
 
     name = StageName.VERIFY
@@ -29,8 +29,8 @@ class VerifyStage(Stage[ConvertedTime, VerifiedConversion]):
                 ResultCheck.SAME_INSTANT, source_instant.isoformat(), target_instant.isoformat()
             )
 
-        # Eine Lesart in einer DST gap oder mit falschem fold zeigt denselben instant
-        # anders an, als die Zone ihn anzeigt; auszugeben ist nur die Anzeige der Zone.
+        # A reading in a DST gap or with the wrong fold displays the same instant
+        # differently than the zone displays it; only the zone's display is output.
         normalized = target_instant.astimezone(value.target_zone)
         if (normalized.date(), normalized.time(), utc_offset(normalized)) != (
             value.target.date(),

@@ -10,7 +10,7 @@ use App\TimeConversion\Domain\Enum\GapPolicy;
 use App\TimeConversion\Domain\Enum\WallClockResolution;
 use App\TimeConversion\Domain\Exception\NonexistentLocalTime;
 
-/** DST gap (core/time Gebote 5 und 7): Ortszeiten, die es nicht gibt; Grenzen halboffen. */
+/** DST gap (core/time rules 5 and 7): wall clocks that do not exist; boundaries half-open. */
 final class DstGapTest extends TestCase
 {
     #[Test]

@@ -9,7 +9,7 @@ use App\Tests\Harness\TestCase;
 use App\TimeConversion\UserInterface\Cli\CommandOutcome;
 use App\TimeConversion\UserInterface\Cli\ConvertCommand;
 
-/** Optionen der Kommandozeile: je Option ein Positiv- und ein Negativfall (core/testing Gebot 1, input channels). */
+/** Command line options: per option one positive and one negative case (core/testing rule 1, input channels). */
 final class ConvertCommandOptionsTest extends TestCase
 {
     #[Test]

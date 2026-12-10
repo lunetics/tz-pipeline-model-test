@@ -7,7 +7,7 @@ namespace App\TimeConversion\Application\Pipeline\Exception;
 use App\TimeConversion\Domain\Enum\ConversionStep;
 use App\TimeConversion\Domain\Exception\TimeConversionFailed;
 
-/** Das umgeformte Ergebnis verletzt eine Invariante der Umrechnung. */
+/** The converted result violates an invariant of the conversion. */
 final class ResultVerificationFailed extends TimeConversionFailed
 {
     private function __construct(

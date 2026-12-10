@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Der Zeitpunkt (UTC-Epoch) wurde bei der Zeitzonen-Umformung nicht
- * bewahrt — das Invariante der ganzen Pipeline.
+ * The instant (UTC epoch) was not preserved during the timezone
+ * conversion — the invariant of the whole pipeline.
  */
 final class InstantMismatchException extends ResultValidationException
 {

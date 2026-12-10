@@ -16,7 +16,7 @@ return static function (TestSuite $suite): void {
     $apply = static fn (string $time, string $from, string $to, AmbiguityPolicy $policy = AmbiguityPolicy::Reject): Closure
         => static fn () => $stage->apply(new ConversionRequest($time, $from, $to, $policy));
 
-    // --- leere Eingabe -------------------------------------------------------
+    // --- empty input ---------------------------------------------------------
 
     $empty = [
         'leerer Zeitstempel' => ['', 'Europe/Berlin', 'UTC', 'Zeitstempel'],
@@ -35,7 +35,7 @@ return static function (TestSuite $suite): void {
         Assert::pipelineError(InputValidationException::class, ErrorCode::EmptyInput, $apply('', '', ''));
     });
 
-    // --- ungültige Zeitzone --------------------------------------------------
+    // --- invalid time zone ---------------------------------------------------
 
     $suite->add('Stufe 1: unbekannte Quellzone → UNKNOWN_TIME_ZONE', static function () use ($apply): void {
         $e = Assert::pipelineError(InputValidationException::class, ErrorCode::UnknownTimeZone, $apply('2024-01-01T10:00', 'Mars/Olympus_Mons', 'UTC'));
@@ -64,7 +64,7 @@ return static function (TestSuite $suite): void {
         Assert::pipelineError(InputValidationException::class, ErrorCode::MalformedTimestamp, $apply('31.03.2024 10:00', 'Europe/Berlin', 'UTC'));
     });
 
-    // --- DST / Sommerzeit ----------------------------------------------------
+    // --- DST / daylight saving -----------------------------------------------
 
     $suite->add('Stufe 1: validate() prüft nur die Rohdaten – DST-Lücke fällt erst bei der Berechnung auf', static function () use ($stage, $apply): void {
         $stage->validate(new ConversionRequest('2024-03-31T02:30', 'Europe/Berlin', 'UTC'));
@@ -99,7 +99,7 @@ return static function (TestSuite $suite): void {
         Assert::same('2024-10-27T12:00:00+01:00', $result->sourceTime->format(DATE_ATOM));
     });
 
-    // --- Erfolgsfall ---------------------------------------------------------
+    // --- success case --------------------------------------------------------
 
     $suite->add('Stufe 1: gültige Eingabe → Zeitpunkt in Zone A plus Zielzone', static function () use ($apply): void {
         $result = $apply('2024-01-15 12:00', 'Europe/Berlin', 'America/New_York')();

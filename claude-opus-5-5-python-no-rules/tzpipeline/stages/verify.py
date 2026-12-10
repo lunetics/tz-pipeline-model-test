@@ -1,4 +1,4 @@
-"""Stufe 4: Umrechnungsergebnis unabhängig gegenprüfen."""
+"""Stage 4: independently cross-check the conversion result."""
 
 from typing import ClassVar
 
@@ -15,21 +15,21 @@ from tzpipeline.timemath import (
 
 
 class VerifyStage(Stage[ConvertedTime, VerifiedConversion]):
-    """Prüft das Ergebnis der Umrechnung und ermittelt den Tageswechsel.
+    """Checks the result of the conversion and determines the day shift.
 
-    Geprüft wird – unabhängig davon, wie die Vorstufe gerechnet hat:
+    Checked – regardless of how the previous stage computed:
 
-    1. Das Ziel liegt in der angeforderten Zone.
-    2. Quelle und Ziel bezeichnen denselben Zeitpunkt (überlaufsicherer
-       Vergleich über Mikrosekunden seit Epoche statt ``==``, das bei
-       gleicher tzinfo nur Wanduhrzeiten vergleicht).
-    3. Die Ziel-Wanduhrzeit existiert in der Zielzone und trägt das
-       kanonische ``fold`` (keine Lücke, keine falsche Doppelungsseite).
+    1. The target lies in the requested zone.
+    2. Source and target denote the same instant (overflow-safe comparison
+       via microseconds since the epoch instead of ``==``, which with the
+       same tzinfo only compares wall times).
+    3. The target wall time exists in the target zone and carries the
+       canonical ``fold`` (no gap, no wrong side of a repeated hour).
 
-    Danach wird der Tageswechsel (``day_shift``) ermittelt. Er liegt bei
-    gleichem Zeitpunkt zwangsläufig in ``[-2, +2]``: datetime begrenzt
-    Offsets auf weniger als ±24 h, zwei Wanduhrzeiten desselben Moments
-    trennen also weniger als 48 h (real nach IANA: UTC+14 bis UTC−12).
+    The day shift (``day_shift``) is then determined. For the same instant
+    it necessarily lies in ``[-2, +2]``: datetime limits offsets to less than
+    ±24 h, so two wall times of the same instant are less than 48 h apart
+    (per IANA in reality: UTC+14 to UTC−12).
     """
 
     name: ClassVar[str] = "verify"

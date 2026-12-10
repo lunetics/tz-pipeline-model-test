@@ -9,32 +9,32 @@ use DateTimeZone;
 use TimePipeline\Exception\UnparseableTimestampException;
 
 /**
- * Untersucht, wie häufig eine Wanduhrzeit (ohne Zone) an einem Datum in
- * einer bestimmten Zeitzone tatsächlich vorkommt — der DST-Befund der
- * Pipeline.
+ * Inspects how often a wall clock time (without zone) actually occurs on
+ * a date in a particular time zone — the DST finding of the
+ * pipeline.
  *
- * Methodik (nur PHP-Standardbibliothek):
- *  - Die Wanduhrzeit wird einmal als UTC geparst ("Wanduhr-Epoch") und
- *    einmal in der Ziel-Zone geankert; um den Anker wird ±72 h als
- *    Suchfenster für DateTimeZone::getTransitions() gesetzt.
- *  - getTransitions() liefert den Zustand am Fenster-Anfang plus alle
- *    Übergänge im Fenster. Paart man aufeinanderfolgende Einträge, so
- *    kennzeichnet jeder Offset-Wechsel einen Übergang beim späteren
- *    Eintrag (offsetBefore = Offset des früheren Eintrags).
- *  - Rückstellung (offsetBefore > offsetAfter): Wanduhrzeiten im
- *    Intervall [T + offsetAfter, T + offsetBefore) kommen zweimal vor
- *    (DST-Ende) → Ambiguous.
- *  - Vorstellung (offsetBefore < offsetAfter): Wanduhrzeiten im
- *    Intervall [T + offsetBefore, T + offsetAfter) existieren nicht
- *    (DST-Anfang) → Nonexistent.
- *  - Alles andere → Unique.
+ * Method (PHP standard library only):
+ *  - The wall clock time is parsed once as UTC ("wall clock epoch") and
+ *    once anchored in the target zone; around the anchor ±72 h are set
+ *    as the search window for DateTimeZone::getTransitions().
+ *  - getTransitions() returns the state at the start of the window plus all
+ *    transitions in the window. When consecutive entries are paired, each
+ *    offset change marks a transition at the later entry
+ *    (offsetBefore = offset of the earlier entry).
+ *  - Fall-back (offsetBefore > offsetAfter): wall clock times in
+ *    the interval [T + offsetAfter, T + offsetBefore) occur twice
+ *    (DST end) → Ambiguous.
+ *  - Spring-forward (offsetBefore < offsetAfter): wall clock times in
+ *    the interval [T + offsetBefore, T + offsetAfter) do not exist
+ *    (DST start) → Nonexistent.
+ *  - Everything else → Unique.
  *
- * Alle Intervallgrenzen sind "Wanduhr-Epochen": Übergangs-Epoch plus
- * Offset bzw. die Uhrzeit geparst in UTC — dadurch direkt vergleichbar.
+ * All interval bounds are "wall clock epochs": transition epoch plus
+ * offset, or the wall clock time parsed in UTC — directly comparable that way.
  */
 final class DstInspector
 {
-    /** Suchfenster um den Anker; reale DST-Übergänge liegen weiter auseinander. */
+    /** Search window around the anchor; real DST transitions are further apart. */
     private const WINDOW_SECONDS = 72 * 3600;
 
     public function __construct(private readonly string $format = 'Y-m-d H:i:s')
@@ -42,7 +42,7 @@ final class DstInspector
     }
 
     /**
-     * @throws UnparseableTimestampException wenn die Uhrzeit nicht zum Format passt.
+     * @throws UnparseableTimestampException when the wall clock time does not fit the format.
      */
     public function classify(string $wallClock, DateTimeZone $zone): WallClockOccurrence
     {
@@ -65,12 +65,12 @@ final class DstInspector
             $transitionEpoch = $transitions[$i]['ts'];
 
             if ($offsetBefore > $offsetAfter) {
-                // Uhrzeit zurückgestellt: dieses Wanduhr-Intervall gibt es zweimal.
+                // Clock set back: this wall-clock interval exists twice.
                 if ($wallEpoch >= $transitionEpoch + $offsetAfter && $wallEpoch < $transitionEpoch + $offsetBefore) {
                     return WallClockOccurrence::Ambiguous;
                 }
             } else {
-                // Uhrzeit vorgestellt: dieses Wanduhr-Intervall existiert nicht.
+                // Clock set forward: this wall-clock interval does not exist.
                 if ($wallEpoch >= $transitionEpoch + $offsetBefore && $wallEpoch < $transitionEpoch + $offsetAfter) {
                     return WallClockOccurrence::Nonexistent;
                 }

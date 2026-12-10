@@ -9,7 +9,7 @@ use Throwable;
 use TzPipeline\Error\ErrorCode;
 use TzPipeline\Error\PipelineException;
 
-/** Minimale Zusicherungen für das eigene Test-Harness. */
+/** Minimal assertions for the own test harness. */
 final class Assert
 {
     public static function same(mixed $expected, mixed $actual, string $message = ''): void
@@ -63,7 +63,7 @@ final class Assert
     }
 
     /**
-     * Prüft Exception-Klasse (= Stufe) UND Fehlergrund in einem Schritt.
+     * Checks exception class (= stage) AND error reason in one step.
      *
      * @template T of PipelineException
      * @param class-string<T> $expectedClass

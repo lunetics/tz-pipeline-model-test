@@ -1,4 +1,4 @@
-"""Zeitzonen-Pipeline: eine wall-clock time aus Zone A als Schritt-Kette nach Zone B umformen."""
+"""Time-zone pipeline: reshape a wall-clock time from zone A into zone B as a step chain."""
 
 from tzpipeline.build import build_pipeline
 from tzpipeline.chain import Pipeline, Stage

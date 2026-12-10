@@ -12,20 +12,20 @@ use TimePipeline\ValueObject\ConversionResult;
 use TimePipeline\ValueObject\ValidatedConversion;
 
 /**
- * Stufe 3 — Ergebnis prüfen.
+ * Stage 3 — verify the result.
  *
- * Eingabe:  ConversionResult (aus Stufe 2)
- * Ausgabe:  ValidatedConversion (geprüfte Umformung + DST-Befund)
+ * Input:  ConversionResult (from stage 2)
+ * Output:  ValidatedConversion (verified conversion + DST finding)
  *
- * Validierung der Eingabe — drei unabhängige Prüfungen:
- *  1. Zeitpunkt bewahrt: UTC-Epoch von Quelle und Ergebnis identisch
- *     (InstantMismatchException, falls nicht).
- *  2. Ziel-Zone korrekt: das Ergebnis liegt in der angeforderten Zone.
- *  3. Round-Trip: zurück in die Quell-Zone ergibt denselben Zeitpunkt.
+ * Input validation — three independent checks:
+ *  1. Instant preserved: UTC epoch of source and result identical
+ *     (InstantMismatchException, otherwise).
+ *  2. Target zone correct: the result lies in the requested zone.
+ *  3. Round-trip: back into the source zone yields the same instant.
  *
- * Berechnung:
- *  - Kapselt die geprüfte Umformung in ValidatedConversion; der DST-Befund
- *    der Eingabeseite wandert mit.
+ * Computation:
+ *  - Wraps the verified conversion in ValidatedConversion; the DST finding
+ *    of the input side travels along.
  *
  * @implements Stage<ConversionResult, ValidatedConversion>
  */

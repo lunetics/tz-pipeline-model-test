@@ -9,8 +9,8 @@ use App\TimeConversion\Application\Pipeline\Exception\ResultVerificationFailed;
 use App\TimeConversion\Application\Pipeline\VerifiedConversion;
 
 /**
- * Stufe 3 – Ergebnis prüfen. Prüft die Invarianten der Umrechnung und bestimmt, ob und wie weit das
- * Datum über Mitternacht wechselt (bis zu ±2 Kalendertage, weil Offsets von −12 h bis +14 h reichen).
+ * Stage 3 – verify result. Checks the invariants of the conversion and determines whether and how
+ * far the date changes over midnight (up to ±2 calendar days, because offsets range from −12 h to +14 h).
  */
 final readonly class VerifyResultStage
 {
@@ -32,8 +32,8 @@ final readonly class VerifyResultStage
     }
 
     /**
-     * Invarianten: Quelle und Ziel bezeichnen denselben instant (auf die Mikrosekunde), und das Ziel
-     * trägt die angefragte IANA-Zielzone.
+     * Invariants: source and target denote the same instant (to the microsecond), and the target
+     * carries the requested IANA target zone.
      *
      * @throws ResultVerificationFailed
      */
@@ -60,15 +60,15 @@ final readonly class VerifyResultStage
     }
 
     /**
-     * Fortlaufende Nummer des Kalendertags, den der Moment in seiner Zone zeigt. Ganzzahlig gerechnet,
-     * damit auch ein Ergebnis jenseits von Jahr 9999 eine Nummer bekommt; Stufe 4 weist es dann ab.
+     * Running number of the calendar day the moment shows in its zone. Computed with integers,
+     * so even a result beyond year 9999 gets a number; stage 4 then rejects it.
      */
     private static function calendarDayNumber(\DateTimeImmutable $moment): int
     {
         $wallClockSeconds = $moment->getTimestamp() + $moment->getOffset();
         $day = intdiv($wallClockSeconds, self::SECONDS_PER_DAY);
 
-        // intdiv rundet zur Null; vor 1970 muss der Tag aber nach unten gerundet werden.
+        // intdiv rounds toward zero; before 1970 the day must round down.
         return ($wallClockSeconds % self::SECONDS_PER_DAY) < 0 ? $day - 1 : $day;
     }
 }

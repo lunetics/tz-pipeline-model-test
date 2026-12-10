@@ -1,11 +1,11 @@
-# tz-pipeline-model-test — Modell-Vergleich: Zeitzonen-Pipeline
+# tz-pipeline-model-test — Model comparison: time-zone pipeline
 
-Kontrollierter Vergleich: **5 Modelle × 2 Sprachen × 2 Regel-Facetten = 20
-One-Shot-Runs**. Identischer Task (`TASK.md`), jeder Run in einem eigenen
-herdr-Pane, frischer Kontext, ohne globale CLAUDE.md/AGENTS.md, maximal
-parallel, git-versioniert.
+Controlled comparison: **5 models × 2 languages × 2 rule facets = 20
+one-shot runs**. Identical task (`TASK.md`), each run in its own
+herdr pane, fresh context, without global CLAUDE.md/AGENTS.md, maximally
+parallel, under git version control.
 
-| Modell | Runner | Modell-Pin |
+| Model | Runner | Model pin |
 |---|---|---|
 | OMP | `omp -p` | `qwen3-32b` (vllm-host) |
 | Claude | `claude -p --safe-mode` | `opus` → claude-opus-5-5[1m] · `sonnet` → claude-sonnet-5-5[1m] |
@@ -13,49 +13,50 @@ parallel, git-versioniert.
 
 ## Task
 
-Zeitzonen-Pipeline als Schritt-Kette („Folge von Funktionen"): jede
-Verarbeitungsstufe ist eine eigene Klasse/Methode mit **Berechnung +
-Validierung**; gut quality; mit Tests (u.a. ungültige Zone, DST-Übergang,
-Mitternachts-Überlauf, leere Eingabe). Volltext: `TASK.md`.
+Time-zone pipeline as a step chain ("chain of functions"): every
+processing stage is its own class/method with **computation +
+validation**; good quality; with tests (incl. invalid zone, DST
+transition, midnight overflow, empty input). Full text: `TASK.md`.
 
-## Facetten
+## Facets
 
-`<model>-<sprache>-<rules|no-rules>/` — 20 Ordner, je mit:
+`<model>-<language>-<rules|no-rules>/` — 20 folders, each with:
 
-- `PROMPT.md` — gerenderter Prompt (TASK.md + Sprach-/Facetten-Block)
-- `run.sh` — exakter Model-Aufruf (reproduzierbar: `bash run.sh`)
-- `verify.sh` — Lint + Demo + Tests, isoliert im Ordner
-- `run.log`, `verify.log`, `.run-done` — Protokollierung des Runs
-- Artefakte + `DECISIONS.md` + `README.md` — vom Modell erzeugt
+- `PROMPT.md` — rendered prompt (TASK.md + language/facet block)
+- `run.sh` — exact model invocation (reproducible: `bash run.sh`)
+- `verify.sh` — lint + demo + tests, isolated in the folder
+- `run.log`, `verify.log`, `.run-done` — record of the run
+- artifacts + `DECISIONS.md` + `README.md` — produced by the model
 
-**rules** — Modell liest `~/Projekte/master-rules/RULES.md` (Router) und
-wendet den php/- bzw. python/-Arm + `core/` an (per `--add-dir` zugänglich);
-besonders `core/time.md` + `core/time-storage.md` (Zeitzonen-Thema).
-**no-rules** — `master-rules/**` darf nicht gelesen/angewendet werden.
+**rules** — the model reads `~/Projekte/master-rules/RULES.md` (router)
+and applies the php/ or python/ arm + `core/` (accessible via
+`--add-dir`); especially `core/time.md` + `core/time-storage.md`
+(the time-zone topic).
+**no-rules** — `master-rules/**` may not be read or applied.
 
 ## Clean Context
 
-- **claude:** `--safe-mode` — keine CLAUDE.md (auch nicht die globale),
-  keine Skills/Plugins/Hooks/MCP; Auth, Modell, Tools bleiben.
-- **codex:** eigenes `CODEX_HOME=.codex-home` (Repo-Root) — kein
-  `~/.codex/AGENTS.md`; `auth.json` + `config.toml` per Symlink.
-- **omp:** lädt weder globale CLAUDE.md noch AGENTS.md (geprüft via
+- **claude:** `--safe-mode` — no CLAUDE.md (not even the global one),
+  no skills/plugins/hooks/MCP; auth, model and tools stay.
+- **codex:** own `CODEX_HOME=.codex-home` (repo root) — no
+  `~/.codex/AGENTS.md`; `auth.json` + `config.toml` via symlink.
+- **omp:** loads neither the global CLAUDE.md nor AGENTS.md (checked via
   `omp render-system`).
 
-## Ausführen
+## Running
 
 ```bash
-bash <facet>/run.sh      # Einzel-Run nachholen/reproduzieren
-bash <facet>/verify.sh   # Lint + Demo + Tests prüfen
-bash bin/scaffold.sh     # alle PROMPT.md/run.sh/verify.sh neu generieren (idempotent)
+bash <facet>/run.sh      # re-run/reproduce a single run
+bash <facet>/verify.sh   # check lint + demo + tests
+bash bin/scaffold.sh     # regenerate all PROMPT.md/run.sh/verify.sh (idempotent)
 ```
 
-Runs starteten parallel via herdr-core: `hc run --bg --name <facet> 'bash run.sh'`.
+Runs started in parallel via herdr-core: `hc run --bg --name <facet> 'bash run.sh'`.
 
-## Vergleich
+## Comparison
 
-[compare.md](compare.md) — Metriken und Bewertung über alle 20 Runs.
+[compare.md](compare.md) — metrics and assessment across all 20 runs.
 
-## Lizenz
+## License
 
-MIT — siehe [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

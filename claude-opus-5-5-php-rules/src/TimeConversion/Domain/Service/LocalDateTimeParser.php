@@ -9,16 +9,16 @@ use App\TimeConversion\Domain\ValueObject\IanaTimeZone;
 use App\TimeConversion\Domain\ValueObject\LocalDateTime;
 
 /**
- * Liest genau eine Schreibweise einer wall-clock time, YYYY-MM-DD HH:MM:SS; jede Abweichung wird
- * abgewiesen, nichts wird zurechtgebogen. Plattform statt Regex (core/design Gebot 3): createFromFormat
- * liest die Felder, die Prüfungen danach schließen dessen Nachsicht aus.
+ * Reads exactly one spelling of a wall-clock time, YYYY-MM-DD HH:MM:SS; every deviation is
+ * rejected, nothing is bent into shape. Platform instead of regex (core/design rule 3): createFromFormat
+ * reads the fields, the checks afterwards close off its leniency.
  */
 final readonly class LocalDateTimeParser
 {
-    /** PHP-Formatzeichen der einzigen angenommenen Schreibweise. */
+    /** PHP format characters of the single accepted spelling. */
     private const string FORMAT = 'Y-m-d H:i:s';
 
-    /** Dieselbe Schreibweise für Menschen, in Fehlermeldungen. */
+    /** The same spelling for humans, in error messages. */
     private const string FORMAT_DESCRIPTION = 'YYYY-MM-DD HH:MM:SS';
 
     /** @throws MalformedTimestamp */
@@ -32,11 +32,12 @@ final readonly class LocalDateTimeParser
                 ? MalformedTimestamp::carriesOffset($input)
                 : MalformedTimestamp::notInFormat($input, self::FORMAT_DESCRIPTION);
         }
-        // Unmögliche Werte (2026-02-31, 24:00:00) rollt createFromFormat sonst still in den Folgemonat oder -tag.
+        // Impossible values (2026-02-31, 24:00:00) would otherwise be rolled silently by
+        // createFromFormat into the next month or day.
         if ($problems !== false && $problems['warning_count'] > 0) {
             throw MalformedTimestamp::invalidCalendarValue($input, implode(', ', $problems['warnings']));
         }
-        // createFromFormat nimmt auch "2026-3-9 1:02:03" an; erst die exakte Rückformatierung belegt das Format.
+        // createFromFormat also accepts "2026-3-9 1:02:03"; only the exact reformatting proves the format.
         if ($fields->format(self::FORMAT) !== $input) {
             throw MalformedTimestamp::notInFormat($input, self::FORMAT_DESCRIPTION);
         }
@@ -47,7 +48,7 @@ final readonly class LocalDateTimeParser
         return LocalDateTime::ofMoment($fields);
     }
 
-    /** Ein Offset oder eine Zone im Text; date_parse erkennt beides, ohne den Wert zu deuten. */
+    /** An offset or a zone in the text; date_parse recognizes both without interpreting the value. */
     private static function carriesOffset(string $input): bool
     {
         $parsed = date_parse($input);
@@ -56,8 +57,8 @@ final readonly class LocalDateTimeParser
     }
 
     /**
-     * Zone, in der createFromFormat nur die Kalenderfelder ablegt: UTC hat keine Umstellung, also fällt
-     * beim Parsen keine Ortszeit weg und keine wird doppelt. Der Wert verlässt diese Klasse nie als instant.
+     * Zone in which createFromFormat only deposits the calendar fields: UTC has no transition, so no
+     * wall clock is lost while parsing and none is doubled. The value never leaves this class as an instant.
      */
     private static function fieldCarrierZone(): \DateTimeZone
     {

@@ -1,4 +1,4 @@
-"""Demonstriert die Umrechnung eines eindeutigen lokalen Zeitpunkts."""
+"""Demonstrates the conversion of a unique local instant."""
 
 from timezone_pipeline import Request, convert
 

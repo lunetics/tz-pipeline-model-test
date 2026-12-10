@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Demo für die Zeitzonen-Pipeline.
+"""Demo for the timezone pipeline.
 
-Aufruf: ``python3 demo.py``
+Invocation: ``python3 demo.py``
 
-Zeigt erfolgreiche Läufe (DST-Übergang, Mitternacht-Überlauf in beide
-Richtungen) und damit, dass Fehler sichtbar werden: jede Stufe wirft eine
-typisierte Exception aus der ``PipelineError``-Familie statt still zu
-schlucken.
+Shows successful runs (DST transition, midnight overflow in both
+directions) and that errors become visible: every stage throws a
+typed exception from the ``PipelineError`` family instead of silently
+swallowing.
 """
 
 from __future__ import annotations

@@ -7,7 +7,7 @@ namespace App\Timezone\Validation;
 use App\Timezone\Exception\InvalidStageInputException;
 use App\Timezone\Value\ParsedRequest;
 
-/** Stufe 2, Eingabe: der instant trägt die benannte Quellzone, keinen festen Offset. */
+/** Stage 2, input: the instant carries the named source zone, not a fixed offset. */
 final class ParsedRequestValidator
 {
     public function validate(ParsedRequest $input): void

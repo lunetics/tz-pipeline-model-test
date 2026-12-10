@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Der Rohe-Zeit-String passt nicht zum Eingabe-Format — oder würde beim
- * Parsen stillschweigend normalisiert (Datumsüberlauf, Stunde 25,
- * Schaltsekunde, nicht-kanonische Schreibweise).
+ * The raw time string does not fit the input format — or would be
+ * silently normalized during parsing (date overflow, hour 25,
+ * leap second, non-canonical spelling).
  */
 final class UnparseableTimestampException extends PipelineException
 {

@@ -1,4 +1,4 @@
-"""Tests für Stufe 2 (localize): Sommerzeit-Lücken, doppelte Stunden, Offsets."""
+"""Tests for stage 2 (localize): DST gaps, repeated hours, offsets."""
 
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -23,7 +23,7 @@ NEW_YORK = ZoneInfo("America/New_York")
 SYDNEY = ZoneInfo("Australia/Sydney")
 LORD_HOWE = ZoneInfo("Australia/Lord_Howe")
 APIA = ZoneInfo("Pacific/Apia")
-DUBLIN = ZoneInfo("Europe/Dublin")  # tzdata modelliert hier "negative Sommerzeit"
+DUBLIN = ZoneInfo("Europe/Dublin")  # tzdata models "negative DST" here
 TOKYO = ZoneInfo("Asia/Tokyo")
 UTC_ZONE = ZoneInfo("UTC")
 
@@ -50,14 +50,14 @@ class UniqueLocalTimeTest(unittest.TestCase):
         after = stage.run(_parsed(datetime(2026, 3, 29, 3, 0), BERLIN))
         self.assertEqual(before.moment.utcoffset(), HOUR)
         self.assertEqual(after.moment.utcoffset(), 2 * HOUR)
-        # Subtraktion bei gleicher tzinfo rechnet mit Wanduhrzeiten (1:00:01) –
-        # der echte Abstand ergibt sich erst über UTC.
+        # Subtraction with the same tzinfo computes wall times (1:00:01) –
+        # the real distance only emerges via UTC.
         real_gap = after.moment.astimezone(UTC) - before.moment.astimezone(UTC)
         self.assertEqual(real_gap, timedelta(seconds=1))
 
 
 class DaylightSavingGapTest(unittest.TestCase):
-    """Pflichtanforderung DST: Ortszeiten, die bei der Vorstellung entfallen."""
+    """Required DST requirement: local times skipped at the spring forward."""
 
     GAPS = (
         ("Berlin, letzter Sonntag im März", datetime(2026, 3, 29, 2, 30), BERLIN),
@@ -115,7 +115,7 @@ class DaylightSavingGapTest(unittest.TestCase):
 
 
 class DaylightSavingAmbiguityTest(unittest.TestCase):
-    """Pflichtanforderung DST: Ortszeiten, die bei der Rückstellung doppelt vorkommen."""
+    """Required DST requirement: local times that occur twice at the fall back."""
 
     AMBIGUOUS = (
         ("Berlin, letzter Sonntag im Oktober", datetime(2026, 10, 25, 2, 30), BERLIN),
@@ -202,7 +202,7 @@ class ExplicitOffsetTest(unittest.TestCase):
 
 class LocalizeRangeAndContractTest(unittest.TestCase):
     def test_wall_time_before_year_one_in_utc_raises_date_overflow(self) -> None:
-        # 0001-01-01 01:00 in Tokio (UTC+9) wäre UTC 0000-12-31 16:00.
+        # 0001-01-01 01:00 in Tokyo (UTC+9) would be UTC 0000-12-31 16:00.
         with self.assertRaises(DateOverflowError) as caught:
             LocalizeStage().run(_parsed(datetime(1, 1, 1, 1, 0), TOKYO))
         self.assertIsInstance(caught.exception.__cause__, OverflowError)

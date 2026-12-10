@@ -9,7 +9,7 @@ use App\Timezone\Validation\ConvertedInstantValidator;
 use App\Timezone\Value\ConvertedInstant;
 use App\Timezone\Value\VerifiedConversion;
 
-/** Stufe 3: Ergebnis prüfen (instant erhalten, Offset passt zur Zone) und die Tagesverschiebung berechnen. */
+/** Stage 3: verify the result (instant preserved, offset fits the zone) and compute the day shift. */
 final readonly class VerifyConversionStage
 {
     private const int SECONDS_PER_DAY = 86_400;
@@ -33,7 +33,7 @@ final readonly class VerifyConversionStage
         return new VerifiedConversion($input->source, $input->target, $input->targetZone, $this->dayShift($input));
     }
 
-    /** Kalendertage zwischen den lokalen Daten, über wall-clock-Sekunden gerechnet (kein Re-Parsen von Datumsstrings). */
+    /** Calendar days between the local dates, computed via wall-clock seconds (no re-parsing of date strings). */
     private function dayShift(ConvertedInstant $input): int
     {
         return $this->localDayNumber($input->target) - $this->localDayNumber($input->source);

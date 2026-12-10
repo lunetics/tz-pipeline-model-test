@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Das Ausgabe-Format der letzten Stufe ist leer bzw. nicht gesetzt.
+ * The output format of the last stage is empty or unset.
  */
 final class InvalidFormatException extends PipelineException
 {

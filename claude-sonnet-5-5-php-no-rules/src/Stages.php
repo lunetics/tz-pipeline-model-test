@@ -7,7 +7,7 @@ namespace TzPipeline;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** Stufe 1: RawRequest → ValidatedRequest. */
+/** Stage 1: RawRequest → ValidatedRequest. */
 final class ValidateInputStage implements Stage
 {
     public function __construct(private readonly LocalTimeResolver $resolver) {}
@@ -25,7 +25,7 @@ final class ValidateInputStage implements Stage
         if (trim($input->timestamp) === '') {
             throw new EmptyInputException($this->name(), 'Zeitstempel darf nicht leer sein.');
         }
-        // Zonen werden bereits hier geprüft, damit Fehler früh und eindeutig sind.
+        // Zones are checked right here so errors are early and unambiguous.
         TimeZoneFactory::create($input->sourceZone, $this->name(), 'Quellzone');
         TimeZoneFactory::create($input->targetZone, $this->name(), 'Zielzone');
     }
@@ -39,7 +39,7 @@ final class ValidateInputStage implements Stage
         return new ValidatedRequest($this->resolver->resolve($wall, $source), $target);
     }
 
-    /** Akzeptiert "YYYY-MM-DD HH:MM[:SS]" bzw. mit "T"; streng, ohne Überlauf (kein 30. Februar). */
+    /** Accepts "YYYY-MM-DD HH:MM[:SS]" or with "T"; strict, without overflow (no February 30). */
     private function normalize(string $ts): string
     {
         foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d\TH:i:s', 'Y-m-d\TH:i'] as $format) {
@@ -56,7 +56,7 @@ final class ValidateInputStage implements Stage
     }
 }
 
-/** Stufe 2: ValidatedRequest → Conversion. */
+/** Stage 2: ValidatedRequest → Conversion. */
 final class ConvertZoneStage implements Stage
 {
     public function name(): string
@@ -78,7 +78,7 @@ final class ConvertZoneStage implements Stage
     }
 }
 
-/** Stufe 3: Conversion → Conversion (Konsistenzprüfung). */
+/** Stage 3: Conversion → Conversion (consistency check). */
 final class VerifyResultStage implements Stage
 {
     public function name(): string
@@ -106,7 +106,7 @@ final class VerifyResultStage implements Stage
     }
 }
 
-/** Stufe 4: Conversion → ConversionResult. */
+/** Stage 4: Conversion → ConversionResult. */
 final class FormatOutputStage implements Stage
 {
     public function name(): string

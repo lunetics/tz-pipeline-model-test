@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace TimePipeline;
 
 /**
- * Runner für die Schritt-Kette: wendet Stufen nacheinander an.
+ * Runner for the step chain: applies stages one after another.
  *
- * Für jede Stufe passiert in fester Reihenfolge:
- *   1. $stage->validate($input)       — Eingabe prüfen; Fehler werden geworfen
- *   2. $input = $stage->apply($input) — Berechnung
+ * For every stage, in fixed order:
+ *   1. $stage->validate($input)       — check input; errors are thrown
+ *   2. $input = $stage->apply($input) — computation
  *
- * Unveränderlich: pipe() gibt eine NEUE Pipeline mit angehängter Stufe
- * zurück; die Empfänger-Pipeline bleibt unverändert und damit beliebig
- * oft wiederverwendbar. Eine Ketten-Beschreibung ist so Daten.
+ * Immutable: pipe() returns a NEW pipeline with the stage appended;
+ * the receiver pipeline stays unchanged and thus reusable any number
+ * of times. A chain description becomes data this way.
  */
 final class StagePipeline
 {
@@ -26,7 +26,7 @@ final class StagePipeline
     }
 
     /**
-     * Verkettet weitere Stufen hinten an die Kette.
+     * Chains further stages onto the end of the chain.
      */
     public function pipe(Stage ...$stages): self
     {
@@ -34,8 +34,8 @@ final class StagePipeline
     }
 
     /**
-     * Führt die Kette von links nach rechts aus; jede Stufe validiert
-     * ihre Eingabe, bevor ihre Berechnung läuft.
+     * Runs the chain from left to right; every stage validates
+     * its input before its computation runs.
      */
     public function run(mixed $input): mixed
     {

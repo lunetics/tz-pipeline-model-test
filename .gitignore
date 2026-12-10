@@ -1,4 +1,4 @@
 .run-done
 __pycache__/
-# .codex-home-Laufzeit (Auth/Config/Cache/SQLite) — komplett lokal, siehe AGENTS.md
+# .codex-home runtime (auth/config/cache/SQLite) — fully local, see AGENTS.md
 .codex-home/*

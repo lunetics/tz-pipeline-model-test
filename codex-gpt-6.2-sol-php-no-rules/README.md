@@ -1,6 +1,6 @@
-# Zeitzonen-Pipeline
+# Timezone Pipeline
 
-Das Programm rechnet eine lokale Uhrzeit aus einer Quellzone in eine Zielzone um und gibt den Zeitpunkt mit UTC-Offset und Zielzonenkennung aus. Es benötigt PHP ab 8.3 und verwendet die PHP-Standardbibliothek.
+The program converts a local time from a source zone into a target zone and outputs the instant with UTC offset and target zone identifier. It requires PHP 8.3 or newer and uses the PHP standard library.
 
 ## Demo
 
@@ -8,16 +8,16 @@ Das Programm rechnet eine lokale Uhrzeit aus einer Quellzone in eine Zielzone um
 php demo.php
 ```
 
-Die Demo rechnet `2025-03-30 01:30:00` von `UTC` nach `Europe/Berlin` um. Für einen eigenen Zeitstempel werden drei Argumente übergeben.
+The demo converts `2025-03-30 01:30:00` from `UTC` to `Europe/Berlin`. For your own timestamp, three arguments are passed.
 
 ```sh
 php demo.php '2025-12-31 15:00:00' UTC Asia/Tokyo
 # 2026-01-01 00:00:00 +09:00 [Asia/Tokyo]
 ```
 
-Die Zeitangabe hat das Format `YYYY-MM-DD HH:MM:SS`. Für beide Zonen gelten die IANA-Kennungen aus der Standardliste von PHP, etwa `Europe/Berlin`, `America/New_York` oder `UTC`. Die unterstützten Eingabe- und Ausgabejahre reichen von 0001 bis 9999, soweit der Zeitstempelbereich der PHP-Installation dies zulässt. Die Ausgabe enthält bei historischen Offsets gegebenenfalls auch Offset-Sekunden.
+The time specification has the format `YYYY-MM-DD HH:MM:SS`. Both zones use the IANA identifiers from PHP's standard list, such as `Europe/Berlin`, `America/New_York`, or `UTC`. The supported input and output years range from 0001 to 9999, as far as the PHP installation's timestamp range allows. For historical offsets the output includes offset seconds as well, where applicable.
 
-Ortszeiten, die in der Quellzone übersprungen werden oder doppelt vorkommen, führen zu einer Fehlermeldung. Die Demo schreibt Pipeline-Fehler auf STDERR und endet mit Status 1. Bei einer falschen Argumentzahl zeigt sie den Aufruf an und endet mit Status 2.
+Wall times that are skipped or occur twice in the source zone lead to an error message. The demo writes pipeline errors to STDERR and ends with status 1. On a wrong argument count it shows the invocation and ends with status 2.
 
 ## Tests
 
@@ -25,15 +25,15 @@ Ortszeiten, die in der Quellzone übersprungen werden oder doppelt vorkommen, f�
 php tests.php
 ```
 
-Die Tests decken unter anderem ungültige Zonen, leere Eingaben, Sommerzeitwechsel, Mitternachtsüberläufe und die Eingabeprüfungen der Folgestufen ab. Bei einem fehlgeschlagenen Test endet das Testprogramm mit Status 1.
+The tests cover, among other things, invalid zones, empty inputs, daylight saving transitions, midnight overflows, and the input checks of the following stages. On a failed test the test program ends with status 1.
 
-## Schritt-Kette
+## Step chain
 
-`Pipeline::run()` ruft vier einzeln aufrufbare Stufen auf.
+`Pipeline::run()` calls four individually callable stages.
 
-1. `ValidateInput` prüft Zeitformat, Kalenderwerte und Zonenkennungen und bestimmt den eindeutigen Quellzeitpunkt.
-2. `ConvertTimezone` prüft die Sekundenpräzision und stellt den Zeitpunkt in der Zielzone dar.
-3. `VerifyResult` vergleicht Zielzone und absoluten Zeitpunkt mit dem Umrechnungsauftrag und gibt die geprüfte Zielzeit weiter.
-4. `FormatOutput` prüft Jahr und Präzision und erzeugt die Ausgabezeile.
+1. `ValidateInput` checks the time format, calendar values, and zone identifiers and determines the unique source instant.
+2. `ConvertTimezone` checks second precision and represents the instant in the target zone.
+3. `VerifyResult` compares target zone and absolute instant against the conversion request and passes the checked target time on.
+4. `FormatOutput` checks the year and the precision and produces the output line.
 
-Die Implementierungsentscheidungen stehen in [DECISIONS.md](DECISIONS.md).
+The implementation decisions are in [DECISIONS.md](DECISIONS.md).

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Die Rohe-Zeit der Eingabe ist leer (oder besteht nur aus Leerzeichen).
+ * The raw time of the input is empty (or consists only of whitespace).
  */
 final class EmptyTimestampException extends PipelineException
 {

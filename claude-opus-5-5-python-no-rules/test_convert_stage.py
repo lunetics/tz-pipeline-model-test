@@ -1,4 +1,4 @@
-"""Tests für Stufe 3 (convert): Umformung, Datumswechsel um Mitternacht, Bereichsüberlauf."""
+"""Tests for stage 3 (convert): conversion, date change at midnight, range overflow."""
 
 import unittest
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -50,7 +50,7 @@ class ConversionTest(unittest.TestCase):
 
 
 class TargetSideDaylightSavingTest(unittest.TestCase):
-    """DST in der Zielzone: der Zeitpunkt bestimmt Offset und fold eindeutig."""
+    """DST in the target zone: the instant determines offset and fold unambiguously."""
 
     def test_utc_instants_across_spring_forward_skip_the_gap(self) -> None:
         before = ConvertStage().run(
@@ -76,7 +76,7 @@ class TargetSideDaylightSavingTest(unittest.TestCase):
 
 
 class MidnightRolloverTest(unittest.TestCase):
-    """Pflichtanforderung: Datumsüberlauf über Mitternacht."""
+    """Required requirement: date rollover across midnight."""
 
     def test_date_changes_across_midnight(self) -> None:
         cases = (
@@ -137,7 +137,7 @@ class DateRangeOverflowTest(unittest.TestCase):
         self.assertIsInstance(caught.exception.__cause__, OverflowError)
 
     def test_result_before_year_one_raises_date_overflow(self) -> None:
-        # Für Jahr 1 gilt die historische Ortszeit (LMT, Los Angeles −07:52:58).
+        # Year 1 uses the historic local time (LMT, Los Angeles −07:52:58).
         source = datetime(1, 1, 1, 5, 0, tzinfo=UTC_ZONE)
         with self.assertRaises(DateOverflowError):
             ConvertStage().run(_localized(source, LOS_ANGELES))

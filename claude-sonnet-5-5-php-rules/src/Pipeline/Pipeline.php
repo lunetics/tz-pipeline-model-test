@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Timezone\Pipeline;
 
 /**
- * Unveränderliche Kette typisierter Stufen. Jede Stufe ist ein aufrufbares Objekt mit eigener
- * Ein- und Ausgabe-Klasse; die Typen prüft PHP (strict_types) und PHPStan über die Templates.
- * Fehler laufen unverändert durch — die Kette fängt nichts.
+ * Immutable chain of typed stages. Each stage is a callable object with its own
+ * input and output class; PHP checks the types (strict_types) and PHPStan via
+ * the templates. Errors pass through unchanged — the chain catches nothing.
  *
  * @template TIn
  * @template TOut

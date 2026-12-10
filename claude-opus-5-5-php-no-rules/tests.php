@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Test-Einstieg: php tests.php [Namensfilter]
- * Exit-Code 0 = alle Tests grün, 1 = mindestens ein Fehlschlag.
+ * Test entry point: php tests.php [name filter]
+ * Exit code 0 = all tests green, 1 = at least one failure.
  */
 
 require __DIR__ . '/bootstrap.php';

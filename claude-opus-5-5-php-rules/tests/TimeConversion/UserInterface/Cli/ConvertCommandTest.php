@@ -9,7 +9,7 @@ use App\Tests\Harness\TestCase;
 use App\TimeConversion\UserInterface\Cli\CommandOutcome;
 use App\TimeConversion\UserInterface\Cli\ConvertCommand;
 
-/** Der Kommandozeilen-Kanal: Positionsargumente, Exit-Codes, Fehlerausgabe. */
+/** The command line channel: positional arguments, exit codes, error output. */
 final class ConvertCommandTest extends TestCase
 {
     #[Test]

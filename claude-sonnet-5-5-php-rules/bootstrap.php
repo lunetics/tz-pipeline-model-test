@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Prozesszone ist UTC (core/time Gebot 4); fachliche Zonen stehen immer im Ausdruck.
+// Process zone is UTC (core/time rule 4); domain zones always appear in the output.
 date_default_timezone_set('UTC');
 
 spl_autoload_register(static function (string $class): void {

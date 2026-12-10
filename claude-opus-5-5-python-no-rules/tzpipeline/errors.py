@@ -1,25 +1,25 @@
-"""Typisierte Fehlerhierarchie der Zeitzonen-Pipeline.
+"""Typed error hierarchy of the time-zone pipeline.
 
-Jeder fachliche Fehler ist eine eigene Klasse, damit Aufrufer gezielt
-reagieren können (``except InvalidTimezoneError``) statt Meldungstexte zu
-parsen. Alle Fehler erben von :class:`PipelineError`; die Pipeline-Stufe,
-in der ein Fehler auftrat, wird beim Durchlaufen von ``Stage.run`` in
-``PipelineError.stage`` eingetragen.
+Every domain error is its own class so callers can react selectively
+(``except InvalidTimezoneError``) instead of parsing message texts. All
+errors inherit from :class:`PipelineError`; the pipeline stage in which an
+error occurred is recorded in ``PipelineError.stage`` while passing through
+``Stage.run``.
 
 Hierarchie::
 
     PipelineError
-    ├── InputError                    Eingabe ist fachlich unbrauchbar
+    ├── InputError                    input unusable on the domain side
     │   ├── EmptyInputError
     │   ├── InvalidTimestampError
     │   ├── InvalidTimezoneError
     │   ├── OffsetMismatchError
-    │   └── LocalTimeError            Ortszeit kollidiert mit Zeitumstellung
+    │   └── LocalTimeError            local time collides with a DST transition
     │       ├── NonexistentLocalTimeError
     │       └── AmbiguousLocalTimeError
-    ├── DateOverflowError             Ergebnis außerhalb des datetime-Bereichs
-    ├── StageContractError            Stufe erhielt Daten, die ihren Vertrag verletzen
-    └── ResultVerificationError       Ergebnisprüfung schlug fehl
+    ├── DateOverflowError             result outside the datetime range
+    ├── StageContractError            stage received data violating its contract
+    └── ResultVerificationError       result verification failed
 """
 
 from datetime import datetime, timedelta
@@ -28,13 +28,13 @@ from tzpipeline.timemath import format_utc_offset
 
 
 class PipelineError(Exception):
-    """Basisklasse aller Pipeline-Fehler."""
+    """Base class of all pipeline errors."""
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
-        # Wird von Stage.run gesetzt; None, solange der Fehler noch keine
-        # Stufe durchlaufen hat (z. B. direkt in einem Test erzeugt).
+        # Set by Stage.run; None as long as the error has not yet passed
+        # through a stage (e.g. created directly in a test).
         self.stage: str | None = None
 
     def __str__(self) -> str:
@@ -44,16 +44,16 @@ class PipelineError(Exception):
 
 
 # --------------------------------------------------------------------------
-# Eingabefehler
+# Input errors
 # --------------------------------------------------------------------------
 
 
 class InputError(PipelineError):
-    """Die Eingabe ist fachlich unbrauchbar; der Aufrufer muss sie korrigieren."""
+    """The input is unusable on the domain side; the caller must fix it."""
 
 
 class EmptyInputError(InputError):
-    """Ein Pflichtfeld ist leer oder besteht nur aus Leerraum."""
+    """A required field is empty or consists only of whitespace."""
 
     def __init__(self, field_name: str) -> None:
         super().__init__(f"Pflichtfeld '{field_name}' ist leer.")
@@ -61,7 +61,7 @@ class EmptyInputError(InputError):
 
 
 class InvalidTimestampError(InputError):
-    """Der Zeitstempel ist kein gültiges ISO-8601-Datum mit Uhrzeit."""
+    """The timestamp is not a valid ISO 8601 date with time."""
 
     def __init__(self, value: str, reason: str) -> None:
         super().__init__(f"Ungültiger Zeitstempel {value!r}: {reason}")
@@ -70,7 +70,7 @@ class InvalidTimestampError(InputError):
 
 
 class InvalidTimezoneError(InputError):
-    """Der Zeitzonenname ist in der IANA-Zeitzonendatenbank unbekannt oder ungültig."""
+    """The zone name is unknown or invalid in the IANA time-zone database."""
 
     def __init__(self, field_name: str, zone_name: str, reason: str) -> None:
         super().__init__(f"Ungültige Zeitzone {zone_name!r} in Feld '{field_name}': {reason}")
@@ -80,7 +80,7 @@ class InvalidTimezoneError(InputError):
 
 
 class OffsetMismatchError(InputError):
-    """Der im Zeitstempel angegebene UTC-Offset passt nicht zur Quellzone."""
+    """The UTC offset given in the timestamp does not match the source zone."""
 
     def __init__(
         self,
@@ -102,7 +102,7 @@ class OffsetMismatchError(InputError):
 
 
 class LocalTimeError(InputError):
-    """Basisklasse für Ortszeiten, die an einer Zeitumstellung scheitern."""
+    """Base class for local times that fail at a DST transition."""
 
     def __init__(
         self,
@@ -120,7 +120,7 @@ class LocalTimeError(InputError):
 
 
 class NonexistentLocalTimeError(LocalTimeError):
-    """Die Ortszeit fällt in eine Lücke (z. B. Umstellung auf Sommerzeit)."""
+    """The local time falls into a gap (e.g. the switch to summer time)."""
 
     def __init__(
         self,
@@ -141,7 +141,7 @@ class NonexistentLocalTimeError(LocalTimeError):
 
 
 class AmbiguousLocalTimeError(LocalTimeError):
-    """Die Ortszeit kommt zweimal vor (z. B. Rückstellung auf Normalzeit)."""
+    """The local time occurs twice (e.g. the switch back to standard time)."""
 
     def __init__(
         self,
@@ -163,12 +163,12 @@ class AmbiguousLocalTimeError(LocalTimeError):
 
 
 # --------------------------------------------------------------------------
-# Verarbeitungsfehler
+# Processing errors
 # --------------------------------------------------------------------------
 
 
 class DateOverflowError(PipelineError):
-    """Das (Zwischen-)Ergebnis liegt außerhalb von datetime.min … datetime.max."""
+    """The (intermediate) result lies outside datetime.min … datetime.max."""
 
     def __init__(self, description: str) -> None:
         super().__init__(f"Datumsbereich überschritten: {description} (erlaubt: Jahr 1 bis 9999).")
@@ -176,12 +176,12 @@ class DateOverflowError(PipelineError):
 
 
 class StageContractError(PipelineError):
-    """Eine Stufe erhielt Eingabedaten, die ihren Vertrag verletzen.
+    """A stage received input data violating its contract.
 
-    Tritt bei korrekt verketteter Standard-Pipeline nicht auf; er schützt
-    jede Stufe, wenn sie einzeln oder mit fremden Vorstufen verwendet wird.
+    Does not occur in a correctly chained standard pipeline; it protects
+    every stage when it is used standalone or with foreign predecessors.
     """
 
 
 class ResultVerificationError(PipelineError):
-    """Die Prüfung des Umrechnungsergebnisses hat eine Inkonsistenz gefunden."""
+    """The verification of the conversion result found an inconsistency."""

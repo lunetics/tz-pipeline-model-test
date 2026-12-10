@@ -8,17 +8,17 @@ use DateTimeZone;
 use InvalidArgumentException;
 
 /**
- * Whitelist zulässiger Zonen: exakt die IANA-Namen aus
+ * Whitelist of allowed zones: exactly the IANA names from
  * DateTimeZone::listIdentifiers(ALL_WITH_BC).
  *
- * Nicht zulässig sind feste Offsets ("+02:00") und Abkürzungen ("CEST", "EST"),
- * weil sie keine Sommerzeitregeln tragen bzw. mehrdeutig sind. Auch die
- * Groß-/Kleinschreibung muss stimmen: `new DateTimeZone('europe/berlin')`
- * würde PHP zwar akzeptieren, aber den falschen Namen weitertragen.
+ * Fixed offsets ("+02:00") and abbreviations ("CEST", "EST") are not allowed
+ * because they carry no daylight-saving rules or are ambiguous. Casing must
+ * also match: `new DateTimeZone('europe/berlin')` would indeed be accepted
+ * by PHP, but would carry the wrong name on.
  */
 final class TimeZoneCatalog
 {
-    /** @var array<string, true>|null Lazy geladen: Name → true */
+    /** @var array<string, true>|null Lazy loaded: name → true */
     private ?array $identifiers = null;
 
     public function isKnown(string $identifier): bool
@@ -26,7 +26,7 @@ final class TimeZoneCatalog
         return isset($this->identifiers()[$identifier]);
     }
 
-    /** @throws InvalidArgumentException wenn der Name nicht in der Whitelist steht */
+    /** @throws InvalidArgumentException if the name is not in the whitelist */
     public function get(string $identifier): DateTimeZone
     {
         if (!$this->isKnown($identifier)) {
@@ -36,7 +36,7 @@ final class TimeZoneCatalog
         return new DateTimeZone($identifier);
     }
 
-    /** Vorschlag bei Tippfehlern in Groß-/Kleinschreibung oder Leerzeichen, sonst null. */
+    /** Suggestion for casing typos or stray spaces, otherwise null. */
     public function suggest(string $identifier): ?string
     {
         $needle = strtolower(trim($identifier));
@@ -50,8 +50,8 @@ final class TimeZoneCatalog
     }
 
     /**
-     * Ist das Objekt eine regelbasierte Zone aus der Whitelist?
-     * (Offsets/Abkürzungen liefern bei getLocation() false.)
+     * Is the object a rule-based zone from the whitelist?
+     * (Offsets/abbreviations return false from getLocation().)
      */
     public function isRegionZone(DateTimeZone $zone): bool
     {

@@ -12,8 +12,8 @@ use App\TimeConversion\Domain\Enum\GapPolicy;
 use App\TimeConversion\Domain\Service\LocalDateTimeParser;
 
 /**
- * core/time Gebot 4: Die Prozesszone ist UTC, und kein Ergebnis hängt von ihr ab – auch nicht, wenn
- * eine andere Zone als Prozesszone gesetzt ist.
+ * core/time rule 4: the process zone is UTC, and no result depends on it – not even when
+ * a different zone is set as process zone.
  */
 final class ProcessZoneTest extends TestCase
 {

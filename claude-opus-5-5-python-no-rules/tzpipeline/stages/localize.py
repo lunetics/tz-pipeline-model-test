@@ -1,4 +1,4 @@
-"""Stufe 2: Wanduhrzeit der Quellzone einem eindeutigen Zeitpunkt zuordnen."""
+"""Stage 2: map the wall time of the source zone to a unique instant."""
 
 from datetime import UTC, datetime, timedelta, timezone
 from typing import ClassVar, assert_never
@@ -23,19 +23,19 @@ from tzpipeline.timemath import round_trips, utc_offset_of
 
 
 class LocalizeStage(Stage[ParsedRequest, LocalizedTime]):
-    """Ordnet die Wanduhrzeit unter Berücksichtigung von Zeitumstellungen zu.
+    """Maps the wall time, taking DST transitions into account.
 
-    Fälle:
+    Cases:
 
-    * **eindeutig** – der Normalfall.
-    * **Lücke** (Vorstellung, z. B. 02:30 am letzten Märzsonntag in Berlin):
-      Fehler oder Verschiebung gemäß :class:`NonexistentTimePolicy`.
-    * **Doppelung** (Rückstellung, z. B. 02:30 am letzten Oktobersonntag):
-      Fehler oder Auswahl gemäß :class:`AmbiguousTimePolicy`.
-    * **expliziter Offset** im Zeitstempel: legt den Zeitpunkt fest; der
-      Offset muss zur Quellzone passen, sonst :class:`OffsetMismatchError`.
+    * **unique** – the normal case.
+    * **gap** (spring forward, e.g. 02:30 on the last March Sunday in Berlin):
+      error or shift per :class:`NonexistentTimePolicy`.
+    * **repeated hour** (fall back, e.g. 02:30 on the last October Sunday):
+      error or selection per :class:`AmbiguousTimePolicy`.
+    * **explicit offset** in the timestamp: pins the instant; the offset must
+      match the source zone, else :class:`OffsetMismatchError`.
 
-    Beide Policies stehen standardmäßig auf ``RAISE``.
+    Both policies default to ``RAISE``.
     """
 
     name: ClassVar[str] = "localize"
@@ -102,12 +102,12 @@ class LocalizeStage(Stage[ParsedRequest, LocalizedTime]):
 
 
 def _shift_out_of_gap(earlier: datetime) -> datetime:
-    """Verschiebt eine Ortszeit aus einer Lücke um genau deren Länge nach vorn.
+    """Shifts a local time out of a gap forward by exactly its length.
 
-    ``fold=0`` rechnet in einer Lücke mit dem Offset *vor* der Umstellung
-    (PEP 495). Der Weg über UTC zurück in die Zone landet daher bei
-    Wanduhrzeit + Lückenlänge (Berlin: 02:30 → 03:30). Der direkte Aufruf
-    ``astimezone(zone)`` würde nichts tun, da die Zone schon gesetzt ist.
+    ``fold=0`` computes inside a gap with the offset *before* the transition
+    (PEP 495). The way via UTC back into the zone therefore lands at
+    wall time + gap length (Berlin: 02:30 → 03:30). A direct
+    ``astimezone(zone)`` call would do nothing, since the zone is already set.
     """
     return earlier.astimezone(UTC).astimezone(earlier.tzinfo)
 
@@ -121,8 +121,8 @@ def _from_explicit_offset(
         raise OffsetMismatchError(wall_time, zone.key, offset, zone_offset)
     earlier = wall_time.replace(tzinfo=zone, fold=0)
     later = wall_time.replace(tzinfo=zone, fold=1)
-    # Passt der Offset, existiert die Ortszeit; unterschiedliche fold-Offsets
-    # bedeuten dann Doppelung, die der Offset soeben aufgelöst hat.
+    # If the offset fits, the local time exists; differing fold offsets then
+    # mean a repeated hour that the offset has just disambiguated.
     if utc_offset_of(earlier) != utc_offset_of(later):
         return moment, LocalTimeResolution.OFFSET_DISAMBIGUATED
     return moment, LocalTimeResolution.UNIQUE

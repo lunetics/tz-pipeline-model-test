@@ -6,9 +6,9 @@ namespace App\TimeConversion\Application\Pipeline\Exception;
 
 enum StageInputDefect
 {
-    /** Der Quell-instant trägt nicht die deklarierte Quellzone (etwa einen festen Offset). */
+    /** The source instant does not carry the declared source zone (e.g. a fixed offset). */
     case SourceZoneMismatch;
 
-    /** Die Ortszeit des Quell-instants passt nicht zur angefragten Ortszeit und der festgehaltenen Wahl. */
+    /** The wall clock of the source instant does not match the requested wall clock and the recorded choice. */
     case WallClockMismatch;
 }

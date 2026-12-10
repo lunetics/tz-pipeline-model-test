@@ -5,36 +5,36 @@ declare(strict_types=1);
 namespace TimePipeline;
 
 /**
- * Eine Stufe der Schritt-Kette.
+ * One stage of the step chain.
  *
- * Jede Stufe besteht aus zwei Teilen:
- *   (a) validate() — prüft die Eingabe dieser Stufe und wirft eine
- *       typisierte Exception (TimePipeline\Exception\PipelineException),
- *       wenn die Eingabe nicht passt; Fehler werden nie verschluckt.
- *   (b) apply()    — die Berechnung der Stufe.
+ * Every stage consists of two parts:
+ *   (a) validate() — checks the input of this stage and throws a
+ *       typed exception (TimePipeline\Exception\PipelineException)
+ *       when the input does not fit; errors are never swallowed.
+ *   (b) apply()    — the computation of the stage.
  *
- * Der Runner (TimePipeline\StagePipeline) wendet die Stufen in dieser
- * festen Reihenfolge an: erst validate(), dann apply().
+ * The runner (TimePipeline\StagePipeline) applies the stages in this
+ * fixed order: validate() first, then apply().
  *
- * @template TIn   Eingabetyp, den validate()/apply() erwartet.
- * @template TOut  Ausgabetyp der Berechnung.
+ * @template TIn   input type validate()/apply() expect.
+ * @template TOut  output type of the computation.
  */
 interface Stage
 {
     /**
-     * Menschlich lesbarer Stufenname — taucht in Fehlermeldungen auf.
+     * Human-readable stage name — appears in error messages.
      */
     public function name(): string;
 
     /**
-     * Validiert die Eingabe dieser Stufe.
+     * Validates the input of this stage.
      *
-     * @throws Exception\PipelineException wenn die Eingabe nicht passt.
+     * @throws Exception\PipelineException when the input does not fit.
      */
     public function validate(mixed $input): void;
 
     /**
-     * Berechnung der Stufe auf validierter Eingabe.
+     * Computation of the stage on validated input.
      *
      * @throws Exception\PipelineException
      * @return TOut

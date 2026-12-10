@@ -14,9 +14,9 @@ use App\TimeConversion\Domain\Service\WallClockResolver;
 use App\TimeConversion\Domain\ValueObject\IanaTimeZone;
 
 /**
- * Stufe 1 – Eingabe validieren. Die einzige Stelle, an der Rohtext in Werte überführt wird
- * (core/design Gebot 4): Zeitstempel und Zonen werden geparst, die Ortszeit wird in der Quellzone
- * nach Politik zu genau einem instant aufgelöst.
+ * Stage 1 – validate input. The only place where raw text is turned into values
+ * (core/design rule 4): timestamp and zones are parsed, the wall clock is resolved to exactly
+ * one instant in the source zone according to policy.
  */
 final readonly class ValidateInputStage
 {
@@ -39,8 +39,8 @@ final readonly class ValidateInputStage
     }
 
     /**
-     * Vorbedingung: Alle drei Felder sind belegt. Nur aus Leerraum bestehend gilt als leer;
-     * Leerraum um einen Wert herum weist erst der Parser ab, er wird nirgends still entfernt.
+     * Precondition: all three fields are filled. Consisting only of whitespace counts as empty;
+     * whitespace around a value is rejected only by the parser, it is never silently removed.
      *
      * @throws EmptyInput
      */

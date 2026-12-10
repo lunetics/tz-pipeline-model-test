@@ -7,7 +7,7 @@ namespace App\Timezone\Value;
 use App\Timezone\Exception\EmptyInputException;
 use App\Timezone\Exception\InvalidTimeZoneException;
 
-/** Eine benannte IANA-Zone (art: Zone, nie ein Offset). */
+/** One named IANA zone (kind: Zone, never an offset). */
 final readonly class ZoneId
 {
     /** @param non-empty-string $name */

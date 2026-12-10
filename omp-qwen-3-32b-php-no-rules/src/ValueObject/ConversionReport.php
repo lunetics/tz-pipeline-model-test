@@ -10,9 +10,9 @@ use DateTimeZone;
 use TimePipeline\Dst\WallClockOccurrence;
 
 /**
- * Endergebnis der Pipeline (Stufe 4): alles, was über die Umformung
- * sichtbar sein soll — Eingang, Zonen, Uhrzeiten, Offsets, Zeitpunkt,
- * DST-Befund und der formatierte Output.
+ * Final result of the pipeline (stage 4): everything that should be
+ * visible about the conversion — input, zones, wall clock times, offsets,
+ * instant, DST finding and the formatted output.
  */
 final class ConversionReport
 {
@@ -31,9 +31,9 @@ final class ConversionReport
     }
 
     /**
-     * Wanduhr-Differenz zwischen Ziel- und Quell-Uhrzeit als
-     * DateInterval — z.B. 6 Std für Europe/Berlin 12:00 →
-     * America/New_York 06:00 (invert == 1 heißt: Ziel liegt früher).
+     * Wall clock difference between target and source wall clock time as
+     * a DateInterval — e.g. 6 h for Europe/Berlin 12:00 →
+     * America/New_York 06:00 (invert == 1 means: the target lies earlier).
      */
     public function wallClockDelta(): DateInterval
     {
@@ -44,9 +44,9 @@ final class ConversionReport
     }
 
     /**
-     * True, wenn PHP die eingegangene Wanduhrzeit aufgelöst hat, weil
-     * sie in der Quell-Zone nicht (einmal) existiert — DST-Lücke oder
-     * Mehrdeutigkeit. Bei kanonischen Eingaben ohne DST-Effekt: false.
+     * True when PHP resolved the received wall clock time because
+     * it does not (exactly once) exist in the source zone — a DST gap or
+     * an ambiguity. For canonical inputs without a DST effect: false.
      */
     public function wasWallClockResolved(): bool
     {

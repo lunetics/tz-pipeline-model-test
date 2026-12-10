@@ -1,4 +1,4 @@
-"""Stufe 5: Geprüftes Ergebnis für Zone B ausgabefertig formatieren."""
+"""Stage 5: format the verified result for zone B into output-ready form."""
 
 from typing import ClassVar
 
@@ -9,13 +9,13 @@ from tzpipeline.timemath import format_utc_offset, utc_offset_of, zone_of
 
 
 class FormatStage(Stage[VerifiedConversion, FormattedResult]):
-    """Erzeugt ISO-8601-Text und eine menschenlesbare Zeile.
+    """Produces ISO-8601 text and a human-readable line.
 
-    Die Stufe schreibt bewusst nicht selbst auf stdout: Sie liefert Text,
-    das Ausgeben übernimmt der Aufrufer (Demo/CLI). So bleibt sie ohne
-    Umleitung von stdout testbar.
+    The stage deliberately does not write to stdout itself: it returns text,
+    printing is left to the caller (demo/CLI). This keeps it testable without
+    redirecting stdout.
 
-    Beispiel für ``display``::
+    Example of ``display``::
 
         2027-01-01 07:30:00 JST (UTC+09:00) [Asia/Tokyo], +1 Tag
     """
@@ -57,7 +57,7 @@ def _display_line(data: VerifiedConversion) -> str:
 
 
 def describe_day_shift(day_shift: int) -> str:
-    """``+1 Tag``, ``-2 Tage``, ``gleicher Tag`` …"""
+    """``+1 Tag``, ``-2 Tage``, ``gleicher Tag`` … (return literals stay German)."""
     if day_shift == 0:
         return "gleicher Tag"
     unit = "Tag" if abs(day_shift) == 1 else "Tage"

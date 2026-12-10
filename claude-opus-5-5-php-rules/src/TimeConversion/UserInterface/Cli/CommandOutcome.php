@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\TimeConversion\UserInterface\Cli;
 
-/** Ergebnis eines Kommandolaufs; geschrieben wird erst im Einstiegsskript, damit Tests ohne Prozess auskommen. */
+/** Outcome of a command run; written only in the entry script, so tests do without a process. */
 final readonly class CommandOutcome
 {
     public function __construct(

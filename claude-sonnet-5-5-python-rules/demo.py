@@ -1,4 +1,4 @@
-"""Demo der Zeitzonen-Pipeline: `python3 demo.py`."""
+"""Demo of the timezone pipeline: `python3 demo.py`."""
 
 from __future__ import annotations
 

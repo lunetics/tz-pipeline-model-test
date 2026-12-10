@@ -1,8 +1,8 @@
-"""Zeitzonen-Pipeline als Schritt-Kette.
+"""Timezone pipeline as a step chain.
 
-Stufen: ValidateInput -> ConvertZone -> VerifyResult -> Render.
-Jede Stufe validiert ihre Eingabe selbst und wirft bei Fehlern eine
-typisierte Exception (Basis: PipelineError).
+Stages: ValidateInput -> ConvertZone -> VerifyResult -> Render.
+Each stage validates its own input and throws a typed exception on
+errors (base: PipelineError).
 """
 from __future__ import annotations
 
@@ -16,36 +16,36 @@ I = TypeVar("I", contravariant=True)
 O = TypeVar("O", covariant=True)
 
 
-# --- Fehler -----------------------------------------------------------------
+# --- Errors -------------------------------------------------------------------
 class PipelineError(Exception):
-    """Basis aller Pipeline-Fehler."""
+    """Base of all pipeline errors."""
 
 
 class EmptyInputError(PipelineError):
-    """Leere oder nur aus Leerraum bestehende Eingabe."""
+    """Empty or whitespace-only input."""
 
 
 class InvalidTimestampError(PipelineError):
-    """Zeitstempel nicht im Format ISO 8601 ohne Offset."""
+    """Timestamp not in ISO 8601 format without offset."""
 
 
 class InvalidTimezoneError(PipelineError):
-    """Unbekannter oder unzulässiger Zonenname."""
+    """Unknown or disallowed zone name."""
 
 
 class NonexistentLocalTimeError(PipelineError):
-    """Lokale Zeit fällt in die Lücke beim Übergang auf Sommerzeit."""
+    """Local time falls into the gap at the switch to daylight saving time."""
 
 
 class ConversionError(PipelineError):
-    """Umrechnung nicht darstellbar (z. B. Überlauf über datetime.max/min)."""
+    """Conversion not representable (e.g. overflow past datetime.max/min)."""
 
 
 class ResultValidationError(PipelineError):
-    """Ergebnis besteht die Plausibilitätsprüfung nicht."""
+    """Result fails the plausibility check."""
 
 
-# --- Datentypen (unveränderlich) ---------------------------------------------
+# --- Data types (immutable) ---------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class RawRequest:
     timestamp: str
@@ -55,21 +55,21 @@ class RawRequest:
 
 @dataclass(frozen=True, slots=True)
 class ValidRequest:
-    """Eingabe nach Validierung: lokale Zeit mit Quellzone, plus Zielzone."""
-    source_time: datetime  # aware, tzinfo = Quellzone
+    """Input after validation: local time with source zone, plus target zone."""
+    source_time: datetime  # aware, tzinfo = source zone
     target_zone: ZoneInfo
 
 
 @dataclass(frozen=True, slots=True)
 class Conversion:
-    source_time: datetime  # aware, Quellzone
-    target_time: datetime  # aware, Zielzone
+    source_time: datetime  # aware, source zone
+    target_time: datetime  # aware, target zone
 
 
 @dataclass(frozen=True, slots=True)
 class VerifiedConversion:
     conversion: Conversion
-    day_shift: int  # Tagesdifferenz Ziel- minus Quell-Kalenderdatum
+    day_shift: int  # Day difference: target minus source calendar date
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,7 +82,7 @@ class Stage(Protocol, Generic[I, O]):
     def run(self, value: I) -> O: ...
 
 
-# --- Hilfsfunktionen -----------------------------------------------------------
+# --- Helpers -------------------------------------------------------------------
 def load_zone(name: str) -> ZoneInfo:
     if not isinstance(name, str) or not name.strip():
         raise InvalidTimezoneError("Zonenname ist leer")
@@ -92,12 +92,12 @@ def load_zone(name: str) -> ZoneInfo:
         raise InvalidTimezoneError(f"Unbekannte Zeitzone: {name!r}") from exc
 
 
-# --- Stufen -------------------------------------------------------------------
+# --- Stages -------------------------------------------------------------------
 class ValidateInput:
-    """Stufe 1: Rohtext -> geprüfte Anfrage.
+    """Stage 1: raw text -> validated request.
 
-    Mehrdeutige lokale Zeit (Herbst-Rücksprung) wird als erstes Auftreten
-    (fold=0) gelesen; nicht existente Zeit (Frühjahrs-Lücke) wird abgelehnt.
+    Ambiguous local time (autumn rewind) is read as its first occurrence
+    (fold=0); non-existent time (spring gap) is rejected.
     """
 
     def run(self, value: RawRequest) -> ValidRequest:
@@ -126,12 +126,12 @@ class ValidateInput:
         try:
             roundtrip = local.astimezone(UTC).astimezone(local.tzinfo)
         except OverflowError:
-            return False  # Randbereich; Überlauf meldet die Umrechnungsstufe
+            return False  # Edge range; overflow is reported by the conversion stage
         return roundtrip.replace(tzinfo=None) != local.replace(tzinfo=None)
 
 
 class ConvertZone:
-    """Stufe 2: Berechnung in der Zielzone (über den absoluten Zeitpunkt)."""
+    """Stage 2: computation in the target zone (via the absolute instant)."""
 
     def run(self, value: ValidRequest) -> Conversion:
         if value.source_time.tzinfo is None:
@@ -144,7 +144,7 @@ class ConvertZone:
 
 
 class VerifyResult:
-    """Stufe 3: Ergebnis prüfen (gleicher Zeitpunkt, Zone, Rückumrechnung)."""
+    """Stage 3: verify the result (same instant, zone, reverse conversion)."""
 
     def run(self, value: Conversion) -> VerifiedConversion:
         src, dst = value.source_time, value.target_time
@@ -164,7 +164,7 @@ class VerifyResult:
 
 
 class Render:
-    """Stufe 4: Ausgabe formatieren."""
+    """Stage 4: format the output."""
 
     def run(self, value: VerifiedConversion) -> Output:
         c = value.conversion
@@ -179,7 +179,7 @@ class Render:
 
 
 class Pipeline:
-    """Führt die Stufen nacheinander aus."""
+    """Runs the stages one after another."""
 
     def __init__(self, validate=None, convert=None, verify=None, render=None) -> None:
         self._validate = validate or ValidateInput()

@@ -1,4 +1,4 @@
-"""Werttypen, die zwischen den Stufen wandern. Alle unveränderlich."""
+"""Value types that travel between the stages. All immutable."""
 
 from __future__ import annotations
 
@@ -9,23 +9,23 @@ from zoneinfo import ZoneInfo
 
 
 class GapPolicy(Enum):
-    """Umgang mit einer wall-clock time, die in einem DST gap nicht existiert."""
+    """Handling of a wall-clock time that does not exist in a DST gap."""
 
     REJECT = "reject"
-    SHIFT_FORWARD = "shift_forward"  # um die Lücke nach vorn, 02:30 -> 03:30
+    SHIFT_FORWARD = "shift_forward"  # shift the gap forward, 02:30 -> 03:30
 
 
 class OverlapPolicy(Enum):
-    """Umgang mit einer wall-clock time, die in einem DST overlap doppelt existiert."""
+    """Handling of a wall-clock time that exists twice in a DST overlap."""
 
     REJECT = "reject"
-    EARLIEST = "earliest"  # erste Instanz (Sommerzeit-Offset)
-    LATEST = "latest"  # zweite Instanz (Normalzeit-Offset)
+    EARLIEST = "earliest"  # first instance (daylight-saving offset)
+    LATEST = "latest"  # second instance (standard-time offset)
 
 
 @dataclass(frozen=True, slots=True)
 class ConversionRequest:
-    """Rohe Eingabe an der Grenze: alles ungeprüfte Strings."""
+    """Raw input at the boundary: all unvalidated strings."""
 
     timestamp: str
     source_zone: str
@@ -36,8 +36,8 @@ class ConversionRequest:
 
 @dataclass(frozen=True, slots=True)
 class ValidatedInput:
-    """Stufe 1 -> 2. `wall_time` ist bewusst naiv: die Ablesung einer Uhr ohne Zone
-    (local appointment). `offset` ist gesetzt, wenn der Eingang einen Offset trug."""
+    """Stage 1 -> 2. `wall_time` is deliberately naive: the reading of a clock without
+    zone (local appointment). `offset` is set when the input carried an offset."""
 
     wall_time: datetime
     offset: timedelta | None
@@ -49,7 +49,7 @@ class ValidatedInput:
 
 @dataclass(frozen=True, slots=True)
 class ResolvedInstant:
-    """Stufe 2 -> 3. `instant` ist aware UTC; `source_local` derselbe Moment in der Quellzone."""
+    """Stage 2 -> 3. `instant` is aware UTC; `source_local` the same moment in the source zone."""
 
     instant: datetime
     source_local: datetime
@@ -58,7 +58,7 @@ class ResolvedInstant:
 
 @dataclass(frozen=True, slots=True)
 class ConvertedTime:
-    """Stufe 3 -> 4 (und 4 -> 5 nach bestandener Gegenprobe)."""
+    """Stage 3 -> 4 (and 4 -> 5 after passing the counter-check)."""
 
     instant: datetime
     source_local: datetime
@@ -67,12 +67,12 @@ class ConvertedTime:
 
 @dataclass(frozen=True, slots=True)
 class ConversionResult:
-    """Ausgabe der Kette. Eine Schreibweise je Zweck: maschinell UTC mit `Z`,
-    menschlich der Offset der benannten Zielzone samt Zonenname."""
+    """Output of the chain. One notation per purpose: machine-readable UTC with `Z`,
+    human-readable the offset of the named target zone plus the zone name."""
 
     instant_utc: str
     source_local: str
     target_local: str
     target_zone: str
     target_offset_seconds: int
-    date_shift_days: int  # Kalendertag Ziel minus Kalendertag Quelle (Mitternachtsüberlauf)
+    date_shift_days: int  # Calendar day of target minus calendar day of source (midnight overflow)

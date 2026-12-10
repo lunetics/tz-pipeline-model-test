@@ -9,8 +9,8 @@ use LogicException;
 use Throwable;
 
 /**
- * Sammelt benannte Tests und führt sie isoliert aus.
- * Ein Fehler in einem Test bricht die übrigen nicht ab.
+ * Collects named tests and runs them in isolation.
+ * A failure in one test does not break the others.
  */
 final class TestSuite
 {
@@ -27,8 +27,8 @@ final class TestSuite
     }
 
     /**
-     * @param string $filter nur Tests ausführen, deren Name diesen Text enthält ('' = alle)
-     * @return bool true, wenn mindestens ein Test lief und keiner fehlschlug
+     * @param string $filter run only tests whose name contains this text ('' = all)
+     * @return bool true if at least one test ran and none failed
      */
     public function run(string $filter = ''): bool
     {

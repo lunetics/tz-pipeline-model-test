@@ -11,18 +11,18 @@ use TimePipeline\ValueObject\ConversionReport;
 use TimePipeline\ValueObject\ValidatedConversion;
 
 /**
- * Stufe 4 — ausgeben.
+ * Stage 4 — format output.
  *
- * Eingabe:  ValidatedConversion (aus Stufe 3)
- * Ausgabe:  ConversionReport (formatierter Output + alles Sichtbare)
+ * Input:  ValidatedConversion (from stage 3)
+ * Output:  ConversionReport (formatted output + everything visible)
  *
- * Validierung:
- *  - Eingabe ist eine ValidatedConversion
- *  - Das Ausgabe-Format ist nicht leer (schon im Konstruktor + hier)
+ * Validation:
+ *  - Input is a ValidatedConversion
+ *  - The output format is not empty (already in the constructor + here)
  *
- * Berechnung:
- *  - Formatierung des Umformungs-Ergebnisses und Zusammenstellung des
- *    Reports (Eingang, Zonen, Uhrzeiten, Offsets, Zeitpunkt, DST-Befund).
+ * Computation:
+ *  - Formatting of the conversion result and assembly of the
+ *    report (input, zones, wall clock times, offsets, instant, DST finding).
  *
  * @implements Stage<ValidatedConversion, ConversionReport>
  */

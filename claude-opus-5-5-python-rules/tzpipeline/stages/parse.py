@@ -1,4 +1,4 @@
-"""Stufe 1 — Eingabe validieren: Roheingabe einmal in die typisierte Darstellung überführen."""
+"""Stage 1 — validate the input: turn the raw input into the typed representation once."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from tzpipeline.errors import (
 )
 from tzpipeline.model import ParsedInput, RawInput, WallClockTime
 
-# RFC 3339 mit optionalem Offset; re.ASCII, damit \d keine Unicode-Ziffern (z. B. "２") annimmt.
+# RFC 3339 with optional offset; re.ASCII so \d does not accept Unicode digits (e.g. "２").
 _WALL_CLOCK_PATTERN = re.compile(
     r"(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})"
     r"T(?P<hour>\d{2}):(?P<minute>\d{2})"
@@ -27,7 +27,7 @@ _WALL_CLOCK_PATTERN = re.compile(
 )
 _DECLARED_NOTATION = "erwartet JJJJ-MM-TTThh:mm[:ss[.ffffff]][Z|±hh:mm]"
 
-# Beide Namen lädt ZoneInfo, keiner bezeichnet einen Ort.
+# ZoneInfo loads both names; neither denotes a place.
 _REJECTED_ZONE_KEYS = {
     "localtime": "Systemzone des Rechners, keine benannte Ortszone",
     "Factory": "IANA-Platzhalter für 'Zone nicht gesetzt'",
@@ -85,13 +85,13 @@ def _parse_wall_clock(text: str) -> tuple[WallClockTime, timedelta | None]:
 
 
 class ParseStage(Stage[RawInput, ParsedInput]):
-    """Vertrauensgrenze der Pipeline: nach dieser Stufe gibt es keinen Rohtext mehr.
+    """Trust boundary of the pipeline: after this stage there is no raw text left.
 
-    `validate` prüft die Pflichtfelder; die inhaltliche Prüfung ist das Parsen
-    selbst ("Parse, don't validate"), damit geprüfte und benutzte Darstellung
-    dieselbe sind. Eigene Grammatik statt `datetime.fromisoformat`, weil dessen
-    Annahmemenge von der Python-Version abhängt: 3.14 rollt `24:00` still auf
-    den Folgetag, 3.11 bis 3.13 lehnen es ab.
+    `validate` checks the required fields; the content check is the parsing
+    itself ("Parse, don't validate"), so the checked and the used representation
+    are the same. Own grammar instead of `datetime.fromisoformat`, because its
+    acceptance set depends on the Python version: 3.14 silently rolls `24:00`
+    over to the next day, 3.11 to 3.13 reject it.
     """
 
     name = StageName.PARSE

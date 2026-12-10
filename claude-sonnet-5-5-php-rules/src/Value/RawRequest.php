@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timezone\Value;
 
-/** Ungeprüfte Eingabe an der Vertrauensgrenze. */
+/** Unvalidated input at the trust boundary. */
 final readonly class RawRequest
 {
     public function __construct(

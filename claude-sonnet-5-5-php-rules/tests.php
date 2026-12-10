@@ -25,7 +25,7 @@ use App\Timezone\Value\RenderedOutput;
 use App\Timezone\Value\VerifiedConversion;
 use App\Timezone\Value\ZoneId;
 
-// ---- Mini-Harness --------------------------------------------------------
+// ---- Mini harness --------------------------------------------------------
 
 final class TestRun
 {
@@ -78,7 +78,7 @@ function utc(string $timestamp): DateTimeImmutable
     return new DateTimeImmutable($timestamp, new DateTimeZone('UTC'));
 }
 
-// ---- Prozess-Zone (core/time Gebot 4) ------------------------------------
+// ---- Process zone (core/time rule 4) -------------------------------------
 
 echo "Prozess\n";
 test('Prozesszone ist UTC', fn () => assertSameValue('UTC', date_default_timezone_get()));
@@ -93,7 +93,7 @@ test('Ohne Offset deutet die Quellzone, nicht die Prozesszone', function (): voi
     }
 });
 
-// ---- Ungültige Zeitzone --------------------------------------------------
+// ---- Invalid time zone ---------------------------------------------------
 
 echo "Ungültige Zeitzone\n";
 foreach (['Mars/Olympus', '+02:00', 'EST', 'europe/berlin', 'Berlin'] as $badZone) {
@@ -107,7 +107,7 @@ foreach (['Mars/Olympus', '+02:00', 'EST', 'europe/berlin', 'Berlin'] as $badZon
     ));
 }
 
-// ---- Leere Eingabe -------------------------------------------------------
+// ---- Empty input ---------------------------------------------------------
 
 echo "Leere Eingabe\n";
 foreach ([
@@ -122,7 +122,7 @@ foreach ([
     });
 }
 
-// ---- Zeitstempel-Format --------------------------------------------------
+// ---- Timestamp format ----------------------------------------------------
 
 echo "Zeitstempel-Format\n";
 foreach (['kaputt', '2026-02-31 10:00:00', '2026-13-01 10:00:00', '2026-06-15', '2026-06-15 25:00:00', '2026-06-15 09:00:00 extra'] as $bad) {
@@ -144,7 +144,7 @@ test('Winter-Offset in Sommerzeit-Zeitpunkt wird abgewiesen', fn () => assertThr
     fn () => run('2026-07-01T12:00:00+01:00', 'Europe/Berlin', 'UTC'),
 ));
 
-// ---- DST / Sommerzeit ----------------------------------------------------
+// ---- DST / summer time ---------------------------------------------------
 
 echo "DST\n";
 test('Vorstellung: 01:59:59 Berlin = 00:59:59Z', fn () => assertSameValue(
@@ -206,7 +206,7 @@ test('Tag ohne Mitternacht: Santiago 2026-09-06 00:30 existiert nicht', fn () =>
     fn () => run('2026-09-06 00:30:00', 'America/Santiago', 'UTC'),
 ));
 
-// ---- Datumsüberlauf (Mitternacht) ----------------------------------------
+// ---- Date overflow (midnight) --------------------------------------------
 
 echo "Datumsüberlauf\n";
 test('Jahreswechsel vorwärts: Berlin 2026-12-31 23:30 → Tokyo 2027-01-01 07:30', function (): void {
@@ -241,7 +241,7 @@ test('Jahrtausend-Rand: 9999-12-31 23:30 UTC → Tokyo (Jahr 10000) rechnet korr
     run('9999-12-31 23:30:00', 'UTC', 'Asia/Tokyo')->dayShift,
 ));
 
-// ---- Ausgabe -------------------------------------------------------------
+// ---- Output --------------------------------------------------------------
 
 echo "Ausgabe\n";
 test('Ausgabe nennt Ortszeit mit Offset, Zone und UTC mit Z', function (): void {
@@ -257,7 +257,7 @@ test('Zielzone UTC: Ausgabe-Offset +00:00, instant mit Z', function (): void {
     assertSameValue('2026-06-15T12:00:00Z', $out->instantUtc);
 });
 
-// ---- Stufen einzeln: Validierung der Eingabe -----------------------------
+// ---- Stages individually: input validation -------------------------------
 
 echo "Stufen\n";
 test('ConvertZoneStage lehnt einen instant mit festem Offset statt Zone ab', function (): void {
@@ -327,7 +327,7 @@ test('Falscher Eingabetyp einer Stufe ist ein TypeError (Programmierfehler, kein
     fn () => TimezonePipeline::create()->process('nicht ein RawRequest'),
 ));
 
-// ---- Ergebnis ------------------------------------------------------------
+// ---- Result --------------------------------------------------------------
 
 echo "\n", TestRun::$passed, ' bestanden, ', count(TestRun::$failures), " fehlgeschlagen\n";
 exit(TestRun::$failures === [] ? 0 : 1);

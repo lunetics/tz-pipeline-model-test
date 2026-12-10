@@ -17,9 +17,9 @@ use App\TimeConversion\Domain\Enum\GapPolicy;
 use App\TimeConversion\Domain\Enum\OverlapPolicy;
 
 /**
- * Baut die Eingabe einer Stufe aus den echten Vorstufen, nicht aus angenommenen Werten
- * (core/testing Gebot 1, Gegenstück aus dem Original). Negativtests verändern danach gezielt ein Feld.
- * run() treibt die ganze Kette wie ein Aufrufer von außen.
+ * Builds the input of a stage from the real previous stages, not from assumed values
+ * (core/testing rule 1, counterpart from the original). Negative tests then change one field on purpose.
+ * run() drives the whole chain like a caller from outside.
  */
 final class PipelineFixture
 {

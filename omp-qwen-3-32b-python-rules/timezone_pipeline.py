@@ -1,16 +1,16 @@
-"""Zeitzonen-Pipeline als Schritt-Kette.
+"""Timezone pipeline as a step chain.
 
-Ein Zeitstempel wird in Zone A entgegengenommen und durchläuft vier
-Stufen nacheinander — Parsen/Validieren, Umformen in die Zielzone,
-Ergebnis prüfen, Ausgeben. Jede Stufe ist eine eigene Klasse mit
-(a) Validierung ihrer Eingabe (`validate`) und (b) Berechnung
-(`compute`); Fehler werden als typisierte Domänen-Exceptions sichtbar
-(python/idioms Durchgang 4), nie still geschluckt.
+A timestamp is received in zone A and runs through four
+stages one after another — parse/validate, convert into the target zone,
+verify the result, format output. Every stage is its own class with
+(a) validation of its input (`validate`) and (b) computation
+(`compute`); errors become visible as typed domain exceptions
+(python/idioms pass 4), never silently swallowed.
 
-Zeit-Disziplin nach core/time.md und python/idioms Durchgang 7: der
-Zeitstempel ist ein instant (ein Moment auf der Zeitachse), Zonen
-stehen ausdrücklich (IANA-Namen, kein Offset als Zone), Umformung
-läuft über `astimezone`, Vergleiche in UTC.
+Time discipline per core/time.md and python/idioms pass 7: the
+timestamp is an instant (a moment on the time axis), zones
+are stated explicitly (IANA names, no offset as zone), conversion
+runs via `astimezone`, comparisons in UTC.
 """
 
 from abc import ABC, abstractmethod
@@ -24,17 +24,17 @@ OutT = TypeVar("OutT")
 
 
 # ---------------------------------------------------------------------------
-# Domänen-Fehler (python/idioms Durchgang 4: benannte Klassen, Kontext in
-# Attributen — der Text ist für Menschen, die Attribute für Aufrufer)
+# Domain errors (python/idioms pass 4: named classes, context in
+# attributes — the text is for humans, the attributes for callers)
 # ---------------------------------------------------------------------------
 
 
 class PipelineError(Exception):
-    """Basis aller Pipeline-Fehler; jede Stufe wirft nur eigene Typen."""
+    """Base of all pipeline errors; every stage throws only its own types."""
 
 
 class EmptyInputError(PipelineError):
-    """Ein Pflichtfeld der Eingabe ist leer (nur Whitespace zählt auch)."""
+    """A required field of the input is empty (whitespace only counts too)."""
 
     def __init__(self, field: str) -> None:
         super().__init__(f"Pflichtfeld ist leer: {field!r}")
@@ -42,7 +42,7 @@ class EmptyInputError(PipelineError):
 
 
 class UnknownZoneError(PipelineError):
-    """Ein Zonenname ist kein bekannter IANA-Zonen-Schlüssel."""
+    """A zone name is not a known IANA zone key."""
 
     def __init__(self, zone: str) -> None:
         super().__init__(f"Unbekannte Zeitzona: {zone!r}")
@@ -50,7 +50,7 @@ class UnknownZoneError(PipelineError):
 
 
 class InvalidTimestampError(PipelineError):
-    """Der Roheingang ist kein gültiger ISO-8601-Zeitstempel."""
+    """The raw input is not a valid ISO-8601 timestamp."""
 
     def __init__(self, raw: str) -> None:
         super().__init__(f"Kein gültiger ISO-8601-Zeitstempel: {raw!r}")
@@ -58,7 +58,7 @@ class InvalidTimestampError(PipelineError):
 
 
 class NaiveValueError(PipelineError):
-    """Ein datetime-Wert hat keinen Offset — ein instant braucht einen."""
+    """A datetime value has no offset — an instant needs one."""
 
     def __init__(self, value: datetime) -> None:
         super().__init__(f"datetime ohne Offset (naiv): {value.isoformat()}")
@@ -66,7 +66,7 @@ class NaiveValueError(PipelineError):
 
 
 class WrongZoneError(PipelineError):
-    """Ein geprüftes Ergebnis trägt nicht die Zielzone."""
+    """A checked result does not carry the target zone."""
 
     def __init__(self, value: datetime, expected_zone: str) -> None:
         super().__init__(
@@ -77,7 +77,7 @@ class WrongZoneError(PipelineError):
 
 
 class ResultMismatchError(PipelineError):
-    """Umformung und Original sind sich nicht einig (Instant-Verlust)."""
+    """Conversion and original disagree (instant loss)."""
 
     def __init__(self, original: datetime, converted: datetime) -> None:
         super().__init__(
@@ -89,19 +89,19 @@ class ResultMismatchError(PipelineError):
 
 
 # ---------------------------------------------------------------------------
-# Value-Types (python/idioms Durchgang 3: frozen dataclass, Prüf-Invarianten
-# in __post_init__; Normalisierung passiert die Stufe, nicht der Konstruktor)
+# Value types (python/idioms pass 3: frozen dataclass, check-invariants
+# in __post_init__; normalization happens in the stage, not the constructor)
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class TimestampRequest:
-    """Eingabevertrag der Pipeline.
+    """Input contract of the pipeline.
 
-    `raw_timestamp` ist ein ISO-8601-String; `source_zone` ist Zone A
-    (IANA-Name), `target_zone` Zone B (IANA-Name). Ein Eingang ohne
-    Offset wird in Zone A gedeutet (ausdrückliche Fachpolitik, core/time
-    Gebot 3); ein Eingang mit Offset behält seinen Offset.
+    `raw_timestamp` is an ISO-8601 string; `source_zone` is zone A
+    (IANA name), `target_zone` zone B (IANA name). An input without
+    an offset is interpreted in zone A (explicit domain policy, core/time
+    rule 3); an input with an offset keeps its offset.
     """
 
     raw_timestamp: str
@@ -111,7 +111,7 @@ class TimestampRequest:
 
 @dataclass(frozen=True)
 class ZoneName:
-    """Ein geprüfter IANA-Zonen-Name (kein Offset — ein Offset ist keine Zone)."""
+    """A checked IANA zone name (no offset — an offset is not a zone)."""
 
     name: str
 
@@ -125,13 +125,13 @@ class ZoneName:
 
     @property
     def info(self) -> ZoneInfo:
-        """Die ZoneInfo zu diesem Namen (vom Modul intern gecacht)."""
+        """The ZoneInfo for this name (cached internally by the module)."""
         return ZoneInfo(self.name)
 
 
 @dataclass(frozen=True)
 class ParsedTimestamp:
-    """Geparster, awareness-fähiger Zeitstempel samt Zonen-Provenienz."""
+    """Parsed, awareness-capable timestamp with zone provenance."""
 
     raw: str
     value: datetime
@@ -145,7 +145,7 @@ class ParsedTimestamp:
 
 @dataclass(frozen=True)
 class ConvertedTimestamp:
-    """Ein Zeitstempel, umgeformt in seine Zielzone — awareness, Zielzone gesetzt."""
+    """A timestamp converted into its target zone — awareness, target zone set."""
 
     original: ParsedTimestamp
     value: datetime
@@ -157,7 +157,7 @@ class ConvertedTimestamp:
 
 @dataclass(frozen=True)
 class RenderedTimestamp:
-    """Ausgabe: kanonische UTC-Form (Z), Menschen-Form (Offset + Zone)."""
+    """Output: canonical UTC form (Z), human form (offset + zone)."""
 
     instant_utc: datetime
     canonical_utc: str
@@ -169,27 +169,27 @@ class RenderedTimestamp:
 
 
 # ---------------------------------------------------------------------------
-# Die Stufen — jede mit (a) Validierung ihrer Eingabe und (b) Berechnung
+# The stages — each with (a) validation of its input and (b) computation
 # ---------------------------------------------------------------------------
 
 
 class PipelineStage(ABC, Generic[InT, OutT]):
-    """Eine Stufe der Schritt-Kette.
+    """One stage of the step chain.
 
-    `run` ist das Template: erst `validate` (Eingabevertrag der Stufe),
-    dann `compute` (Berechnung). Stufen werfen typisierte
-    Domänen-Exceptions; sie schlucken nichts.
+    `run` is the template: first `validate` (the stage's input
+    contract), then `compute` (the computation). Stages throw typed
+    domain exceptions; they swallow nothing.
     """
 
     name: ClassVar[str]
 
     @abstractmethod
     def validate(self, value: InT) -> None:
-        """Prüft den Eingabevertrag dieser Stufe; wirft bei Verletzung."""
+        """Checks the input contract of this stage; throws on violation."""
 
     @abstractmethod
     def compute(self, value: InT) -> OutT:
-        """Berechnet den Stufen-Ausgang aus gültiger Eingabe."""
+        """Computes the stage output from valid input."""
 
     def run(self, value: InT) -> OutT:
         self.validate(value)
@@ -197,20 +197,20 @@ class PipelineStage(ABC, Generic[InT, OutT]):
 
 
 class TimestampParserStage(PipelineStage[TimestampRequest, ParsedTimestamp]):
-    """Stufe 1 — Eingabe validieren: leer, Zonen, ISO-8601, Naivitäts-Politik.
+    """Stage 1 — validate input: empty, zones, ISO-8601, naivety policy.
 
-    Fachpolitik an der Grenze (core/time Gebote 3 und 7, entschieden hier
-    und in DECISIONS.md festgehalten):
-    - Leere Eingabe (auch nur Whitespace) wird abgewiesen.
-    - Beide Zonen werden geprüft, auch wenn der Eingang schon einen
-      Offset trägt (Fail-fast: Zonen gehören zum Eingabevertrag).
-    - Ein Eingang OHNE Offset wird in Zone A gedeutet (ausdrücklich,
-      nicht als Parser-Voreinstellung); ein Eingang mit Offset behält
-      seinen Offset.
-    - Bei DST-Überlap (wall-clock time tritt zweimal auf) gilt fold=0:
-      die frühere Instanz. Bei einer DST-Lücke (wall-clock time gibt es
-      nicht) verschiebt fold=0-Semantik vorwärts — beide choices sind
-      hier getroffen, nicht von der Bibliothek geerbt.
+    Domain policy at the boundary (core/time rules 3 and 7, decided here
+    and recorded in DECISIONS.md):
+    - Empty input (whitespace only included) is rejected.
+    - Both zones are checked, even when the input already carries an
+      offset (fail-fast: zones belong to the input contract).
+    - An input WITHOUT an offset is interpreted in zone A (explicitly,
+      not as a parser preset); an input with an offset keeps
+      its offset.
+    - For a DST overlap (wall-clock time occurs twice) fold=0 applies:
+      the earlier instance. For a DST gap (wall-clock time does not exist)
+      the fold=0 semantics shift forward — both choices are
+      made here, not inherited from the library.
     """
 
     name: ClassVar[str] = "timestamp-parser"
@@ -224,7 +224,7 @@ class TimestampParserStage(PipelineStage[TimestampRequest, ParsedTimestamp]):
         ):
             if not name.strip():
                 raise EmptyInputError(field)
-            ZoneName(name)  # Konstruktur wirft UnknownZoneError
+            ZoneName(name)  # constructor throws UnknownZoneError
         try:
             datetime.fromisoformat(request.raw_timestamp)
         except ValueError as err:
@@ -233,8 +233,8 @@ class TimestampParserStage(PipelineStage[TimestampRequest, ParsedTimestamp]):
     def compute(self, request: TimestampRequest) -> ParsedTimestamp:
         parsed = datetime.fromisoformat(request.raw_timestamp)
         if parsed.tzinfo is None:
-            # Naiver Eingang: Zone A heftet sich an die wall-clock time,
-            # ohne umzurechnen (replace statt astimezone).
+            # Naive input: zone A attaches itself to the wall-clock time,
+            # without converting (replace instead of astimezone).
             parsed = parsed.replace(tzinfo=ZoneName(request.source_zone).info)
         return ParsedTimestamp(
             raw=request.raw_timestamp,
@@ -245,10 +245,10 @@ class TimestampParserStage(PipelineStage[TimestampRequest, ParsedTimestamp]):
 
 
 class ZoneConversionStage(PipelineStage[ParsedTimestamp, ConvertedTimestamp]):
-    """Stufe 2 — in die Zielzone umformen.
+    """Stage 2 — convert into the target zone.
 
-    Die Umformung ist `astimezone`: derselbe instant, andere wall-clock
-    time. Keine Arithmetik auf dem wall-clock-Wert (core/time Gebot 6).
+    The conversion is `astimezone`: the same instant, other wall-clock
+    time. No arithmetic on the wall-clock value (core/time rule 6).
     """
 
     name: ClassVar[str] = "zone-conversion"
@@ -263,11 +263,11 @@ class ZoneConversionStage(PipelineStage[ParsedTimestamp, ConvertedTimestamp]):
 
 
 class ResultCheckStage(PipelineStage[ConvertedTimestamp, ConvertedTimestamp]):
-    """Stufe 3 — Ergebnis prüfen: richtige Zone, kein Instant-Verlust.
+    """Stage 3 — check the result: right zone, no instant loss.
 
-    Der Instant-Vergleich läuft über UTC (python/idioms Durchgang 7
-    Gebot 3): über `astimezone(UTC)` verglichen, damit fold-Instanzen
-    und Zonen-Grenzen nicht tricksen.
+    The instant comparison runs over UTC (python/idioms pass 7
+    rule 3): compared via `astimezone(UTC)`, so that fold instances
+    and zone boundaries do not trick it.
     """
 
     name: ClassVar[str] = "result-check"
@@ -292,11 +292,11 @@ class ResultCheckStage(PipelineStage[ConvertedTimestamp, ConvertedTimestamp]):
 
 
 class OutputRenderStage(PipelineStage[ConvertedTimestamp, RenderedTimestamp]):
-    """Stufe 4 — ausgeben.
+    """Stage 4 — output.
 
-    Zwei Schreibweisen je Grenze (core/time Gebot 3): die maschinelle
-    Form endet kanonisch auf UTC mit `Z` (RFC-3339); die Menschen-Form
-    trägt den Offset der Zielzone und nennt die Zone beim Namen.
+    Two spellings per boundary (core/time rule 3): the machine
+    form ends canonically on UTC with `Z` (RFC-3339); the human form
+    carries the offset of the target zone and names the zone.
     """
 
     name: ClassVar[str] = "output-render"
@@ -318,15 +318,15 @@ class OutputRenderStage(PipelineStage[ConvertedTimestamp, RenderedTimestamp]):
 
 
 # ---------------------------------------------------------------------------
-# Die Pipeline — verkettet die Stufen in fester Reihenfolge
+# The pipeline — chains the stages in fixed order
 # ---------------------------------------------------------------------------
 
 
 class TimestampPipeline:
-    """Verkettet: Parsen → Umformen → Prüfen → Ausgeben.
+    """Chains: parse → convert → check → output.
 
-    Die Verkettung ist explizit typisiert (jeder Zwischentyp bekannt);
-    ein generischer Stufen-Loop bräuchte `Any`-Casts und bringt nichts.
+    The chaining is explicitly typed (every intermediate type known);
+    a generic stage loop would need `Any` casts and brings nothing.
     """
 
     def __init__(self) -> None:

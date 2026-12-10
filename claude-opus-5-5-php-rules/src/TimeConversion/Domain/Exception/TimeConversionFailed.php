@@ -7,8 +7,8 @@ namespace App\TimeConversion\Domain\Exception;
 use App\TimeConversion\Domain\Enum\ConversionStep;
 
 /**
- * Basis aller fachlich erwartbaren Fehler der Umrechnung. Der Rand (CLI, Demo) fängt genau diese
- * Klasse; Programmierfehler (TypeError, LogicException) laufen bewusst daran vorbei.
+ * Base of all domain-expected errors of the conversion. The edge (CLI, demo) catches exactly this
+ * class; programming errors (TypeError, LogicException) deliberately run past it.
  */
 abstract class TimeConversionFailed extends \DomainException
 {

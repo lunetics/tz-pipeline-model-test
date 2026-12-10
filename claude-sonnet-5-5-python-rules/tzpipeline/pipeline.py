@@ -1,4 +1,4 @@
-"""Die Kette: fester Ablauf aus fünf typisierten Stufen."""
+"""The chain: fixed flow of five typed stages."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from tzpipeline.stages import (
 
 @dataclass(frozen=True, slots=True)
 class TimezonePipeline:
-    """Eingabe validieren -> Quelle auflösen -> umformen -> prüfen -> ausgeben."""
+    """Validate input -> resolve source -> reformat -> verify -> output."""
 
     validate: InputValidationStage = field(default_factory=InputValidationStage)
     resolve: SourceResolutionStage = field(default_factory=SourceResolutionStage)
@@ -25,7 +25,7 @@ class TimezonePipeline:
     format: OutputFormattingStage = field(default_factory=OutputFormattingStage)
 
     def run(self, request: ConversionRequest) -> ConversionResult:
-        """Wirft einen `PipelineError` der ersten Stufe, die scheitert."""
+        """Throws a `PipelineError` from the first stage that fails."""
         return self.format(self.verify(self.convert(self.resolve(self.validate(request)))))
 
 
@@ -37,6 +37,6 @@ def convert_timestamp(
     gap_policy: GapPolicy = GapPolicy.REJECT,
     overlap_policy: OverlapPolicy = OverlapPolicy.REJECT,
 ) -> ConversionResult:
-    """Bequemer Einstieg mit der Standardkette."""
+    """Convenient entry point with the default chain."""
     request = ConversionRequest(timestamp, source_zone, target_zone, gap_policy, overlap_policy)
     return TimezonePipeline().run(request)

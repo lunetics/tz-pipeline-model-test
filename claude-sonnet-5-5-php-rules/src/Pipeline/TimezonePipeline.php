@@ -11,7 +11,7 @@ use App\Timezone\Stage\VerifyConversionStage;
 use App\Timezone\Value\RawRequest;
 use App\Timezone\Value\RenderedOutput;
 
-/** Die Standardkette: validieren/lesen → umformen → prüfen → ausgeben. */
+/** The default chain: validate/read → reformat → verify → output. */
 final class TimezonePipeline
 {
     /** @return Pipeline<RawRequest, RenderedOutput> */

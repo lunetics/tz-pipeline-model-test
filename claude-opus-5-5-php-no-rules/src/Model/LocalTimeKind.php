@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace TzPipeline\Model;
 
-/** Ergebnis der Auflösung einer Ortszeit; wird bis zur Ausgabe mitgeführt. */
+/** Result of resolving a local time; carried through to the output. */
 enum LocalTimeKind: string
 {
-    /** Die Ortszeit existiert genau einmal. */
+    /** The local time exists exactly once. */
     case Unique = 'unique';
-    /** Mehrdeutig; per Policy wurde der frühere Zeitpunkt gewählt. */
+    /** Ambiguous; the policy chose the earlier instant. */
     case AmbiguousEarlier = 'ambiguous-earlier';
-    /** Mehrdeutig; per Policy wurde der spätere Zeitpunkt gewählt. */
+    /** Ambiguous; the policy chose the later instant. */
     case AmbiguousLater = 'ambiguous-later';
 
     public function isAmbiguous(): bool

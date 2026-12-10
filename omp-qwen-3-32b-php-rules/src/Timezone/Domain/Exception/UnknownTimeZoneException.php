@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Timezone\Domain\Exception;
 
 /**
- * Der Zonenname ist kein bekannter Zeitzonen-Name (weder IANA noch fester Offset).
+ * The zone name is not a known timezone name (neither IANA nor fixed offset).
  */
 final class UnknownTimeZoneException extends PipelineException
 {

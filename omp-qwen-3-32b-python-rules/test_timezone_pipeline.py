@@ -72,8 +72,8 @@ class TestInvalidZone(unittest.TestCase):
         self.assertEqual(ctx.exception.zone, "Berlin/")
 
     def test_source_zone_is_validated_even_with_explicit_offset(self) -> None:
-        # Fail-fast: Zone A gehört zum Eingabevertrag, auch wenn der
-        # Offset den Zeitpunkt bereits eindeutig festlegt.
+        # Fail-fast: zone A belongs to the input contract, even when the
+        # offset already fixes the moment unambiguously.
         with self.assertRaises(UnknownZoneError):
             self.pipeline.run(TimestampRequest("2026-06-15T12:00:00+02:00", "Mars/Olympus", "UTC"))
 
@@ -86,14 +86,14 @@ class TestInvalidZone(unittest.TestCase):
 
 
 class TestDSTTransition(unittest.TestCase):
-    """Sommerzeit-Übergang: Überlap, Lücke und ein Tag ohne Mitternacht."""
+    """Summer-time transition: overlap, gap and a day without midnight."""
 
     def setUp(self) -> None:
         self.pipeline = TimestampPipeline()
 
     def test_naive_ambiguous_time_uses_earlier_instance(self) -> None:
-        # Berlin, 2026-10-25 02:30 tritt zweimal auf (DST-Ende um 03:00).
-        # Fachpolitik (DECISIONS.md D4): fold=0 — die frühere Instanz.
+        # Berlin, 2026-10-25 02:30 occurs twice (DST end at 03:00).
+        # Domain policy (DECISIONS.md D4): fold=0 — the earlier instance.
         result = self.pipeline.run(TimestampRequest("2026-10-25 02:30:00", "Europe/Berlin", "UTC"))
         self.assertEqual(result.canonical_utc, "2026-10-25T00:30:00Z")
 
@@ -106,18 +106,18 @@ class TestDSTTransition(unittest.TestCase):
         )
         self.assertEqual(earlier.canonical_utc, "2026-10-25T00:30:00Z")
         self.assertEqual(later.canonical_utc, "2026-10-25T01:30:00Z")
-        # Die beiden Instanzen liegen genau eine Stunde auseinander.
+        # The two instances lie exactly one hour apart.
         self.assertEqual(later.instant_utc - earlier.instant_utc, timedelta(hours=1))
 
     def test_naive_nonexistent_time_shifts_forward(self) -> None:
-        # Berlin, 2026-03-29 02:30 liegt in der DST-Lücke (02:00 -> 03:00).
-        # Fachpolitik (DECISIONS.md D4): vorwärts verschieben (fold=0).
+        # Berlin, 2026-03-29 02:30 lies in the DST gap (02:00 -> 03:00).
+        # Domain policy (DECISIONS.md D4): shift forward (fold=0).
         result = self.pipeline.run(TimestampRequest("2026-03-29 02:30:00", "Europe/Berlin", "UTC"))
         self.assertEqual(result.canonical_utc, "2026-03-29T01:30:00Z")
 
     def test_day_without_midnight(self) -> None:
-        # America/Santiago, 2026-09-06: die Umstellung liegt auf Mitternacht,
-        # 00:00 existiert an diesem Tag nicht (core/time Gebot 5).
+        # America/Santiago, 2026-09-06: the switch lies at midnight,
+        # 00:00 does not exist on this day (core/time rule 5).
         result = self.pipeline.run(
             TimestampRequest("2026-09-06 00:00:00", "America/Santiago", "UTC")
         )
@@ -125,7 +125,7 @@ class TestDSTTransition(unittest.TestCase):
 
 
 class TestDateOverflow(unittest.TestCase):
-    """Datumsüberlauf: ungültiger Kalendertag und Mitternachts-Grenzfall."""
+    """Date overflow: invalid calendar day and midnight edge case."""
 
     def setUp(self) -> None:
         self.pipeline = TimestampPipeline()
@@ -136,9 +136,9 @@ class TestDateOverflow(unittest.TestCase):
         self.assertEqual(ctx.exception.raw, "2026-02-30T12:00:00Z")
 
     def test_midnight_crossing_changes_the_date(self) -> None:
-        # 2026-10-26 00:30 +09:00 (Tokio) ist 2026-10-25 15:30 UTC; in
-        # Berlin (nach dem DST-Ende, +01:00) wird das 16:30 desselben
-        # Vortags — der Datumstag wandert über die Mitternacht.
+        # 2026-10-26 00:30 +09:00 (Tokyo) is 2026-10-25 15:30 UTC; in
+        # Berlin (after the DST end, +01:00) that becomes 16:30 of the
+        # same previous day — the date day moves across the midnight.
         result = self.pipeline.run(
             TimestampRequest("2026-10-26T00:30:00+09:00", "Asia/Tokyo", "Europe/Berlin")
         )
@@ -147,19 +147,19 @@ class TestDateOverflow(unittest.TestCase):
 
 
 class TestNaiveInterpretation(unittest.TestCase):
-    """Eingabe-Politik an der Grenze (core/time Gebot 3)."""
+    """Input policy at the boundary (core/time rule 3)."""
 
     def setUp(self) -> None:
         self.pipeline = TimestampPipeline()
 
     def test_naive_input_is_interpreted_in_source_zone(self) -> None:
-        # 12:00 wall-clock in Berlin (Sommerzeit, +02:00) = 10:00 UTC.
+        # 12:00 wall-clock in Berlin (summer time, +02:00) = 10:00 UTC.
         result = self.pipeline.run(TimestampRequest("2026-06-15 12:00:00", "Europe/Berlin", "UTC"))
         self.assertEqual(result.canonical_utc, "2026-06-15T10:00:00Z")
 
     def test_explicit_offset_wins_over_source_zone(self) -> None:
-        # Ein Eingang mit Offset bleibt in seinem Offset (+05:30), die
-        # Quellzone deutet nur, was ohne Offset ankommt.
+        # An input with an offset stays in its offset (+05:30); the
+        # source zone interprets only what arrives without an offset.
         result = self.pipeline.run(
             TimestampRequest("2026-06-15T12:00:00+05:30", "Europe/Berlin", "UTC")
         )
@@ -167,13 +167,13 @@ class TestNaiveInterpretation(unittest.TestCase):
 
 
 class TestEndToEnd(unittest.TestCase):
-    """Komfort- und Ausgabeformen der Pipeline über mehrere Zonen."""
+    """Convenience and output forms of the pipeline across several zones."""
 
     def test_berlin_to_london(self) -> None:
         result = TimestampPipeline().run(
             TimestampRequest("2026-07-01 09:00:00", "Europe/Berlin", "Europe/London")
         )
-        # Berlin +02:00 (CEST), London +01:00 (BST) am 1. Juli.
+        # Berlin +02:00 (CEST), London +01:00 (BST) on July 1.
         self.assertEqual(result.canonical_utc, "2026-07-01T07:00:00Z")
         self.assertEqual(result.human_readable, "2026-07-01 08:00:00+01:00 Europe/London")
         self.assertEqual(result.instant_utc, datetime(2026, 7, 1, 7, 0, tzinfo=UTC))
@@ -182,13 +182,13 @@ class TestEndToEnd(unittest.TestCase):
         result = TimestampPipeline().run(
             TimestampRequest("2026-01-15 10:00:00", "Europe/Berlin", "UTC")
         )
-        # Menschen-Form nennt die Zone, maschinelle Form endet auf Z.
+        # Human form names the zone, machine form ends on Z.
         self.assertTrue(result.human_readable.endswith(" UTC"))
         self.assertTrue(result.canonical_utc.endswith("Z"))
 
 
 class TestStageInvariants(unittest.TestCase):
-    """Invarianten der Value-Types und der Prüf-Stufe."""
+    """Invariants of the value types and the check stage."""
 
     def _parsed(self) -> ParsedTimestamp:
         return ParsedTimestamp(

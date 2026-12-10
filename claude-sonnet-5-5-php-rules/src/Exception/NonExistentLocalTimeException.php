@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timezone\Exception;
 
-/** DST gap: Die wall-clock time gibt es in der Zone nicht (Vorstellung der Uhr). */
+/** DST gap: the wall-clock time does not exist in the zone (clock spring-forward). */
 final class NonExistentLocalTimeException extends PipelineException
 {
     public function __construct(public readonly string $timestamp, public readonly string $zone)

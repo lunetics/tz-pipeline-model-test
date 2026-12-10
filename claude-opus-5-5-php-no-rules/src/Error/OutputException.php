@@ -6,7 +6,7 @@ namespace TzPipeline\Error;
 
 use TzPipeline\Stage\StageId;
 
-/** Fehler in Stufe 4 (ausgeben): Ergebnis ist im Ausgabeformat nicht darstellbar. */
+/** Error in stage 4 (output): result is not representable in the output format. */
 final class OutputException extends PipelineException
 {
     #[\Override]

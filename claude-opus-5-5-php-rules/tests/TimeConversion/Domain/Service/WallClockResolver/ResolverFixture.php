@@ -11,7 +11,7 @@ use App\TimeConversion\Domain\Service\WallClockResolver;
 use App\TimeConversion\Domain\ValueObject\IanaTimeZone;
 use App\TimeConversion\Domain\ValueObject\ResolvedWallClock;
 
-/** Ruft den WallClockResolver mit Text-Eingaben auf, wie Stufe 1 es tut. */
+/** Calls the WallClockResolver with text inputs, as stage 1 does. */
 final class ResolverFixture
 {
     public static function resolve(

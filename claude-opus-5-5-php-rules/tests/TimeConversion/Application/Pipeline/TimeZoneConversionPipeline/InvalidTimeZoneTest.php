@@ -11,7 +11,7 @@ use App\TimeConversion\Domain\Enum\ConversionStep;
 use App\TimeConversion\Domain\Exception\InvalidTimeZone;
 use App\TimeConversion\Domain\Exception\InvalidTimeZoneReason;
 
-/** Pflichtkategorie „ungültige Zeitzone“. */
+/** Required category "invalid time zone". */
 final class InvalidTimeZoneTest extends TestCase
 {
     #[Test]

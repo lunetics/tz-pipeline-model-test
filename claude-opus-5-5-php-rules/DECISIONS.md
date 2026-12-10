@@ -1,248 +1,248 @@
-# Entscheidungen
+# Decisions
 
-One-Shot ohne Rückfragen: Jede offene Frage ist hier entschieden und begründet. Regelwerk:
-`~/Projekte/master-rules` (Kanon-Stand 2026-12-09), angewandt mit `core/*` und dem `php/`-Arm. Die
-Anwendbarkeit je Datei steht unten im Abschnitt „Regelwerk“.
+One-shot without follow-up questions: every open question is decided and justified here. Ruleset:
+`~/Projekte/master-rules` (canon state 2026-12-09), applied with `core/*` and the `php/` arm. The
+applicability per file stands in the section "Ruleset" below.
 
-Messungen, auf die sich Entscheidungen stützen, liefen mit PHP 8.5.4 auf dem Host (Ubuntu-Build mit
-System-tzdata). Gegengeprüft wurde mit PHP 8.3.37 im Image `php:8.3-cli` (gebündelte tz-Datenbank 2026.1).
+Measurements that decisions rest on ran with PHP 8.5.4 on the host (Ubuntu build with
+system-tzdata). Cross-checked with PHP 8.3.37 in the image `php:8.3-cli` (bundled tz database 2026.1).
 
-## Fachliche Entscheidungen
+## Domain decisions
 
-### D1 Eingang: Ortszeit ohne Offset plus IANA-Zone als getrenntes Argument
-**Entscheidung:** Der Zeitstempel ist eine wall-clock time der Quellzone (`2026-03-29 02:30:00`), die Zone
-kommt ausschließlich aus dem Argument `Quellzone`. Ein Zeitstempel mit Offset oder Zone wird mit
-`MalformedTimestamp(CarriesOffset)` abgewiesen.
-**Begründung:** Die Aufgabe nimmt den Zeitstempel „in Zone A“ entgegen; das ist nach core/time §Arten eine
-wall-clock time plus Zone, kein instant. Nach core/time Gebot 3 wird ein Eingang ohne Offset ausdrücklich in
-einer benannten Zone gedeutet, als Politik an der Grenze. Ein Offset im Text stäche das Zonen-Argument in
-PHP still aus (php/idioms Gebot 27), dann gäbe es zwei Quellen für dieselbe Information.
+### D1 Input: wall clock time without offset plus IANA zone as a separate argument
+**Decision:** the timestamp is a wall-clock time of the source zone (`2026-03-29 02:30:00`), the zone
+comes exclusively from the argument `Quellzone`. A timestamp with offset or zone is rejected with
+`MalformedTimestamp(CarriesOffset)`.
+**Rationale:** the assignment takes the timestamp "in zone A"; per core/time §Arten that is a
+wall-clock time plus zone, no instant. Per core/time rule 3 an input without offset is expressly
+interpreted in a named zone, as policy at the edge. An offset in the text would silently push the
+zone argument aside (php/idioms rule 27), then there would be two sources for the same information.
 
-### D2 Genau eine Schreibweise: `YYYY-MM-DD HH:MM:SS`, streng gelesen
-**Entscheidung:** Kein `T`-Trenner, keine Sekundenbruchteile, keine Schaltsekunde, kein `24:00:00`, kein
-Leerraum um den Wert. Gelesen wird mit `createFromFormat('!Y-m-d H:i:s')`. Abgewiesen wird bei einem Fehler,
-bei einer Warnung aus `getLastErrors()` und wenn die Rückformatierung nicht exakt die Eingabe ergibt.
-**Begründung:** Gemessen: `createFromFormat` nimmt `2026-3-29 2:30:00` ohne Meldung an und rollt
-`2026-02-31` sowie `24:00:00` mit bloßer Warnung in den Folgemonat bzw. Folgetag. Ohne die beiden
-Zusatzprüfungen gäbe es also stille Zweitschreibweisen und still verschobene Werte (core/design Gebot 4,
-php/stack Zeile „Datum aus festem Format“). Eine einzige Schreibweise hält die Testfläche klein
-(core/testing Gebot 1, input channels). Der Parser ist eine eigene Klasse (`LocalDateTimeParser`), damit
-das Value Object nur Werte hält.
+### D2 Exactly one spelling: `YYYY-MM-DD HH:MM:SS`, read strictly
+**Decision:** no `T` separator, no fractional seconds, no leap second, no `24:00:00`, no whitespace
+around the value. Read with `createFromFormat('!Y-m-d H:i:s')`. Rejected on an error, on a warning
+from `getLastErrors()`, and when the reformatting does not yield the input exactly.
+**Rationale:** measured: `createFromFormat` accepts `2026-3-29 2:30:00` without complaint and rolls
+`2026-02-31` as well as `24:00:00` into the next month or next day with a mere warning. Without the
+two extra checks there would be silent second spellings and silently shifted values (core/design rule 4,
+php/stack line "Datum aus festem Format"). One single spelling keeps the test surface small
+(core/testing rule 1, input channels). The parser is its own class (`LocalDateTimeParser`) so the
+value object only holds values.
 
-### D3 Wertebereich Jahr 0001 bis 9999
-**Entscheidung:** Eingang und Ausgang sind auf vierstellige Jahre ab 0001 begrenzt. Ein korrektes Ergebnis
-außerhalb (etwa `9999-12-31 23:00 UTC` → Tokio = Jahr 10000) bricht in Stufe 4 mit
-`UnrepresentableResult(YearOutOfRange)` ab.
-**Begründung:** RFC 3339 kennt nur `4DIGIT` als Jahr, und `checkdate()` lehnt Jahr 0 ab. Ein fünfstelliges
-Jahr auszugeben hieße, das deklarierte Ausgabeformat zu verletzen.
+### D3 Value range year 0001 to 9999
+**Decision:** input and output are limited to four-digit years from 0001. A correct result
+outside (e.g. `9999-12-31 23:00 UTC` → Tokyo = year 10000) breaks in stage 4 with
+`UnrepresentableResult(YearOutOfRange)`.
+**Rationale:** RFC 3339 knows only `4DIGIT` as year, and `checkdate()` rejects year 0. Emitting a
+five-digit year would mean violating the declared output format.
 
-### D4 Zonen: nur kanonische IANA-Namen, exakt geschrieben
-**Entscheidung:** Angenommen wird nur, was exakt in `DateTimeZone::listIdentifiers()` steht. Abgewiesen
-wird mit typisiertem Grund: unbekannt (auch veraltete Aliase), fester Offset (`+02:00`, `GMT+2`),
-Abkürzung (`CEST`, `Z`), andere Schreibweise eines gültigen Namens (`europe/berlin`, ` Europe/Berlin`).
-Bei der anderen Schreibweise steht der kanonische Name als Vorschlag in der Meldung.
-**Begründung:** Ein Offset ist keine Zone und kennt keine Umstellung (core/time §Arten), eine Abkürzung
-benennt nur einen Offset. Gemessen: `new DateTimeZone(' Europe/Berlin')` entfernt den Leerraum still,
-`new DateTimeZone('europe/berlin')` wird angenommen, aber nicht normalisiert (`getName()` bleibt
-kleingeschrieben). Wer auf den Konstruktor vertraut, hätte also stille Zweitschreibweisen. Ein Name je Zone
-entspricht core/time Gebot 1.
+### D4 Zones: only canonical IANA names, spelled exactly
+**Decision:** accepted is only what stands exactly in `DateTimeZone::listIdentifiers()`. Rejected
+with a typed reason: unknown (including outdated aliases), fixed offset (`+02:00`, `GMT+2`),
+abbreviation (`CEST`, `Z`), other spelling of a valid name (`europe/berlin`, ` Europe/Berlin`).
+With the other spelling the canonical name stands as a suggestion in the message.
+**Rationale:** an offset is not a zone and knows no transition (core/time §Arten), an abbreviation
+names only an offset. Measured: `new DateTimeZone(' Europe/Berlin')` removes the whitespace silently,
+`new DateTimeZone('europe/berlin')` is accepted but not normalized (`getName()` stays
+lowercase). Whoever trusted the constructor would have silent second spellings. One name per zone
+corresponds to core/time rule 1.
 
-### D5 DST gap und DST overlap: ausdrückliche Politik, Voreinstellung „abweisen“
-**Entscheidung:** Fällt die Ortszeit in eine Lücke, gilt `GapPolicy`: `Reject` (Voreinstellung) oder
-`ShiftForward` (um die Lückenlänge vorwärts, also 02:30 → 03:30). Kommt sie zweimal vor, gilt
-`OverlapPolicy`: `Reject` (Voreinstellung), `Earlier` oder `Later`. Die getroffene Wahl steht im Ergebnis
-(`WallClockResolution`) und in der Ausgabe („Deutung“).
-**Begründung:** core/time Gebot 7: Mehrdeutigkeit wird dort entschieden, wo sie entsteht, und die Wahl wird
-festgehalten. Die Voreinstellung eines Parsers ist keine Fachpolitik; PHPs Konstruktor, `setTime()` und
-`modify()` wählen im Overlap verschieden, und der Gap wirft nicht. „Abweisen“ als Voreinstellung folgt
-PEP 20 („refuse the temptation to guess“). `ShiftForward` ist dieselbe Deutung wie `java.time` und RFC 5545.
+### D5 DST gap and DST overlap: explicit policy, default "reject"
+**Decision:** if the wall clock falls into a gap, `GapPolicy` applies: `Reject` (default) or
+`ShiftForward` (forward by the gap length, i.e. 02:30 → 03:30). If it occurs twice,
+`OverlapPolicy` applies: `Reject` (default), `Earlier` or `Later`. The choice made stands in the result
+(`WallClockResolution`) and in the output ("Deutung").
+**Rationale:** core/time rule 7: ambiguity is decided where it arises, and the choice is recorded.
+The default of a parser is no domain policy; PHP's constructor, `setTime()` and
+`modify()` choose differently in the overlap, and the gap does not throw. "Reject" as default follows
+PEP 20 ("refuse the temptation to guess"). `ShiftForward` is the same interpretation as `java.time` and RFC 5545.
 
-### D6 Erkennung von Lücke und Überlappung über die Übergangstabelle
-**Entscheidung:** `WallClockResolver` holt per `getTransitions()` die Offset-Abschnitte um die Ortszeit
-herum (±2 Tage). Für jeden Abschnitt bildet er „Ortszeit minus Offset“. Gültig ist ein Kandidat, der in
-seinem eigenen Abschnitt liegt: einer = eindeutig, keiner = Lücke, zwei = Überlappung.
-**Begründung:** Das Verfahren hängt an keiner Parser-Voreinstellung und deckt jede Form ab, auch halbe
-Stunden (Lord Howe), einen Tag ohne Mitternacht (Santiago) und einen ganz übersprungenen Tag (Samoa
-2011-12-30). Prior Art nach core/design Gebot 3: Die Plattform liefert Übergänge
-(`DateTimeZone::getTransitions`), aber keine API, die Gap/Overlap ausdrücklich meldet. Deshalb ist der
-Resolver Eigenbau auf Plattform-Bausteinen. Der Radius von 2 Tagen ist größer als der weiteste
-Offset-Abstand (26 h).
+### D6 Detection of gap and overlap via the transition table
+**Decision:** `WallClockResolver` fetches the offset periods around the wall clock via
+`getTransitions()` (±2 days). For every period it forms "wall clock minus offset". A candidate is
+valid if it lies within its own period: one = unique, none = gap, two = overlap.
+**Rationale:** the procedure hangs on no parser default and covers every form, including half
+hours (Lord Howe), a day without midnight (Santiago) and an entirely skipped day (Samoa
+2011-12-30). Prior art per core/design rule 3: the platform provides transitions
+(`DateTimeZone::getTransitions`), but no API that reports gap/overlap expressly. Therefore the
+resolver is a self-build on platform parts. The radius of 2 days is larger than the widest
+offset distance (26 h).
 
-### D7 Leere Eingabe: nur Leerraum zählt als leer, sonst wird nichts getrimmt
-**Entscheidung:** Ein Feld, das nach `trim()` leer ist, ergibt `EmptyInput` mit dem Feldnamen. Leerraum um
-einen sonst gefüllten Wert wird nicht entfernt, sondern vom Parser abgewiesen. Bei mehreren leeren Feldern
-nennt der Fehler das erste in Reihenfolge Zeitstempel, Quellzone, Zielzone.
-**Begründung:** „Leer“ soll den treffenden Fehler liefern, nicht „falsches Format“. Stilles Trimmen wäre
-eine zweite Schreibweise an der Prüfung vorbei (core/design Gebot 4).
+### D7 Empty input: only whitespace counts as empty, nothing else is trimmed
+**Decision:** a field that is empty after `trim()` yields `EmptyInput` with the field name. Whitespace around
+an otherwise filled value is not removed but rejected by the parser. With several empty fields
+the error names the first in order timestamp, source zone, target zone.
+**Rationale:** "empty" should deliver the fitting error, not "wrong format". Silent trimming would be
+a second spelling past the check (core/design rule 4).
 
-### D8 Ausgabe: RFC 9557 für Ortszeiten, RFC 3339 mit `Z` für den instant
-**Entscheidung:** Quelle und Ziel erscheinen als `2027-01-01T07:30:00+09:00[Asia/Tokyo]` (RFC-3339-Zeitstempel
-mit Offset plus IANA-Name in Klammern, RFC 9557). Den instant gibt es zusätzlich als
+### D8 Output: RFC 9557 for wall clocks, RFC 3339 with `Z` for the instant
+**Decision:** source and target appear as `2027-01-01T07:30:00+09:00[Asia/Tokyo]` (RFC-3339 timestamp
+with offset plus IANA name in brackets, RFC 9557). The instant exists additionally as
 `2026-12-31T22:30:00Z`.
-**Begründung:** core/time Gebot 3: Eine Ausgabe für Menschen darf den Offset einer benannten Zone tragen,
-wenn sie die Zone nennt; RFC 9557 ist genau diese Form. Die Maschinenform ist kanonisch UTC mit `Z`. Der
-Offset hält Ortszeiten im Overlap auseinander (02:30+02:00 und 02:30+01:00).
+**Rationale:** core/time rule 3: an output for humans may carry the offset of a named zone
+when it names the zone; RFC 9557 is exactly this form. The machine form is canonical UTC with `Z`. The
+offset keeps wall clocks in the overlap apart (02:30+02:00 and 02:30+01:00).
 
-### D9 Nicht darstellbares Ergebnis abweisen statt kürzen
-**Entscheidung:** Ein Offset mit Sekundenanteil (historische Ortszeit, z. B. Berlin 1850 `+00:53:28`) bricht
-in Stufe 4 mit `UnrepresentableResult(OffsetWithSeconds)` ab.
-**Begründung:** Gemessen: PHPs Formatzeichen `P` schreibt `+00:53`, also einen Moment 28 s neben dem
-richtigen. Eine stille Kürzung wäre eine falsche Ausgabe ohne Fehler.
+### D9 Reject an unrepresentable result instead of truncating
+**Decision:** an offset with seconds (historical wall clock, e.g. Berlin 1850 `+00:53:28`) breaks
+in stage 4 with `UnrepresentableResult(OffsetWithSeconds)`.
+**Rationale:** measured: PHP's format character `P` writes `+00:53`, i.e. a moment 28 s next to the
+right one. A silent truncation would be a wrong output without error.
 
-### D10 Datumswechsel ganzzahlig rechnen
-**Entscheidung:** Stufe 3 zählt die Kalendertage zwischen Quell- und Zieldatum als Differenz zweier
-Tagesnummern, gerechnet aus `(timestamp + offset)` mit nach unten gerundeter Ganzzahldivision. Das
-Ergebnis liegt zwischen −2 und +2.
-**Begründung:** Das ist unabhängig vom Jahresbereich (auch Jahr 10000 bekommt eine Nummer, bevor Stufe 4
-es abweist) und von jeder Prozesszone. ±2 ist real: `Pacific/Kiritimati` (+14:00) nach `Pacific/Pago_Pago`
+### D10 Compute the date change with integers
+**Decision:** stage 3 counts the calendar days between source and target date as the difference of two
+day numbers, computed from `(timestamp + offset)` with floor-rounded integer division. The
+result lies between −2 and +2.
+**Rationale:** that is independent of the year range (even year 10000 gets a number, before stage 4
+rejects it) and of every process zone. ±2 is real: `Pacific/Kiritimati` (+14:00) to `Pacific/Pago_Pago`
 (−11:00).
 
-## Struktur-Entscheidungen
+## Structure decisions
 
-### D11 Vier Stufen-Klassen, ausgeschriebene statt generische Verkettung
-**Entscheidung:** Jede Stufe ist eine `final readonly`-Klasse mit `validate(In): void` und
-`process(In): Out`; `process()` ruft zuerst `validate()` auf. `TimeZoneConversionPipeline::run()` verkettet
-die vier Aufrufe ausdrücklich. Es gibt kein gemeinsames `Stage`-Interface.
-**Begründung:** Jede Übergabe hat einen eigenen Typ (`ValidatedRequest` → `ConvertedTimestamp` → …). PHP
-hat keine Generics, ein gemeinsames Interface müsste `object` annehmen und zur Laufzeit per `instanceof`
-prüfen. Das wären schwächere Typen für eine Gleichförmigkeit, die niemand braucht (core/design Gebot 1).
-Der Pipe-Operator `|>` würde PHP 8.5 verlangen, zugesagt ist 8.3. `validate()` ist öffentlich, damit jeder
-Validator für sich testbar ist.
+### D11 Four stage classes, written-out instead of generic chaining
+**Decision:** every stage is a `final readonly` class with `validate(In): void` and
+`process(In): Out`; `process()` calls `validate()` first. `TimeZoneConversionPipeline::run()` chains
+the four calls expressly. There is no common `Stage` interface.
+**Rationale:** every handoff has its own type (`ValidatedRequest` → `ConvertedTimestamp` → …). PHP
+has no generics, a common interface would have to accept `object` and check via `instanceof` at runtime.
+Those would be weaker types for a uniformity nobody needs (core/design rule 1).
+The pipe operator `|>` would require PHP 8.5, promised is 8.3. `validate()` is public, so every
+validator is testable on its own.
 
-### D12 Validatoren als Methode der Stufe, nicht als eigene Klassen
-**Entscheidung:** Der Validator einer Stufe ist deren Methode `validate()`, keine eigene Klasse.
-**Begründung:** Deletion-Test (core/design Gebot 1): Eine Validator-Klasse je Stufe würde nur von dieser
-Stufe aufgerufen und hätte keine kleinere Schnittstelle. Sie wäre eine Indirektion ohne eigenen Inhalt. Die
-Pflicht „Validatoren für jede Stufe“ erfüllt die Methode, und die Tests rufen sie direkt mit manipulierter
-Eingabe auf.
+### D12 Validators as a method of the stage, not as own classes
+**Decision:** the validator of a stage is its method `validate()`, no own class.
+**Rationale:** deletion test (core/design rule 1): a validator class per stage would only be called
+by that stage and would have no smaller interface. It would be an indirection without own content. The
+obligation "validators for every stage" the method fulfills, and the tests call it directly with manipulated
+input.
 
-### D13 Fehler als typisierte Exceptions mit maschinenlesbarem Grund
-**Entscheidung:** Hierarchie `TimeConversionFailed` (abstrakt, `step(): ConversionStep`) ← `InvalidInput`
-(Stufe 1) ← konkrete Klassen. Jede Klasse trägt ihren Grund als Enum (`reason`/`defect`/`field`). Der Rand
-fängt nur `TimeConversionFailed`. Es gibt keinen Result-Typ.
-**Begründung:** php/idioms Gebot 10 (werfen, nicht loggen) und Gebot 11 (Rand fängt Erwartbares,
-Programmierfehler laufen durch); php/architecture Gebot 3 (kein nacktes `\Exception`). Der Grund als Enum
-lässt Negativtests den richtigen Grund prüfen, nicht nur „hat geworfen“ (core/testing Gebot 3). PHP hat
-keine Summentypen; ein Result-Typ wäre hier eine Parallelwelt zu den Exceptions der Plattform.
+### D13 Errors as typed exceptions with a machine-readable reason
+**Decision:** hierarchy `TimeConversionFailed` (abstract, `step(): ConversionStep`) ← `InvalidInput`
+(stage 1) ← concrete classes. Every class carries its reason as an enum (`reason`/`defect`/`field`). The edge
+catches only `TimeConversionFailed`. There is no result type.
+**Rationale:** php/idioms rule 10 (throw, not log) and rule 11 (edge catches the expected,
+programming errors run through); php/architecture rule 3 (no naked `\Exception`). The reason as an enum
+lets negative tests check the right reason, not only "threw" (core/testing rule 3). PHP has
+no sum types; a result type would be a parallel world to the platform's exceptions.
 
-### D14 Schichten im lite-Zuschnitt, ohne Infrastructure
-**Entscheidung:** `src/TimeConversion/{Domain,Application,UserInterface}`, Namensraum
-`App\TimeConversion\<Layer>`. Die Domain kennt die Pipeline nicht. Ausnahme: `ConversionStep` liegt in der
-Domain, weil jeder Fehler seinen fachlichen Schritt nennt.
-**Begründung:** php/architecture Gebote 1–3, lite-Profil (Tool-Projekt). Es gibt keine Persistenz und keine
-externen Systeme, also auch keine Infrastructure-Schicht und keine Ports.
+### D14 Layers in the lite cut, without infrastructure
+**Decision:** `src/TimeConversion/{Domain,Application,UserInterface}`, namespace
+`App\TimeConversion\<Layer>`. The domain does not know the pipeline. Exception: `ConversionStep` lies in the
+domain, because every error names its domain step.
+**Rationale:** php/architecture rules 1–3, lite profile (tool project). There is no persistence and no
+external systems, thus also no infrastructure layer and no ports.
 
-### D15 `demo.php` ist zugleich die Kommandozeile
-**Entscheidung:** Ohne Argumente laufen 17 Szenarien, mit Argumenten wird eine Umrechnung ausgeführt. Die
-Szenarien laufen durch denselben Adapter (`ConvertCommand`) und deklarieren ihren Exit-Code; weicht einer
-ab, endet die Demo mit Exit 1. Optionen gibt es nur in der Form `--name=WERT`.
-**Begründung:** Ein echtes Programm nimmt den Zeitstempel entgegen; die Demo zeigt dabei gleich den
-Aufruf. Ein Weg statt zweier hält die Testfläche klein. Eine Optionsform ist eine Schreibweise; die Form
-mit Leerzeichen wird als Fehlbedienung gemeldet, nicht still anders gedeutet. Der Adapter gibt ein
-`CommandOutcome` zurück, statt selbst zu schreiben, damit Tests ohne Unterprozess auskommen
-(php/architecture Gebot 6, dünner Adapter).
+### D15 `demo.php` is the command line at the same time
+**Decision:** without arguments 17 scenarios run, with arguments one conversion is executed. The
+scenarios run through the same adapter (`ConvertCommand`) and declare their exit code; if one
+deviates, the demo ends with exit 1. Options exist only in the form `--name=VALUE`.
+**Rationale:** a real program takes the timestamp; the demo shows the
+call at the same time. One way instead of two keeps the test surface small. One option form is one spelling; the form
+with space is reported as misoperation, not silently interpreted differently. The adapter returns a
+`CommandOutcome` instead of writing itself, so tests do without a subprocess
+(php/architecture rule 6, thin adapter).
 
-### D16 Prozesszone UTC, Warnungen werden Exceptions, eigener Autoloader
-**Entscheidung:** `bootstrap.php` setzt `date_default_timezone_set('UTC')`, wandelt jede gemeldete Warnung
-oder Notice in eine `ErrorException` und registriert einen PSR-4-Lader `App\` → `src/`.
-**Begründung:** core/time Gebot 4 (Prozesszone UTC). Kein Ergebnis hängt davon ab, das prüft
-`ProcessZoneTest` unter drei fremden Prozesszonen. Ohne Composer gibt es kein Autoload; der Lader hat sechs
-Zeilen. Warnungen als Exceptions verhindern stilles Weiterlaufen.
+### D16 Process zone UTC, warnings become exceptions, own autoloader
+**Decision:** `bootstrap.php` sets `date_default_timezone_set('UTC')`, turns every reported warning
+or notice into an `ErrorException` and registers a PSR-4 loader `App\` → `src/`.
+**Rationale:** core/time rule 4 (process zone UTC). No result depends on it, `ProcessZoneTest` checks that
+under three foreign process zones. Without Composer there is no autoload; the loader has six
+lines. Warnings as exceptions prevent silent continuing.
 
-## Test-Entscheidungen
+## Test decisions
 
-### D17 Eigenes Mini-Harness und Negativkontrolle statt „rot vorher“
-**Entscheidung:** `tests/Harness`: `#[Test]`-Attribut, ausschließlich strikte Vergleiche (`===`),
-`assertThrows()` gibt die Exception für die Grundprüfung zurück. Rot sind: verfehlte Erwartung, jeder andere
-Wurf, ein Test ohne Assertion, ein Test, der die Prozesszone verändert hinterlässt, und ein Lauf ohne
-gefundene Tests. Testklassen werden automatisch gefunden (`<Name>Test.php`). Weil Code und Tests im
-One-Shot zusammen entstanden, gibt es keinen roten Lauf vorher. Ersatz ist eine Negativkontrolle
-(core/testing Gebot 4): 13 gezielte Fehler in einer Wegwerfkopie, etwa vertauschte Overlap-Wahl, Lücke
-mit falschem Offset verschoben, Abrundung vor 1970 entfernt, µs-Vergleich entfernt, Zonen- und
-Formatprüfungen entfernt.
-**Ergebnis:** 12 von 13 machen die Suite rot. Die erste Runde fand dabei eine echte Lücke: Die Tageszählung
-vor 1970 war nur mit Fällen getestet, in denen sich der Rundungsfehler beider Seiten aufhebt. Ergänzt sind
-seitdem exakt Mitternacht 1960 und der Wechsel über 1970-01-01. Die eine überlebende Mutation (`>=` → `>`
-am Lückenende im Resolver) ist verhaltensgleich: Diese Zeile wird nur bei null Kandidaten erreicht, und
-genau das Lückenende hat immer einen Kandidaten.
-**Begründung:** Die Sprachvorgabe verlangt ein eigenes Harness ohne Abhängigkeiten. Die Strenge-Regeln
-entsprechen den PHPUnit-Pflicht-Flags aus php/testing Gebot 5 (`failOnRisky` usw.) und core/testing
-Gebot 6 (strikter Vergleich). Die automatische Testfindung verhindert, dass eine Testklasse still aus dem
-Lauf fällt (Vakuum-Wahrheit, core/testing Gebot 1).
+### D17 Own mini harness and negative control instead of "red before"
+**Decision:** `tests/Harness`: `#[Test]` attribute, exclusively strict comparisons (`===`),
+`assertThrows()` returns the exception for the reason check. Red are: missed expectation, any other
+throw, a test without assertion, a test that leaves the process zone changed, and a run without
+found tests. Test classes are found automatically (`<Name>Test.php`). Because code and tests arose
+together in the one-shot, there is no red run before. Replacement is a negative control
+(core/testing rule 4): 13 targeted faults in a throwaway copy, e.g. swapped overlap choice, gap
+shifted with wrong offset, rounding before 1970 removed, µs comparison removed, zone and
+format checks removed.
+**Result:** 12 of 13 make the suite red. The first round found a real gap: the day counting
+before 1970 was tested only with cases in which the rounding error of both sides cancels out. Added
+since then are exactly midnight 1960 and the crossing over 1970-01-01. The one surviving mutation (`>=` → `>`
+at the gap end in the resolver) is behavior-identical: this line is only reached with zero candidates, and
+exactly the gap end always has a candidate.
+**Rationale:** the language requirement demands an own harness without dependencies. The strictness rules
+correspond to the PHPUnit mandatory flags from php/testing rule 5 (`failOnRisky` etc.) and core/testing
+rule 6 (strict comparison). The automatic test finding prevents a test class from silently falling out of
+the run (vacuous truth, core/testing rule 1).
 
-### D18 Testdaten aus den echten Vorstufen; Pipeline-Tests je Pflichtkategorie
-**Entscheidung:** Stufen-Tests bauen ihre Eingabe über die echten Vorstufen (`PipelineFixture`) und
-verändern für Negativfälle gezielt ein Feld. Die Ende-zu-Ende-Tests sind nach den vier Pflichtkategorien
-geschnitten (`InvalidTimeZoneTest`, `DstTransitionTest`, `MidnightRolloverTest`, `EmptyInputTest`) und
-liegen unter `TimeZoneConversionPipeline/`.
-**Begründung:** core/testing Gebot 1 (Gegenstück aus dem Original, nicht aus der Erwartung). Die Zuordnung
-Anforderung → Testname ergibt sich so direkt (core/testing Gebot 2; Tabelle in der README).
+### D18 Test data from the real previous stages; pipeline tests per required category
+**Decision:** stage tests build their input via the real previous stages (`PipelineFixture`) and
+change one field on purpose for negative cases. The end-to-end tests are cut by the four required
+categories (`InvalidTimeZoneTest`, `DstTransitionTest`, `MidnightRolloverTest`, `EmptyInputTest`) and
+lie under `TimeZoneConversionPipeline/`.
+**Rationale:** core/testing rule 1 (counterpart from the original, not from the expectation). The mapping
+requirement → test name results directly from this (core/testing rule 2; table in the README).
 
-### D19 Abhängigkeit von der tz-Datenbank
-**Entscheidung:** Die Ergebnisse folgen der tz-Datenbank der PHP-Installation. Die Tests nutzen Daten, deren
-Regeln seit Jahren feststehen (EU-Umstellung, US-Umstellung, Chile seit 2019, Lord Howe, Samoa 2011).
-**Begründung:** Die IANA-Datenbank sagt Zukunft nur voraus („current predictions will be incorrect after
-future governments change the rules“, zitiert in core/time). Ändert ein Staat seine Regeln für 2026, kann ein
-Test mit neuer tzdata rot werden. Das ist dann ein richtiger Befund, kein Fehler des Codes.
+### D19 Dependence on the tz database
+**Decision:** the results follow the tz database of the PHP installation. The tests use data whose
+rules have stood for years (EU switch, US switch, Chile since 2019, Lord Howe, Samoa 2011).
+**Rationale:** the IANA database predicts the future only ("current predictions will be incorrect after
+future governments change the rules", quoted in core/time). If a state changes its rules for 2026, a
+test can turn red with new tzdata. That is then a real finding, no error of the code.
 
-## Werkzeug-Entscheidung
+## Tool decision
 
-### D20 Mago als optionales Gate (`mago.toml`), nicht Teil des Laufs
-**Entscheidung:** `mago.toml` folgt der Skeleton-Vorlage (php-version 8.3, Idiom-Gates auf `error`,
-`check-throws`). `mago fmt --check`, `mago lint` und `mago analyze` sind sauber. Begründete Abweichungen:
-- `unchecked-exceptions = ["Error", "LogicException"]`: ungeprüft sind nur Programmierfehler (php/quality
-  Gebot 6, kleine begründete Liste).
-- `unhandled-thrown-type` ist für `tests/` ignoriert: Tests werfen absichtlich, und der Runner fängt jeden
-  Wurf als roten Test.
-- Drei inline-`@mago-expect lint:excessive-parameter-list` (`LocalDateTime` mit sechs Kalenderfeldern, das
-  flache Ausgabe-DTO `FormattedConversion`), jeweils mit Begründungszeile (php/quality Gebot 4).
+### D20 Mago as an optional gate (`mago.toml`), not part of the run
+**Decision:** `mago.toml` follows the skeleton template (php-version 8.3, idiom gates on `error`,
+`check-throws`). `mago fmt --check`, `mago lint` and `mago analyze` are clean. Justified deviations:
+- `unchecked-exceptions = ["Error", "LogicException"]`: unchecked are only programming errors (php/quality
+  rule 6, small justified list).
+- `unhandled-thrown-type` is ignored for `tests/`: tests throw on purpose, and the runner catches every
+  throw as a red test.
+- Three inline `@mago-expect lint:excessive-parameter-list` (`LocalDateTime` with six calendar fields, the
+  flat output DTO `FormattedConversion`), each with a rationale line (php/quality rule 4).
 
-**Begründung:** Die Sprachvorgabe verbietet Abhängigkeiten. PHPStan bräuchte Composer, Mago ist ein
-einzelnes Binary außerhalb des Projekts. `verify.sh` braucht es nicht.
+**Rationale:** the language requirement forbids dependencies. PHPStan would need Composer, Mago is a
+single binary outside the project. `verify.sh` does not need it.
 
-## Regelwerk: was gilt, was nicht
+## Ruleset: what applies, what does not
 
-### Angewandt
+### Applied
 
-| Regel | Umsetzung |
+| Rule | Implementation |
 |---|---|
-| core/time Gebot 1 (eine Art, eine Darstellung) | `LocalDateTime` = wall-clock time, `DateTimeImmutable` in IANA-Zone = instant, `IanaTimeZone` = Zone; Ausgabeformate deklariert (D8) |
-| core/time Gebot 3 (instant über Grenzen mit Offset) | Eingang: Ortszeit wird ausdrücklich in benannter Zone gedeutet, Offset im Text abgewiesen (D1); Ausgang RFC 9557 / `Z` (D8); Vertragstests `LocalDateTimeParserTest`, `FormatOutputStageTest` |
-| core/time Gebot 4 (Prozesszone UTC) | `bootstrap.php`; Smoke-Test `ProcessZoneTest`; ein Ergebnis-Test unter fremden Prozesszonen |
-| core/time Gebot 5 (Tagesgrenzen, halboffen, Tag ohne Mitternacht) | Lücken als `[Anfang, Ende)`; Tests zu halboffenen Grenzen, Santiago, 23-Stunden-Tag; Datumswechsel ganzzahlig (D10). Kein „heute“, weil es keine Uhr gibt |
-| core/time Gebot 6 (duration ≠ calendar step) | Die Pipeline addiert nichts, sie wechselt nur die Zone. In Tests stehen Dauern als `add(new DateInterval('PT…'))`, nie als `modify('+N hours')` |
-| core/time Gebot 7 (DST gap/overlap ausdrücklich) | D5, D6; Tests `DstGapTest`, `DstOverlapTest`, `DstTransitionTest` |
-| core/design Gebot 1 (Deletion-Test) | verworfen: Validator-Klassen je Stufe (D12), generisches `Stage`-Interface (D11), Ausgabe-Sink in Stufe 4; behalten: Parser und Resolver (eigene Regeln hinter kleiner Schnittstelle) |
-| core/design Gebot 3 (Prior Art) | Plattform: `createFromFormat`, `getLastErrors`, `date_parse`, `getTransitions`, `listIdentifiers`; kein Regex; Resolver als begründeter Eigenbau (D6) |
-| core/design Gebot 4 (Vertrauensgrenze) | Rohtext wird nur in Stufe 1 geparst, Optionen nur in `ConvertCommand` (einmal `tryFrom`); kein Ersatzwert für Pflichtfelder (D7) |
-| core/testing Gebote 1–3, 6 | exakte Werte statt „wirft nicht“; Gründe als Enums geprüft; je Option Positiv- und Negativfall; Anforderung → Test in der README; nur `===` |
-| core/process Gebote 12, 13 (Kommentare) | Kommentare nur als Warum mit benennbarer falscher Änderung, Verträge als Docblock |
-| core/process Gebote 18, 19 (Fehler verwerfen, breiter Fang) | kein leerer `catch`, kein `@`; breite Fänge nur am Rand der work unit (`TestRunner` je Test) bzw. unverändert weitergeworfen (`assertThrows`); die CLI fängt nur `TimeConversionFailed` |
-| php/architecture Gebote 1–3, 6, 7 | D14; `DateTimeImmutable` statt `DateTime`/`DateTimeInterface`; kein nacktes `\Exception`; dünner Adapter; englische Identifier, deutsche Doku |
-| php/domain/value-objects | `LocalDateTime`, `IanaTimeZone`: `final readonly`, privater Konstruktor, Named Constructors, Validierung im Konstruktor, `equals`, `toString` + `__toString`; keine Assert-Bibliothek |
-| php/idioms | `match` statt `elseif` (keins im Code), kein `switch`, Guard Clauses, Enum-`match($this)` ohne `default`, kein `->value`-Dispatch, kein Elvis, keine verschachtelten Ternaries, Vergleich in Lese-Reihenfolge, keine Referenzparameter, Ergebnisobjekte; Gebot 25: `catch (\DateInvalidTimeZoneException)`, noch enger als `\DateException`; Gebot 26: `createFromFormat('!…')` mit Zonen-Argument |
-| php/idioms Gebot 27 | strenger als verlangt: Statt die Ortszeit mit Zonen-Argument zu parsen (dann entschiede PHP Gap/Overlap), werden die Felder zonenfrei gelesen und vom Resolver ausdrücklich aufgelöst |
-| php/testing Gebote 2, 6, 8, 12; Layout | je Value Object gültiger Fall + jeder Verwerfungsgrund; `<Klasse>Test`, `final`; keine Inline-Kommentare in Tests; strikte Vergleiche; `tests/` spiegelt `src/` |
-| php/quality Gebote 4, 5, 6, 7, 9–11 | Threshold-Ausnahmen inline begründet; `strict_types` überall und tool-erzwungen; Checked-Exceptions-Policy (D20); präzise PHPDoc-Typen (`non-empty-list<array{…}>`), kein `\assert()`, kein Inline-`@var`; Format per Mago |
-| php/stack Zeile „Datum aus festem Format“ | `!`-Format, `false` und `getLastErrors()` geprüft, Zone als drittes Argument, kein Regex |
-| RULES.md Versions-Voraussetzung | zugesagt PHP ≥ 8.3: kein Feature ab 8.4 (keine Property Hooks, kein `|>`, kein `array_find`, kein `DateTimeImmutable::createFromTimestamp`); belegt durch den Lauf unter PHP 8.3.37 |
+| core/time rule 1 (one kind, one display) | `LocalDateTime` = wall-clock time, `DateTimeImmutable` in IANA zone = instant, `IanaTimeZone` = zone; output formats declared (D8) |
+| core/time rule 3 (instant across borders with offset) | input: wall clock is expressly interpreted in named zone, offset in text rejected (D1); output RFC 9557 / `Z` (D8); contract tests `LocalDateTimeParserTest`, `FormatOutputStageTest` |
+| core/time rule 4 (process zone UTC) | `bootstrap.php`; smoke test `ProcessZoneTest`; one result test under foreign process zones |
+| core/time rule 5 (day boundaries, half-open, day without midnight) | gaps as `[start, end)`; tests for half-open boundaries, Santiago, 23-hour day; date change with integers (D10). No "today", because there is no clock |
+| core/time rule 6 (duration ≠ calendar step) | the pipeline adds nothing, it only changes the zone. In tests durations stand as `add(new DateInterval('PT…'))`, never as `modify('+N hours')` |
+| core/time rule 7 (DST gap/overlap expressly) | D5, D6; tests `DstGapTest`, `DstOverlapTest`, `DstTransitionTest` |
+| core/design rule 1 (deletion test) | rejected: validator classes per stage (D12), generic `Stage` interface (D11), output sink in stage 4; kept: parser and resolver (own rules behind a small interface) |
+| core/design rule 3 (prior art) | platform: `createFromFormat`, `getLastErrors`, `date_parse`, `getTransitions`, `listIdentifiers`; no regex; resolver as justified self-build (D6) |
+| core/design rule 4 (trust boundary) | raw text is parsed only in stage 1, options only in `ConvertCommand` (one `tryFrom`); no replacement value for required fields (D7) |
+| core/testing rules 1–3, 6 | exact values instead of "does not throw"; reasons checked as enums; per option positive and negative case; requirement → test in the README; only `===` |
+| core/process rules 12, 13 (comments) | comments only as why with a nameable wrong change, contracts as docblock |
+| core/process rules 18, 19 (discard errors, broad catch) | no empty `catch`, no `@`; broad catches only at the edge of the work unit (`TestRunner` per test) respectively rethrown unchanged (`assertThrows`); the CLI catches only `TimeConversionFailed` |
+| php/architecture rules 1–3, 6, 7 | D14; `DateTimeImmutable` instead of `DateTime`/`DateTimeInterface`; no naked `\Exception`; thin adapter; English identifiers, German documentation |
+| php/domain/value-objects | `LocalDateTime`, `IanaTimeZone`: `final readonly`, private constructor, named constructors, validation in the constructor, `equals`, `toString` + `__toString`; no assert library |
+| php/idioms | `match` instead of `elseif` (none in the code), no `switch`, guard clauses, enum `match($this)` without `default`, no `->value` dispatch, no elvis, no nested ternaries, comparison in reading order, no reference parameters, result objects; rule 25: `catch (\DateInvalidTimeZoneException)`, even tighter than `\DateException`; rule 26: `createFromFormat('!…')` with zone argument |
+| php/idioms rule 27 | stricter than required: instead of parsing the wall clock with a zone argument (then PHP would decide gap/overlap), the fields are read zone-free and resolved expressly by the resolver |
+| php/testing rules 2, 6, 8, 12; layout | per value object valid case + every rejection reason; `<Class>Test`, `final`; no inline comments in tests; strict comparisons; `tests/` mirrors `src/` |
+| php/quality rules 4, 5, 6, 7, 9–11 | threshold exceptions justified inline; `strict_types` everywhere and tool-enforced; checked-exceptions policy (D20); precise PHPDoc types (`non-empty-list<array{…}>`), no `\assert()`, no inline `@var`; format per Mago |
+| php/stack line "Datum aus festem Format" | `!` format, `false` and `getLastErrors()` checked, zone as third argument, no regex |
+| RULES.md version requirement | promised PHP ≥ 8.3: no feature from 8.4 (no property hooks, no `|>`, no `array_find`, no `DateTimeImmutable::createFromTimestamp`); proven by the run under PHP 8.3.37 |
 
-### Nicht anwendbar, mit Grund
+### Not applicable, with reason
 
-| Regel | Grund |
+| Rule | Reason |
 |---|---|
-| core/time Gebot 2, core/time-storage | Gilt-wenn `persistente Daten`: Das Programm speichert nichts. |
-| core/time Gebot 8, php/idioms Gebot 18, php/testing Gebot 7 (Uhr) | Keine Stufe ermittelt „jetzt“; der instant kommt aus der Eingabe. Deshalb gibt es keine Uhr und kein PSR-20. |
-| core/testing Gebote 4, 5 (test intent, expected failure, Gate) und php/testing Gebot 11 | Setzen PHPUnit, `tools/test-history` und einen Git-Ablauf mit getrenntem Test-Commit voraus. Hier gibt es keine Commits und keine Abhängigkeiten; Ersatz ist die Negativkontrolle (D17). Ein Intent-Attribut ohne Gate wäre Anzeige ohne Durchsetzung (Non-Negotiable 6). |
-| core/testing Gebot 7, php/testing Gebot 13 (Testgrößen, Zeitwächter) | Alle Tests sind Unit-Tests ohne Infrastruktur; die Suite läuft unter einer Sekunde. |
-| core/testing Gebot 8, php/testing Gebot 14 (git in Tests) | Kein Test startet git. |
-| core/process Gebote 1, 2, 7 und php/process (just, Container, CI, Migrationen) | Der Auftrag verlangt `php demo.php` / `php tests.php` direkt und keine Commits. Zusätzlich wurde im Container `php:8.3-cli` geprüft. |
-| core/process Gebote 3–6, 8–11, 14–17, 20 | Betreffen Git-Ablauf, Deployment, Env, UI, Secrets, Versionssprünge, gefährliche Aktionen, Schreibvorgänge und Threat-Model; nichts davon kommt hier vor. |
-| php/idioms Gebote 12–14 (Messenger, Logging) | Kein Messenger, kein Logger. Die CLI-Ausgabe ist die Meldung an den Aufrufer. |
-| php/idioms Gebot 16 (Property-Anforderungen im Interface) | `since: 8.4`, zugesagt ist 8.3. Es gibt zudem kein Interface. |
-| php/domain/modeling, entities-aggregates, domain-events | Keine Entities, keine Aggregate, keine Persistenz, keine Events. |
-| php/stack (Paket-Matrix, Valinor, `Psl\Type`, symfony/clock) | Die Sprachvorgabe verbietet Abhängigkeiten; geparst wird mit Bordmitteln (D2, D4). |
-| php/quality Gebote 1–3, 8 (PHPStan max, Baselines, phpat, CS-Config) | PHPStan und phpat brauchen Composer. Ersatz ist `mago analyze` mit `php-version = "8.3"` ohne Befund (D20); Baselines gibt es keine. |
-| php/architecture Gebote 4, 5, 8 und phpat-Enforcement | Keine Ports zu externen Systemen, ein einziger Kontext, kein Admin. Die Schichtenrichtung ist per Review geprüft: Die Domain importiert nichts aus Application oder UserInterface. |
-| php/symfony | Kein Symfony-Framework. |
-| methods/strategic-ddd | Empfehlend unterhalb des full-Profils; es gibt genau einen Kontext. |
+| core/time rule 2, core/time-storage | Applies when `persisted data`: the program stores nothing. |
+| core/time rule 8, php/idioms rule 18, php/testing rule 7 (clock) | No stage determines "now"; the instant comes from the input. Therefore there is no clock and no PSR-20. |
+| core/testing rules 4, 5 (test intent, expected failure, gate) and php/testing rule 11 | Require PHPUnit, `tools/test-history` and a git flow with separate test commit. Here there are no commits and no dependencies; the replacement is the negative control (D17). An intent attribute without a gate would be display without enforcement (Non-Negotiable 6). |
+| core/testing rule 7, php/testing rule 13 (test sizes, time warden) | All tests are unit tests without infrastructure; the suite runs under a second. |
+| core/testing rule 8, php/testing rule 14 (git in tests) | No test starts git. |
+| core/process rules 1, 2, 7 and php/process (just, container, CI, migrations) | The assignment demands `php demo.php` / `php tests.php` directly and no commits. Additionally checked in the container `php:8.3-cli`. |
+| core/process rules 3–6, 8–11, 14–17, 20 | Concern git flow, deployment, env, UI, secrets, version jumps, dangerous actions, write operations and threat model; none of it occurs here. |
+| php/idioms rules 12–14 (messenger, logging) | No messenger, no logger. The CLI output is the message to the caller. |
+| php/idioms rule 16 (property requirements in the interface) | `since: 8.4`, promised is 8.3. There is also no interface. |
+| php/domain/modeling, entities-aggregates, domain-events | No entities, no aggregates, no persistence, no events. |
+| php/stack (package matrix, Valinor, `Psl\Type`, symfony/clock) | The language requirement forbids dependencies; parsing is done with built-ins (D2, D4). |
+| php/quality rules 1–3, 8 (PHPStan max, baselines, phpat, CS config) | PHPStan and phpat need Composer. The replacement is `mago analyze` with `php-version = "8.3"` without finding (D20); there are no baselines. |
+| php/architecture rules 4, 5, 8 and phpat enforcement | No ports to external systems, a single context, no admin. The layer direction is checked by review: the domain imports nothing from Application or UserInterface. |
+| php/symfony | No Symfony framework. |
+| methods/strategic-ddd | Recommended below the full profile; there is exactly one context. |

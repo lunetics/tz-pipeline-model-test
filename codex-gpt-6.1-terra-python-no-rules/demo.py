@@ -1,4 +1,4 @@
-"""Ausführbares Beispiel für die Zeitzonen-Pipeline."""
+"""Runnable example of the timezone pipeline."""
 
 from timezone_pipeline import PipelineError, Request, convert
 

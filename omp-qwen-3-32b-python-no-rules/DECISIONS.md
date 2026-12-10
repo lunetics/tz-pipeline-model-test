@@ -1,80 +1,78 @@
-# DECISIONS — getroffene Entscheidungen (One-Shot, keine Rückfragen)
+# DECISIONS — decisions made (one-shot, no follow-up questions)
 
-Jede Position: **Entscheidung + Begründung**.
+Every position: **decision + rationale**.
 
-1. **Ein Modul `tz_pipeline.py` statt Paket.**
-   Der Umfang ist klein (acht kleine Klassen plus DatenTypen); ein Paket
-   hätte Import-Zeremonie ohne Strukturgewinn gebracht. „Keine
-   God-Klasse" ist auf Klassenebene erfüllt: je Stufe, Fehler und
-   DatenTyp eine kleine, klar benannte Einheit.
+1. **One module `tz_pipeline.py` instead of a package.**
+   The scope is small (eight small classes plus data types); a package
+   would have brought import ceremony without structural gain. "No
+   god class" is fulfilled at class level: per stage, error and
+   data type one small, clearly named unit.
 
-2. **Jede Stufe = Klasse mit öffentlichem `validate()` + `transform()`;
+2. **Every stage = class with public `validate()` + `transform()`;
    `apply()` = validate + transform.**
-   Die Aufgabe verlangt pro Stufe (a) Berechnung und (b) Validierung der
-   Eingabe. `apply` als kombinierter Einstieg macht jede Stufe für sich
-   sicher und isoliert testbar; die Kette (`TimestampPipeline.run`) ruft
-   nur der Reihe nach `apply` auf und enthält selbst keine Logik.
+   The task requires per stage (a) computation and (b) validation of the
+   input. `apply` as the combined entry point makes every stage safe
+   and isolatable-testable on its own; the chain (`TimestampPipeline.run`)
+   only calls `apply` in order and contains no logic of its own.
 
-3. **Typisierte Exceptions statt Result-Typ.**
-   Die Aufgabe erlaubt beides. Ein Result-Monad hätte bei nur
-   Standardbibliothek je Stufe einen handgebauten Wrapper gebraucht, ohne
-   Gewinn an Klarheit; Exceptions werden am Aufrufort sichtbar, und die
-   Basisklasse `PipelineError` erlaubt einheitliches Fangen. Die Fehler
-   tragen den offender-Wert mit (`.value`, `.key`, `.stage`).
+3. **Typed exceptions instead of a result type.**
+   The task allows both. A result monad would have needed a hand-built
+   wrapper per stage with stdlib only, without a clarity gain; exceptions
+   become visible at the call site, and the base class `PipelineError`
+   allows uniform catching. The errors carry the offender value
+   along (`.value`, `.key`, `.stage`).
 
-4. **Zonen werden bei Pipeline-Aufbau aufgelöst (fail fast).**
-   `TimestampPipeline.standard(...)` löst beide Schlüssel über
-   `ZoneResolver` auf; eine unbekannte Zone fällt beim Aufbau auf, nicht
-   mitten im Lauf. `ZoneResolver` übersetzt `ZoneInfoNotFoundError` in
+4. **Zones are resolved at pipeline build time (fail fast).**
+   `TimestampPipeline.standard(...)` resolves both keys via
+   `ZoneResolver`; an unknown zone fails at build time, not
+   mid-run. `ZoneResolver` translates `ZoneInfoNotFoundError` into
    `UnknownZoneError`.
 
-5. **Naive Eingaben = Wanduhrzeit der Quellzone; explizite Offsets gehen
-   vor.**
-   Ein Zeitstempel mit Offset behält seinen Instant und wird per
-   `astimezone` auf die Quellzone normalisiert; naive Zeitstempel
-   bekommen die Quellzone angehaftet. Begründung: beide Lesarten sind
-   gängig; der Instant bleibt in beiden Fällen erhalten, und die
-   Normalisierung ist im Ergebnis sichtbar.
+5. **Naive inputs = wall clock time of the source zone; explicit offsets
+   take precedence.**
+   A timestamp with offset keeps its instant and is normalized to the
+   source zone via `astimezone`; naive timestamps get the source zone
+   attached. Rationale: both readings are common; the instant is
+   preserved in both cases, and the normalization is visible in the result.
 
-6. **fold=0 für ambigue und nicht existierende Wanduhrzeiten
-   (deterministischer Vertrag).**
-   Lücke (z. B. Berlin 2026-03-29 02:30, existiert nicht) → Offset vor
-   dem Übergang (+01:00). Ambig (z. B. 2026-10-25 02:30, doppelt) →
-   erste (Sommerzeit-) Vorkommnis. Begründung: vorhersehbarer Default für
-   die Pipeline; wer fold=1 will, baut den `datetime` direkt. Deklariert
-   und durch Tests gedeckt.
+6. **fold=0 for ambiguous and non-existent wall clock times
+   (deterministic contract).**
+   Gap (e.g. Berlin 2026-03-29 02:30, does not exist) → offset before
+   the transition (+01:00). Ambiguous (e.g. 2026-10-25 02:30, duplicated) →
+   first (summer-time) occurrence. Rationale: predictable default for
+   the pipeline; whoever wants fold=1 builds the `datetime` directly. Declared
+   and covered by tests.
 
-7. **CheckStep erzwingt die „gleicher Instant"-Invariante — Vergleich über
-   UTC, nicht über nacktes `==`.**
-   Bei fold-sensiblen Operanden (Lücken- und ambigue Wanduhrzeiten) ist
-   `==` zwischen zwei aware Datetimes strenger (PEP 495: verlangt dann
-   tzinfo-Gleichheit) und hätte Lücke-Zeiten zu Unrecht abgelehnt —
-   gefunden über den Demo-Lauf, fixiert durch Regressionstest. Die
-   Invariante verhindert den Klassiker „Wanduhr über Zonen kopieren".
+7. **CheckStep enforces the "same instant" invariant — comparison via
+   UTC, not via bare `==`.**
+   For fold-sensitive operands (gap and ambiguous wall clock times)
+   `==` between two aware datetimes is stricter (PEP 495: then demands
+   tzinfo equality) and would have wrongly rejected gap times —
+   found via the demo run, pinned by a regression test. The
+   invariant prevents the classic "copy wall clock across zones".
 
-8. **`TransitionReport` mit `OffsetDirection`-Enum.**
-   Die Richtung (forward / backward / equivalent) ist dreiwertig; das
-   Enum macht sie im Typsystem sichtbar. `date_shift_days` macht den
-   Mitternacht-Überlauf messbar (`date_changed` leitet sich daraus ab).
-   `source_dst`/`target_dst` sind `bool | None`, weil Zonen ohne
-   DST-Konzept (z. B. Asia/Tokyo, UTC) aus `tzinfo.dst()` `None`
-   zurückgeben.
+8. **`TransitionReport` with an `OffsetDirection` enum.**
+   The direction (forward / backward / equivalent) is three-valued; the
+   enum makes it visible in the type system. `date_shift_days` makes the
+   midnight overflow measurable (`date_changed` is derived from it).
+   `source_dst`/`target_dst` are `bool | None`, because zones without
+   a DST concept (e.g. Asia/Tokyo, UTC) return `None` from `tzinfo.dst()`.
 
-9. **Zonen-Labels über `tzinfo.key`, Fallback `tzname()`.**
-   IANA-Schlüssel sind eindeutig („Europe/Berlin"); Fix-Offset-Zonen
-   haben keinen Key → Abkürzung als Fallback.
+9. **Zone labels via `tzinfo.key`, fallback `tzname()`.**
+   IANA keys are unique ("Europe/Berlin"); fixed-offset zones
+   have no key → abbreviation as fallback.
 
-10. **Frozen- + slots-Dataclasses für Pipeline-Werte** (`Conversion`,
+10. **Frozen + slots dataclasses for pipeline values** (`Conversion`,
     `CheckedConversion`, `TransitionReport`).
-    Stufen mutieren nichts, Werte sind billig und klar typisiert.
+    Stages mutate nothing, values are cheap and clearly typed.
 
-11. **Python ≥ 3.11-Baseline:** `from __future__ import annotations`,
-    PEP-604-Vereinigungen (`bool | None`), `Protocol` mit
-    contravarianten/kovarianten TypeVars für die Stufen-Typisierung.
-    (Ausgeführt und getestet unter Python 3.14.)
+11. **Python ≥ 3.11 baseline:** `from __future__ import annotations`,
+    PEP-604 unions (`bool | None`), `Protocol` with
+    contravariant/covariant TypeVars for the stage typing.
+    (Executed and tested under Python 3.14.)
 
-12. **Tests als eine Suite `test_tz_pipeline.py`** mit einem `TestCase`
-    je Belang (Resolver, je Stufe, DST, Mitternacht, Kette,
-    DatenTypen). Begründung: `unittest discover` findet sie per
-    Namensschema; die Belang-Klassen halten die Suite navigierbar, ohne
-    Paketstruktur.
+12. **Tests as one suite `test_tz_pipeline.py`** with one `TestCase`
+    per topic (resolver, each stage, DST, midnight, chain,
+    data types). Rationale: `unittest discover` finds them via the
+    naming scheme; the topic classes keep the suite navigable without
+    a package structure.

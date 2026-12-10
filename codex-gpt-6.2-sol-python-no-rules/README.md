@@ -1,18 +1,18 @@
-# Zeitzonen-Pipeline
+# Timezone Pipeline
 
-Das Programm wandelt eine lokale Uhrzeit aus einer IANA-Zeitzone in eine
-andere um und gibt den Zeitstempel mit UTC-Offset und Zielzone aus.
-Es benötigt Python 3.11 oder neuer und eine IANA-Zeitzonendatenbank des
-Betriebssystems. Python-Pakete müssen dafür nicht installiert werden.
+The program converts a local time from one IANA timezone into another
+and outputs the timestamp with UTC offset and target zone.
+It requires Python 3.11 or newer and an IANA timezone database of the
+operating system. Python packages do not need to be installed for it.
 
-## Starten
+## Running
 
-| Aktion | Befehl |
+| Action | Command |
 | --- | --- |
-| Demo mit Beispielumrechnungen starten | `python3 demo.py` |
-| Tests ausführen | `python3 -m unittest discover` |
+| Run the demo with example conversions | `python3 demo.py` |
+| Run the tests | `python3 -m unittest discover` |
 
-Eigene Zeitstempel lassen sich über die Funktion `convert_timestamp` umrechnen.
+Your own timestamps can be converted via the function `convert_timestamp`.
 
 ```python
 from timezone_pipeline import convert_timestamp
@@ -21,15 +21,15 @@ print(convert_timestamp("2024-12-31T23:30:00", "America/New_York", "Europe/Berli
 # 2025-01-01T05:30:00+01:00 [Europe/Berlin]
 ```
 
-Die Eingabe verwendet `JJJJ-MM-TTThh:mm:ss` mit optionalem Sekundenbruchteil
-aus einem Punkt und 1 bis 6 Ziffern. Die Quellzone steht im zweiten Argument.
-Bei einer durch Zeitumstellung übersprungenen oder doppelt vorkommenden
-Quellzeit meldet die Pipeline `NonexistentTimeError` bzw. `AmbiguousTimeError`.
-Aufrufer können alle Pipeline-Fehler über `PipelineError` behandeln.
+The input uses `JJJJ-MM-TTThh:mm:ss` with an optional fractional second
+from a dot and 1 to 6 digits. The source zone is the second argument.
+For a source time skipped or doubled by a time change, the pipeline reports
+`NonexistentTimeError` or `AmbiguousTimeError`, respectively.
+Callers can handle all pipeline errors via `PipelineError`.
 
-## Verarbeitung
+## Processing
 
-1. `validate_input` prüft Zeitstempel und Zonennamen und bestimmt einen eindeutigen UTC-Zeitpunkt.
-2. `convert_to_target` prüft den Zeitpunkt und die Zielzone und berechnet die lokale Zielzeit.
-3. `verify_result` prüft Zielzone, UTC-Zeitpunkt und Gültigkeit der lokalen Zielzeit.
-4. `format_output` prüft die Zeitzonenangabe und formatiert den Zeitstempel als Text.
+1. `validate_input` checks the timestamp and the zone names and determines a unique UTC instant.
+2. `convert_to_target` checks the instant and the target zone and computes the local target time.
+3. `verify_result` checks the target zone, the UTC instant, and the validity of the local target time.
+4. `format_output` checks the timezone specification and formats the timestamp as text.

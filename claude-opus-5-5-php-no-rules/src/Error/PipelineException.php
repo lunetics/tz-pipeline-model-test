@@ -9,12 +9,12 @@ use Throwable;
 use TzPipeline\Stage\StageId;
 
 /**
- * Basis aller fachlichen Pipeline-Fehler.
+ * Base of all domain pipeline errors.
  *
- * Wer nur „irgendein Pipeline-Fehler“ behandeln will, fängt diese Klasse;
- * wer gezielt reagieren will, fängt die stufenspezifische Unterklasse oder
- * wertet {@see self::$error} aus. Jeder Fehler weiß, in welcher Stufe er
- * entstanden ist ({@see self::stage()}).
+ * Whoever only wants to handle "some pipeline error" catches this class;
+ * whoever wants to react selectively catches the stage-specific subclass or
+ * evaluates {@see self::$error}. Every error knows in which stage it
+ * arose ({@see self::stage()}).
  */
 abstract class PipelineException extends RuntimeException
 {
@@ -28,7 +28,7 @@ abstract class PipelineException extends RuntimeException
 
     abstract public function stage(): StageId;
 
-    /** Einzeilige Darstellung für CLI-Ausgaben. */
+    /** One-line representation for CLI output. */
     public function describe(): string
     {
         return sprintf('[%s] %s: %s', $this->stage()->label(), $this->error->value, $this->getMessage());

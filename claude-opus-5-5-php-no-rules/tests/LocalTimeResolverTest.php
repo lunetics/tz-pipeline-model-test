@@ -10,7 +10,7 @@ use TzPipeline\Time\LocalTimeResolver;
 return static function (TestSuite $suite): void {
     $parser = new LocalDateTimeParser();
     $resolver = new LocalTimeResolver();
-    /** @return list<string> Kandidaten als ISO-8601 mit Offset */
+    /** @return list<string> candidates as ISO-8601 with offset */
     $resolve = static fn (string $local, string $zone): array => array_map(
         static fn (DateTimeImmutable $candidate): string => $candidate->format(DATE_ATOM),
         $resolver->resolve($parser->parse($local), new DateTimeZone($zone)),

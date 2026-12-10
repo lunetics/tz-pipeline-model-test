@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TimePipeline\Exception;
 
 /**
- * Eine Stufe hat einen Eingabetyp erhalten, den sie nicht erwartet
- * (z.B. ein String statt des Value-Objects der Vor-Stufe).
+ * A stage received an input type it does not expect
+ * (e.g. a string instead of the previous stage's value object).
  */
 final class InvalidStageInputException extends PipelineException
 {

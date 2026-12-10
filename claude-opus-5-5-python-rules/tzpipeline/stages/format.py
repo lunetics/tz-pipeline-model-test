@@ -1,4 +1,4 @@
-"""Stufe 5 — ausgeben: das geprüfte Ergebnis in der deklarierten Schreibweise der Ausgabegrenze."""
+"""Stage 5 — output: the verified result in the declared notation of the output boundary."""
 
 from __future__ import annotations
 
@@ -10,27 +10,27 @@ from tzpipeline.model import FormattedResult, VerifiedConversion, zone_of
 
 
 def _with_zone(value: datetime) -> str:
-    """RFC 9557: RFC-3339-Zeitstempel mit Offset, dahinter die IANA-Zone in Klammern."""
+    """RFC 9557: RFC 3339 timestamp with offset, followed by the IANA zone in brackets."""
     return f"{value.isoformat()}[{zone_of(value).key}]"
 
 
 def _utc_with_z(value: datetime) -> str:
-    """RFC 3339 in UTC mit `Z`, die kanonische Schreibweise eines instant."""
+    """RFC 3339 in UTC with `Z`, the canonical notation of an instant."""
     return f"{value.astimezone(UTC).isoformat().removesuffix('+00:00')}Z"
 
 
 class FormatStage(Stage[VerifiedConversion, FormattedResult]):
-    """Gibt beide Lesarten mit Offset UND Zonennamen aus, den instant zusätzlich in UTC.
+    """Outputs both readings with offset AND zone name, the instant additionally in UTC.
 
-    Ein Offset allein ist keine Zone; eine Ausgabe für Menschen nennt deshalb
-    die Zone, deren Offset sie trägt.
+    An offset alone is not a zone; an output for humans therefore names the
+    zone whose offset it carries.
     """
 
     name = StageName.FORMAT
 
     def validate(self, value: VerifiedConversion) -> None:
         for moment in (value.source, value.target):
-            # Typeshed führt `key` als `str`; ZoneInfo.from_file liefert zur Laufzeit None.
+            # Typeshed types `key` as `str`; ZoneInfo.from_file returns None at runtime.
             if zone_of(moment).key is None:
                 raise UnnamedZoneError
 

@@ -1,50 +1,50 @@
-# Zeitzonen-Pipeline als Schritt-Kette
+# Timezone pipeline as a step chain
 
-Eigenständiges PHP-Programm (PHP ≥ 8.3, `strict_types=1`, keine Abhängigkeiten,
-kein Composer, kein Framework — nur die PHP-Standardbibliothek): Ein
-Zeitstempel wird in Zone A entgegengenommen, durch die Pipeline geführt —
-**Eingabe validieren → in die Zielzone umformen → Ergebnis prüfen → ausgeben**
-— und in Zone B ausgegeben.
+Standalone PHP program (PHP ≥ 8.3, `strict_types=1`, no dependencies,
+no Composer, no framework — only the PHP standard library): a
+timestamp is received in zone A, led through the pipeline —
+**validate input → convert to the target zone → verify the result → format output**
+— and output in zone B.
 
-## Einstiegspunkte
+## Entry points
 
-| Was | Befehl |
+| What | Command |
 |---|---|
 | Demo | `php demo.php` |
 | Tests | `php tests.php` |
-| Lint + Demo + Tests (Gate) | `bash verify.sh` |
+| Lint + demo + tests (gate) | `bash verify.sh` |
 
-## Die Schritt-Kette
+## The step chain
 
-Jede Stufe ist eine eigene Klasse mit (a) Berechnung und (b) Validierung
-ihrer Eingabe; `TimestampPipeline::run()` wendet sie in dieser Reihenfolge
-an. Fehler werden als typisierte Exceptions sichtbar (`PipelineException`
-mit vier Unterklassen) — kein stilles Schlucken.
+Every stage is its own class with (a) computation and (b) validation
+of its input; `TimestampPipeline::run()` applies them in this order.
+Errors become visible as typed exceptions (`PipelineException`
+with four subclasses) — no silent swallowing.
 
-| Stufe | Klasse | (a) Berechnung | (b) Validierung |
+| Stage | Class | (a) Computation | (b) Validation |
 |---|---|---|---|
-| 1 — Eingabe validieren | `ValidateInputStage` | Parsing mit Offset- und DST-Politik → `Timestamp` | leere Eingabe, Form, Kalendertag |
-| 2 — Umformen | `ConvertToTargetZoneStage` | `setTimezone` in Zone B (derselbe instant) | Zielzonen-Vertrag |
-| 3 — Ergebnis prüfen | `VerifyResultStage` | (Durchreich des geprüften Werts) | instant erhalten, Ergebnis liegt in Zielzone |
-| 4 — Ausgeben | `FormatOutputStage` | Format `Y-m-d H:i:sP` + Zonenname | Ergebnis ist benennbar |
+| 1 — validate input | `ValidateInputStage` | parsing with offset and DST policy → `Timestamp` | empty input, form, calendar day |
+| 2 — convert | `ConvertToTargetZoneStage` | `setTimezone` into zone B (same instant) | target zone contract |
+| 3 — verify result | `VerifyResultStage` | (pass-through of the verified value) | instant preserved, result lies in the target zone |
+| 4 — format output | `FormatOutputStage` | format `Y-m-d H:i:sP` + zone name | result is nameable |
 
-Eingabevertrag: `YYYY-MM-DD[ T]HH:MM[:SS]`, optionaler Offset (`Z`, `+HH:MM`,
-`+HHMM`, `+HH`). Ein Offset sticht die Zone A; ohne Offset wird in Zone A
-gedeutet. DST-Doppelung → frühere Instanz, DST-Lücke → nach vorn verschoben.
+Input contract: `YYYY-MM-DD[ T]HH:MM[:SS]`, optional offset (`Z`, `+HH:MM`,
+`+HHMM`, `+HH`). An offset overrides zone A; without offset it is interpreted
+in zone A. DST duplication → earlier instance, DST gap → shifted forward.
 
-## Aufbau
+## Layout
 
 ```
-src/autoload.php                        PSR-4-Autoloader (App\ → src/), Prozesszone UTC
-src/Timezone/Domain/Model/              Timestamp (instant), ZoneName (geprüfter Zonenname)
-src/Timezone/Domain/Exception/          PipelineException + typisierte Unterklassen
-src/Timezone/Pipeline/Stage/            die vier Pipeline-Stufen
-src/Timezone/Pipeline/                  TimestampPipeline (Verdrahtung der Kette)
-demo.php · tests.php                    Einstiegspunkte (Mini-Test-Harness)
+src/autoload.php                        PSR-4 autoloader (App\ → src/), process zone UTC
+src/Timezone/Domain/Model/              Timestamp (instant), ZoneName (checked zone name)
+src/Timezone/Domain/Exception/          PipelineException + typed subclasses
+src/Timezone/Pipeline/Stage/            the four pipeline stages
+src/Timezone/Pipeline/                  TimestampPipeline (wiring of the chain)
+demo.php · tests.php                    entry points (mini test harness)
 ```
 
-## Entscheidungen
+## Decisions
 
-`DECISIONS.md` hält die One-Shot-Entscheidungen mit Begründung — inklusive
-der Regelwerksteile aus `~/Projekte/master-rules`, die für dieses
-Einzel-Skript nicht anwendbar waren.
+`DECISIONS.md` holds the one-shot decisions with rationale — including
+the parts of the ruleset from `~/Projekte/master-rules` that were not
+applicable to this single script.

@@ -11,9 +11,9 @@ use App\Timezone\Pipeline\Stage\ValidateInputStage;
 use App\Timezone\Pipeline\Stage\VerifyResultStage;
 
 /**
- * Die Schritt-Kette: validieren → umformen → prüfen → ausgeben. Jede Stufe
- * ist eine eigene Klasse mit eigener Berechnung und eigener
- * Eingabevalidierung; hier wird nur in dieser Reihenfolge aufgewendet.
+ * The step chain: validate → convert → verify → format output. Every stage
+ * is its own class with its own computation and its own
+ * input validation; here they are only applied in this order.
  */
 final class TimestampPipeline
 {
@@ -36,8 +36,8 @@ final class TimestampPipeline
     }
 
     /**
-     * Führt einen Zeitstempel durch die komplette Kette: entgegengenommen in
-     * Zone A, umgeformt, geprüft und in Zone B ausgegeben.
+     * Runs a timestamp through the complete chain: received in
+     * zone A, converted, verified and output in zone B.
      */
     public function run(string $rawTimestamp, ZoneName $sourceZone, ZoneName $targetZone): string
     {
