@@ -67,6 +67,9 @@ gen_run() { # $1=cli $2=model $3=rules $4=dir
       echo "args+=(--add-dir \"$MR\")"
     fi
     case "$1" in
+      claude)
+        # claude: --add-dir ist variadic und frisst nachgestellte Argumente — Prompt per stdin
+        echo '"${args[@]}" < PROMPT.md > run.log 2>&1' ;;
       codex)
         echo 'CODEX_HOME="$root/.codex-home" "${args[@]}" - < PROMPT.md > run.log 2>&1' ;;
       *)
