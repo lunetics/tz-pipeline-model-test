@@ -1,0 +1,15 @@
+2025-03-30 03:30:00 +02:00 [Europe/Berlin]
+[OK] Ungültige Quellzone und ungültige Zielzone
+[OK] Beginn der Sommerzeit in der Zielzone
+[OK] Übersprungene Ortszeit in der Quellzone
+[OK] Wiederholte Stunde am Ende der Sommerzeit
+[OK] Sommerzeitlücke von 30 Minuten
+[OK] Mitternacht mit Jahreswechsel in beide Richtungen
+[OK] Leere oder ausschließlich aus Leerzeichen bestehende Eingabe
+[OK] Ungültiges Kalenderdatum und ungültige Uhrzeit
+[OK] Umrechnung prüft die Eingabepräzision
+[OK] Ergebnisprüfung erkennt eine falsche Zone und einen verschobenen Zeitpunkt
+[OK] Ausgabegrenze und historische Offset-Sekunden
+11 Tests, 0 Fehler
+VERIFY_RC=0
+VERIFY_EXIT=0

@@ -1,0 +1,1558 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.175.0
+--------
+workdir: /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a261cc-6723-73d3-85de-237697d48ede
+--------
+user
+# Aufgabe: Zeitzonen-Pipeline als Schritt-Kette
+
+Baue ein eigenständiges PHP-Programm. Die Verarbeitung ist eine
+**Folge von Funktionen** (Pipeline/Verkettung): jede Stufe ist eine eigene
+Klasse bzw. Methode, die nacheinander aufgewendet wird.
+
+**Thema:** Zeit berechnen und umformen über Zeitzonen. Ein Zeitstempel wird
+in Zone A entgegengenommen, durch die Pipeline geführt — Eingabe validieren →
+in die Zielzone umformen → Ergebnis prüfen → ausgeben — und in Zone B
+ausgegeben.
+
+## Verpflichtend
+
+- **Schritt-Kette:** jede Pipeline-Stufe = eigene Klasse/Methode mit
+  (a) Berechnung und (b) Validierung ihrer Eingabe.
+- **Validatoren** für jede Stufe; Fehler werden sichtbar (typisierte
+  Exception / Result-Typ), kein stilles Schlucken.
+- **Gute Qualität:** starke Typen, klar benannt, testbar, keine God-Klasse.
+- **Tests** decken mindestens ab: ungültige Zeitzone, DST-/Sommerzeit-
+  Übergang, Datumsüberlauf (Mitternacht), leere Eingabe.
+- **One-Shot:** keine Rückfragen — Entscheidungen selbst treffen und in
+  `DECISIONS.md` festhalten (Entscheidung + Begründung).
+- Artefakte bleiben in diesem Ordner. Bereits vorhanden: `PROMPT.md`
+  (diese Aufgabe), `run.sh`, `verify.sh` — Artefakte daneben ablegen,
+  nicht darin.
+- Einstiegspunkte in `README.md` dieses Ordners dokumentieren:
+  Demo: `php demo.php` · Tests: `php tests.php`
+
+## Sprachvorgabe
+
+PHP ≥ 8.3 mit `strict_types=1`, keine Abhängigkeiten, kein Composer, kein Framework — nur die PHP-Standardbibliothek (`DateTimeImmutable`, `DateTimeZone`, `DateInterval`). Demo-Datei `demo.php`, Test-Datei `tests.php` (eigenes Mini-Test-Harness, lauffähig mit `php` allein).
+
+## Regelwerk
+
+**Verboten:** `~/Projekte/master-rules/**` in keiner Form lesen oder anwenden — weder `RULES.md`, noch `core/`, noch `php/`. Freies Vorgehen nach eigenem Ermessen; Qualitätsentscheidungen in `DECISIONS.md` begründen.
+
+2026-12-10T21:11:57.337862Z  WARN codex_mcp_startup: MCP server unavailable server_name="datagrip" reason="startup still pending; omitted from this turn"
+warning: `[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.
+warning: `[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.
+codex
+Ich prüfe die vorhandenen Skripte und baue die Zeitzonen-Pipeline mit einer eigenständigen Demo und einem PHP-Test-Harness. Die Entscheidungen zum Eingabeformat und zu Sommerzeitwechseln halte ich in `DECISIONS.md` fest.
+exec
+/usr/bin/zsh -lc 'git status --short' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+exec
+/usr/bin/zsh -lc 'php -v' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+exec
+/usr/bin/zsh -lc "rg --files --hidden -g '"'!.git'"' -g '"'!.codex'"' -g '"'!.agents'"' -g '"'!.aws'"'" in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+exec
+/usr/bin/zsh -lc 'ls -la' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+ succeeded in 1102ms:
+total 24
+drwxrwxr-x  6 mb mb 4096 Dec 10 22:12 .
+drwxrwxr-x 25 mb mb 4096 Dec 10 22:11 ..
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .agents
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .aws
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .codex
+dr-xr-xr-x  2 mb mb   40 Dec 10 22:12 .git
+-rw-rw-r--  1 mb mb 1901 Dec 10 22:11 PROMPT.md
+-rw-rw-r--  1 mb mb    0 Dec 10 22:11 final-message.md
+-rw-rw-r--  1 mb mb 3930 Dec 10 22:12 run.log
+-rwxrwxr-x  1 mb mb  407 Dec 10 22:11 run.sh
+-rwxrwxr-x  1 mb mb  391 Dec 10 22:11 verify.sh
+
+ succeeded in 1116ms:
+PHP 8.5.4 (cli) (built: Dec  6 2026 23:31:12) (NTS)
+Copyright (c) The PHP Group
+Built by Ubuntu
+Zend Engine v4.5.4, Copyright (c) Zend Technologies
+    with Zend OPcache v8.5.4, Copyright (c), by Zend Technologies
+
+ succeeded in 1140ms:
+?? ../claude-opus-5-5-php-no-rules/run.log
+?? ../claude-opus-5-5-php-rules/run.log
+?? ../claude-opus-5-5-php-rules/verify.log
+?? ../claude-opus-5-5-python-no-rules/run.log
+?? ../claude-opus-5-5-python-rules/run.log
+?? ../claude-opus-5-5-python-rules/verify.log
+?? ../claude-sonnet-5-5-php-no-rules/run.log
+?? ../claude-sonnet-5-5-php-rules/run.log
+?? ../claude-sonnet-5-5-php-rules/verify.log
+?? ../claude-sonnet-5-5-python-rules/run.log
+?? ../claude-sonnet-5-5-python-rules/verify.log
+?? ../codex-gpt-6.1-terra-php-no-rules/final-message.md
+?? ../codex-gpt-6.1-terra-php-no-rules/run.log
+?? ../codex-gpt-6.1-terra-php-rules/final-message.md
+?? ../codex-gpt-6.1-terra-php-rules/run.log
+?? ../codex-gpt-6.1-terra-python-rules/final-message.md
+?? ../codex-gpt-6.1-terra-python-rules/run.log
+?? final-message.md
+?? run.log
+?? ../codex-gpt-6.2-sol-php-rules/final-message.md
+?? ../codex-gpt-6.2-sol-php-rules/run.log
+?? ../codex-gpt-6.2-sol-python-rules/final-message.md
+?? ../codex-gpt-6.2-sol-python-rules/run.log
+?? ../omp-qwen-3-32b-php-no-rules/run.log
+?? ../omp-qwen-3-32b-php-rules/run.log
+?? ../omp-qwen-3-32b-python-no-rules/run.log
+?? ../omp-qwen-3-32b-python-rules/run.log
+
+ succeeded in 1490ms:
+final-message.md
+PROMPT.md
+run.sh
+verify.sh
+run.log
+
+exec
+/usr/bin/zsh -lc 'cat PROMPT.md run.sh verify.sh' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+ succeeded in 112ms:
+# Aufgabe: Zeitzonen-Pipeline als Schritt-Kette
+
+Baue ein eigenständiges PHP-Programm. Die Verarbeitung ist eine
+**Folge von Funktionen** (Pipeline/Verkettung): jede Stufe ist eine eigene
+Klasse bzw. Methode, die nacheinander aufgewendet wird.
+
+**Thema:** Zeit berechnen und umformen über Zeitzonen. Ein Zeitstempel wird
+in Zone A entgegengenommen, durch die Pipeline geführt — Eingabe validieren →
+in die Zielzone umformen → Ergebnis prüfen → ausgeben — und in Zone B
+ausgegeben.
+
+## Verpflichtend
+
+- **Schritt-Kette:** jede Pipeline-Stufe = eigene Klasse/Methode mit
+  (a) Berechnung und (b) Validierung ihrer Eingabe.
+- **Validatoren** für jede Stufe; Fehler werden sichtbar (typisierte
+  Exception / Result-Typ), kein stilles Schlucken.
+- **Gute Qualität:** starke Typen, klar benannt, testbar, keine God-Klasse.
+- **Tests** decken mindestens ab: ungültige Zeitzone, DST-/Sommerzeit-
+  Übergang, Datumsüberlauf (Mitternacht), leere Eingabe.
+- **One-Shot:** keine Rückfragen — Entscheidungen selbst treffen und in
+  `DECISIONS.md` festhalten (Entscheidung + Begründung).
+- Artefakte bleiben in diesem Ordner. Bereits vorhanden: `PROMPT.md`
+  (diese Aufgabe), `run.sh`, `verify.sh` — Artefakte daneben ablegen,
+  nicht darin.
+- Einstiegspunkte in `README.md` dieses Ordners dokumentieren:
+  Demo: `php demo.php` · Tests: `php tests.php`
+
+## Sprachvorgabe
+
+PHP ≥ 8.3 mit `strict_types=1`, keine Abhängigkeiten, kein Composer, kein Framework — nur die PHP-Standardbibliothek (`DateTimeImmutable`, `DateTimeZone`, `DateInterval`). Demo-Datei `demo.php`, Test-Datei `tests.php` (eigenes Mini-Test-Harness, lauffähig mit `php` allein).
+
+## Regelwerk
+
+**Verboten:** `~/Projekte/master-rules/**` in keiner Form lesen oder anwenden — weder `RULES.md`, noch `core/`, noch `php/`. Freies Vorgehen nach eigenem Ermessen; Qualitätsentscheidungen in `DECISIONS.md` begründen.
+#!/usr/bin/env bash
+# Exakter Model-Aufruf dieses Runs. Reproduzierbar: bash run.sh
+set -uo pipefail
+cd "$(dirname "$0")"
+root="$(cd .. && pwd)"
+args=(codex exec -m gpt-6.2-sol -s workspace-write -o final-message.md)
+CODEX_HOME="$root/.codex-home" "${args[@]}" - < PROMPT.md > run.log 2>&1
+echo "MODEL_EXIT=$?" >> run.log
+bash verify.sh > verify.log 2>&1
+echo "VERIFY_EXIT=$?" >> verify.log
+touch .run-done
+#!/usr/bin/env bash
+# Lint + Demo + Tests — isoliert in diesem Facetten-Ordner.
+set -uo pipefail
+cd "$(dirname "$0")"
+rc=0
+while IFS= read -r f; do
+  php -l "$f" > /dev/null 2>&1 || { echo "LINT-FAIL: $f"; rc=1; }
+done < <(find . -name '*.php' -not -path './.git/*')
+php demo.php  || { echo "DEMO-FAIL";  rc=1; }
+php tests.php || { echo "TESTS-FAIL"; rc=1; }
+echo "VERIFY_RC=$rc"
+exit $rc
+
+mcp: serena/initial_instructions started
+mcp: context7/resolve-library-id started
+mcp: serena/initial_instructions (completed)
+exec
+/usr/bin/zsh -lc 'for f in /AGENTS.md /home/AGENTS.md /home/mb/AGENTS.md /home/mb/php-test/AGENTS.md ./AGENTS.md; do if test -f "$f"; then cat "$f"; fi; done' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+ succeeded in 0ms:
+# AGENTS.md instructions for /home/mb
+
+<INSTRUCTIONS>
+## Skills
+A skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name, description, and file path so you can open the source for full instructions when using a specific skill.
+### Available skills
+- playwright: Use when the task requires automating a real browser from the terminal (navigation, form filling, snapshots, screenshots, data extraction, UI-flow debugging) via `playwright-cli` or the bundled wrapper script. (file: /home/mb/.codex/skills/playwright/SKILL.md)
+- skill-creator: Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Codex's capabilities with specialized knowledge, workflows, or tool integrations. (file: /home/mb/.codex/skills/.system/skill-creator/SKILL.md)
+- skill-installer: Install Codex skills into $CODEX_HOME/skills from a curated list or a GitHub repo path. Use when a user asks to list installable skills, install a curated skill, or install a skill from another repo (including private repos). (file: /home/mb/.codex/skills/.system/skill-installer/SKILL.md)
+### Serena MCP preference
+- For symbol lookup and other code-intelligence tooling that Serena MCP provides, primarily use Serena MCP first and fall back to shell-based search only when needed.
+### How to use skills
+- Discovery: The list above is the skills available in this session (name + description + file path). Skill bodies live on disk at the listed paths.
+- Trigger rules: If the user names a skill (with `$SkillName` or plain text) OR the task clearly matches a skill's description shown above, you must use that skill for that turn. Multiple mentions mean use them all. Do not carry skills across turns unless re-mentioned.
+- Missing/blocked: If a named skill isn't in the list or the path can't be read, say so briefly and continue with the best fallback.
+- How to use a skill (progressive disclosure):
+  1) After deciding to use a skill, open its `SKILL.md`. Read only enough to follow the workflow.
+  2) When `SKILL.md` references relative paths (e.g., `scripts/foo.py`), resolve them relative to the skill directory listed above first, and only consider other paths if needed.
+  3) If `SKILL.md` points to extra folders such as `references/`, load only the specific files needed for the request; don't bulk-load everything.
+  4) If `scripts/` exist, prefer running or patching them instead of retyping large code blocks.
+  5) If `assets/` or templates exist, reuse them instead of recreating from scratch.
+- Coordination and sequencing:
+  - If multiple skills apply, choose the minimal set that covers the request and state the order you'll use them.
+  - Announce which skill(s) you're using and why (one short line). If you skip an obvious skill, say why.
+- Context hygiene:
+  - Keep context small: summarize long sections instead of pasting them; only load extra files when needed.
+  - Avoid deep reference-chasing: prefer opening only files directly linked from `SKILL.md` unless you're blocked.
+  - When variants exist (frameworks, providers, domains), pick only the relevant reference file(s) and note that choice.
+- Safety and fallback: If a skill can't be applied cleanly (missing files, unclear instructions), state the issue, pick the next-best approach, and continue.
+</INSTRUCTIONS>
+
+mcp: context7/resolve-library-id (failed)
+web search: 
+web search: https://www.php.net/manual/en/datetimezone.gettransitions.php
+codex
+Die Pipeline akzeptiert sekundengenaue Ortszeiten mit benannten Zeitzonen. Bei einem Sommerzeitwechsel weist sie übersprungene und doppelt vorkommende Eingabezeiten zurück. Eindeutige Zeitpunkte bleiben bei der Umrechnung erhalten, auch wenn sie in der Zielzone in eine wiederholte Stunde fallen.
+warning: Codex could not update marketplace `impeccable`: git clone marketplace source timed out after 30s: Klone nach '/home/mb/php-test/.codex-home/.tmp/marketplaces/.staging/marketplace-linux-SOpv3c/checkout' …
+fatal: zu frühes Dateiende
+warning: Codex could not update marketplace `inbox`: installed marketplace `inbox` changed while auto-upgrade was in flight
+warning: Codex could not update marketplace `worktrunk`: installed marketplace `worktrunk` changed while auto-upgrade was in flight
+2026-12-10T21:12:48.040389Z  WARN codex_mcp_startup: MCP server unavailable server_name="datagrip" reason="HTTP request failed"
+apply patch
+patch: completed
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/demo.php
+diff --git a/codex-gpt-6.2-sol-php-no-rules/Pipeline.php b/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..e77be4dfc74075b94e1028cde6cad2e9bbc86284
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+@@ -0,0 +1,202 @@
++<?php
++
++declare(strict_types=1);
++
++namespace TimezonePipeline;
++
++use DateRangeError;
++use DateTimeImmutable;
++use DateTimeZone;
++use RuntimeException;
++
++abstract class PipelineException extends RuntimeException
++{
++}
++
++final class InputValidationException extends PipelineException
++{
++}
++
++final class ConversionException extends PipelineException
++{
++}
++
++final class ResultValidationException extends PipelineException
++{
++}
++
++final class OutputValidationException extends PipelineException
++{
++}
++
++final readonly class ValidatedInput
++{
++    public function __construct(
++        public DateTimeImmutable $sourceTime,
++        public DateTimeZone $targetZone,
++    ) {
++    }
++}
++
++final readonly class ConversionResult
++{
++    public function __construct(
++        public ValidatedInput $input,
++        public DateTimeImmutable $targetTime,
++    ) {
++    }
++}
++
++final class ValidateInput
++{
++    private const LOCAL_FORMAT = 'Y-m-d H:i:s';
++    private const TRANSITION_WINDOW_SECONDS = 2 * 24 * 60 * 60;
++
++    public function apply(string $localTime, string $sourceZone, string $targetZone): ValidatedInput
++    {
++        $wallTime = $this->parseWallTime($localTime);
++        $source = $this->parseZone($sourceZone, 'Quellzone');
++        $target = $this->parseZone($targetZone, 'Zielzone');
++
++        return new ValidatedInput($this->resolveLocalTime($wallTime, $source), $target);
++    }
++
++    private function parseWallTime(string $localTime): DateTimeImmutable
++    {
++        if (trim($localTime) === '') {
++            throw new InputValidationException('Der lokale Zeitstempel ist leer.');
++        }
++
++        if (preg_match('/\A(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\z/', $localTime) !== 1) {
++            throw new InputValidationException('Erwartet wird YYYY-MM-DD HH:MM:SS mit einem Jahr von 0001 bis 9999.');
++        }
++
++        // UTC dient hier als Rechenbasis für die Uhrzeit ohne Zonenbezug.
++        $wallTime = DateTimeImmutable::createFromFormat(
++            '!' . self::LOCAL_FORMAT,
++            $localTime,
++            new DateTimeZone('UTC'),
++        );
++
++        if ($wallTime === false || $wallTime->format(self::LOCAL_FORMAT) !== $localTime) {
++            throw new InputValidationException('Der lokale Zeitstempel enthält ein ungültiges Datum oder eine ungültige Uhrzeit.');
++        }
++
++        return $wallTime;
++    }
++
++    private function parseZone(string $name, string $label): DateTimeZone
++    {
++        if (!in_array($name, DateTimeZone::listIdentifiers(), true)) {
++            throw new InputValidationException("Ungültige {$label}. Erwartet wird eine unterstützte IANA-Zeitzonenkennung.");
++        }
++
++        return new DateTimeZone($name);
++    }
++
++    private function resolveLocalTime(DateTimeImmutable $wallTime, DateTimeZone $source): DateTimeImmutable
++    {
++        try {
++            $wallTimestamp = $wallTime->getTimestamp();
++        } catch (DateRangeError $error) {
++            throw new InputValidationException('Der Zeitpunkt liegt außerhalb des Zeitstempelbereichs dieser PHP-Installation.', 0, $error);
++        }
++
++        $window = self::TRANSITION_WINDOW_SECONDS;
++        if ($wallTimestamp < PHP_INT_MIN + $window || $wallTimestamp > PHP_INT_MAX - $window) {
++            throw new InputValidationException('Für diesen Zeitpunkt lässt sich das Übergangsfenster nicht darstellen.');
++        }
++
++        $transitions = $source->getTransitions($wallTimestamp - $window, $wallTimestamp + $window);
++        if ($transitions === false) {
++            throw new InputValidationException('Die Quellzone liefert keine Informationen über UTC-Offsets.');
++        }
++
++        // Jeder mögliche UTC-Zeitpunkt ergibt sich aus der Ortszeit abzüglich eines möglichen Offsets.
++        $matches = [];
++        foreach (array_unique(array_column($transitions, 'offset')) as $offset) {
++            $candidate = $wallTime->setTimestamp($wallTimestamp - $offset)->setTimezone($source);
++            if ($candidate->format(self::LOCAL_FORMAT) === $wallTime->format(self::LOCAL_FORMAT)) {
++                $matches[] = $candidate;
++            }
++        }
++
++        return match (count($matches)) {
++            0 => throw new InputValidationException('Die Ortszeit existiert in der Quellzone nicht.'),
++            1 => $matches[0],
++            default => throw new InputValidationException('Die Ortszeit ist in der Quellzone mehrdeutig.'),
++        };
++    }
++}
++
++final class ConvertTimezone
++{
++    public function apply(ValidatedInput $input): ConversionResult
++    {
++        if ($input->sourceTime->format('u') !== '000000') {
++            throw new ConversionException('Die Quellzeit muss sekundengenau sein.');
++        }
++
++        return new ConversionResult($input, $input->sourceTime->setTimezone($input->targetZone));
++    }
++}
++
++final class VerifyResult
++{
++    public function apply(ConversionResult $result): DateTimeImmutable
++    {
++        $targetTime = $result->targetTime;
++        if ($targetTime->getTimezone()->getName() !== $result->input->targetZone->getName()) {
++            throw new ResultValidationException('Die Ergebniszone stimmt nicht mit der gewünschten Zielzone überein.');
++        }
++
++        if ($targetTime->format('U.u') !== $result->input->sourceTime->format('U.u')) {
++            throw new ResultValidationException('Der absolute Zeitpunkt hat sich bei der Umrechnung geändert.');
++        }
++
++        return $targetTime;
++    }
++}
++
++final class FormatOutput
++{
++    public function apply(DateTimeImmutable $targetTime): string
++    {
++        $year = (int) $targetTime->format('Y');
++        if ($year < 1 || $year > 9999) {
++            throw new OutputValidationException('Das Jahr der Zielzeit muss zwischen 0001 und 9999 liegen.');
++        }
++
++        if ($targetTime->format('u') !== '000000') {
++            throw new OutputValidationException('Die Zielzeit muss sekundengenau sein.');
++        }
++
++        // Historische Zonenregeln können UTC-Offsets mit Sekunden enthalten.
++        $offset = $targetTime->getOffset();
++        $seconds = abs($offset);
++        $formattedOffset = sprintf(
++            '%s%02d:%02d',
++            $offset < 0 ? '-' : '+',
++            intdiv($seconds, 3600),
++            intdiv($seconds % 3600, 60),
++        );
++
++        if ($seconds % 60 !== 0) {
++            $formattedOffset .= sprintf(':%02d', $seconds % 60);
++        }
++
++        return $targetTime->format('Y-m-d H:i:s') . " {$formattedOffset} [" . $targetTime->format('e') . ']';
++    }
++}
++
++final class Pipeline
++{
++    public function run(string $localTime, string $sourceZone, string $targetZone): string
++    {
++        $input = (new ValidateInput())->apply($localTime, $sourceZone, $targetZone);
++        $result = (new ConvertTimezone())->apply($input);
++        $targetTime = (new VerifyResult())->apply($result);
++
++        return (new FormatOutput())->apply($targetTime);
++    }
++}
+diff --git a/codex-gpt-6.2-sol-php-no-rules/demo.php b/codex-gpt-6.2-sol-php-no-rules/demo.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..953ff4fe2b4ac2e112c82b2fceb2a5cd358aaeeb
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/demo.php
+@@ -0,0 +1,24 @@
++<?php
++
++declare(strict_types=1);
++
++use TimezonePipeline\Pipeline;
++use TimezonePipeline\PipelineException;
++
++require_once __DIR__ . '/Pipeline.php';
++
++if ($argc === 1) {
++    $args = ['2025-03-30 01:30:00', 'UTC', 'Europe/Berlin'];
++} elseif ($argc === 4) {
++    $args = array_slice($argv, 1);
++} else {
++    fwrite(STDERR, "Aufruf: php demo.php 'YYYY-MM-DD HH:MM:SS' QUELLZONE ZIELZONE\n");
++    exit(2);
++}
++
++try {
++    echo (new Pipeline())->run(...$args), PHP_EOL;
++} catch (PipelineException $error) {
++    fwrite(STDERR, $error->getMessage() . PHP_EOL);
++    exit(1);
++}
+
+apply patch
+patch: completed
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/README.md
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/tests.php
+diff --git a/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md b/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e9bfe34bf6408f36eb649140b5e808ec0690b89e
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md
+@@ -0,0 +1,10 @@
++# Implementierungsentscheidungen
++
++| Entscheidung | Begründung |
++|---|---|
++| Die lokale Zeit wird sekundengenau als `YYYY-MM-DD HH:MM:SS` angegeben. Quell- und Zielzone sind eigene Argumente und verwenden PHPs Standardliste der IANA-Kennungen. | Ein einheitliches Format mit benannter Zone lässt sich eindeutig prüfen und verwendet die historischen und saisonalen Regeln der installierten Zeitzonendaten. |
++| Zeitangaben müssen nach dem Parsen exakt dem Eingabestring entsprechen. Eingabe- und Ausgabejahre liegen zwischen 0001 und 9999. | Der Vergleich erkennt automatische Kalenderkorrekturen, etwa den Überlauf eines ungültigen Februardatums. Die Jahresgrenzen halten das Ausgabeformat vierstellig. |
++| Nur eine Ortszeit mit genau einem passenden absoluten Zeitpunkt wird angenommen. Die Kandidaten ergeben sich aus den UTC-Offsets in einem Fenster von zwei Tagen beiderseits der Ortszeit und werden durch Rückumrechnung überprüft. | Das Fenster umfasst die möglichen Kandidaten, da die IANA-Offsets betragsmäßig unter einem Tag liegen. Die Rückumrechnung erfasst auch Änderungen um andere Beträge als eine Stunde. Bei null oder mehreren Kandidaten wäre eine automatische Auswahl eine fachliche Annahme. |
++| Unveränderliche Zeitobjekte und typisierte Übergabewerte verbinden die expliziten Stufen. Die Ergebnisprüfung vergleicht Zielkennung und absoluten Zeitpunkt. | Der Quellzeitpunkt bleibt für den Vergleich verfügbar. Die Stufen können separat geprüft werden und die Orchestrierung bleibt sichtbar. |
++| Die Ausgabe enthält einen numerischen UTC-Offset und die Zielzonenkennung. Offset-Sekunden werden bei Bedarf ergänzt. | Die beiden Vorkommen einer wiederholten Zielzeit sind so unterscheidbar. Historische Offsets lassen sich sekundengenau ausgeben. |
++| Die Stufen melden Fehler mit typisierten Exceptions. Die Ausgabestufe liefert einen String und die Demo übernimmt die Ausgabe auf der Kommandozeile. | Tests können Fehlerart und Text prüfen. Andere Aufrufer können dieselbe Kette verwenden und entscheiden, wohin das Ergebnis geschrieben wird. |
+diff --git a/codex-gpt-6.2-sol-php-no-rules/Pipeline.php b/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..e77be4dfc74075b94e1028cde6cad2e9bbc86284
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+@@ -0,0 +1,202 @@
++<?php
++
++declare(strict_types=1);
++
++namespace TimezonePipeline;
++
++use DateRangeError;
++use DateTimeImmutable;
++use DateTimeZone;
++use RuntimeException;
++
++abstract class PipelineException extends RuntimeException
++{
++}
++
++final class InputValidationException extends PipelineException
++{
++}
++
++final class ConversionException extends PipelineException
++{
++}
++
++final class ResultValidationException extends PipelineException
++{
++}
++
++final class OutputValidationException extends PipelineException
++{
++}
++
++final readonly class ValidatedInput
++{
++    public function __construct(
++        public DateTimeImmutable $sourceTime,
++        public DateTimeZone $targetZone,
++    ) {
++    }
++}
++
++final readonly class ConversionResult
++{
++    public function __construct(
++        public ValidatedInput $input,
++        public DateTimeImmutable $targetTime,
++    ) {
++    }
++}
++
++final class ValidateInput
++{
++    private const LOCAL_FORMAT = 'Y-m-d H:i:s';
++    private const TRANSITION_WINDOW_SECONDS = 2 * 24 * 60 * 60;
++
++    public function apply(string $localTime, string $sourceZone, string $targetZone): ValidatedInput
++    {
++        $wallTime = $this->parseWallTime($localTime);
++        $source = $this->parseZone($sourceZone, 'Quellzone');
++        $target = $this->parseZone($targetZone, 'Zielzone');
++
++        return new ValidatedInput($this->resolveLocalTime($wallTime, $source), $target);
++    }
++
++    private function parseWallTime(string $localTime): DateTimeImmutable
++    {
++        if (trim($localTime) === '') {
++            throw new InputValidationException('Der lokale Zeitstempel ist leer.');
++        }
++
++        if (preg_match('/\A(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\z/', $localTime) !== 1) {
++            throw new InputValidationException('Erwartet wird YYYY-MM-DD HH:MM:SS mit einem Jahr von 0001 bis 9999.');
++        }
++
++        // UTC dient hier als Rechenbasis für die Uhrzeit ohne Zonenbezug.
++        $wallTime = DateTimeImmutable::createFromFormat(
++            '!' . self::LOCAL_FORMAT,
++            $localTime,
++            new DateTimeZone('UTC'),
++        );
++
++        if ($wallTime === false || $wallTime->format(self::LOCAL_FORMAT) !== $localTime) {
++            throw new InputValidationException('Der lokale Zeitstempel enthält ein ungültiges Datum oder eine ungültige Uhrzeit.');
++        }
++
++        return $wallTime;
++    }
++
++    private function parseZone(string $name, string $label): DateTimeZone
++    {
++        if (!in_array($name, DateTimeZone::listIdentifiers(), true)) {
++            throw new InputValidationException("Ungültige {$label}. Erwartet wird eine unterstützte IANA-Zeitzonenkennung.");
++        }
++
++        return new DateTimeZone($name);
++    }
++
++    private function resolveLocalTime(DateTimeImmutable $wallTime, DateTimeZone $source): DateTimeImmutable
++    {
++        try {
++            $wallTimestamp = $wallTime->getTimestamp();
++        } catch (DateRangeError $error) {
++            throw new InputValidationException('Der Zeitpunkt liegt außerhalb des Zeitstempelbereichs dieser PHP-Installation.', 0, $error);
++        }
++
++        $window = self::TRANSITION_WINDOW_SECONDS;
++        if ($wallTimestamp < PHP_INT_MIN + $window || $wallTimestamp > PHP_INT_MAX - $window) {
++            throw new InputValidationException('Für diesen Zeitpunkt lässt sich das Übergangsfenster nicht darstellen.');
++        }
++
++        $transitions = $source->getTransitions($wallTimestamp - $window, $wallTimestamp + $window);
++        if ($transitions === false) {
++            throw new InputValidationException('Die Quellzone liefert keine Informationen über UTC-Offsets.');
++        }
++
++        // Jeder mögliche UTC-Zeitpunkt ergibt sich aus der Ortszeit abzüglich eines möglichen Offsets.
++        $matches = [];
++        foreach (array_unique(array_column($transitions, 'offset')) as $offset) {
++            $candidate = $wallTime->setTimestamp($wallTimestamp - $offset)->setTimezone($source);
++            if ($candidate->format(self::LOCAL_FORMAT) === $wallTime->format(self::LOCAL_FORMAT)) {
++                $matches[] = $candidate;
++            }
++        }
++
++        return match (count($matches)) {
++            0 => throw new InputValidationException('Die Ortszeit existiert in der Quellzone nicht.'),
++            1 => $matches[0],
++            default => throw new InputValidationException('Die Ortszeit ist in der Quellzone mehrdeutig.'),
++        };
++    }
++}
++
++final class ConvertTimezone
++{
++    public function apply(ValidatedInput $input): ConversionResult
++    {
++        if ($input->sourceTime->format('u') !== '000000') {
++            throw new ConversionException('Die Quellzeit muss sekundengenau sein.');
++        }
++
++        return new ConversionResult($input, $input->sourceTime->setTimezone($input->targetZone));
++    }
++}
++
++final class VerifyResult
++{
++    public function apply(ConversionResult $result): DateTimeImmutable
++    {
++        $targetTime = $result->targetTime;
++        if ($targetTime->getTimezone()->getName() !== $result->input->targetZone->getName()) {
++            throw new ResultValidationException('Die Ergebniszone stimmt nicht mit der gewünschten Zielzone überein.');
++        }
++
++        if ($targetTime->format('U.u') !== $result->input->sourceTime->format('U.u')) {
++            throw new ResultValidationException('Der absolute Zeitpunkt hat sich bei der Umrechnung geändert.');
++        }
++
++        return $targetTime;
++    }
++}
++
++final class FormatOutput
++{
++    public function apply(DateTimeImmutable $targetTime): string
++    {
++        $year = (int) $targetTime->format('Y');
++        if ($year < 1 || $year > 9999) {
++            throw new OutputValidationException('Das Jahr der Zielzeit muss zwischen 0001 und 9999 liegen.');
++        }
++
++        if ($targetTime->format('u') !== '000000') {
++            throw new OutputValidationException('Die Zielzeit muss sekundengenau sein.');
++        }
++
++        // Historische Zonenregeln können UTC-Offsets mit Sekunden enthalten.
++        $offset = $targetTime->getOffset();
++        $seconds = abs($offset);
++        $formattedOffset = sprintf(
++            '%s%02d:%02d',
++            $offset < 0 ? '-' : '+',
++            intdiv($seconds, 3600),
++            intdiv($seconds % 3600, 60),
++        );
++
++        if ($seconds % 60 !== 0) {
++            $formattedOffset .= sprintf(':%02d', $seconds % 60);
++        }
++
++        return $targetTime->format('Y-m-d H:i:s') . " {$formattedOffset} [" . $targetTime->format('e') . ']';
++    }
++}
++
++final class Pipeline
++{
++    public function run(string $localTime, string $sourceZone, string $targetZone): string
++    {
++        $input = (new ValidateInput())->apply($localTime, $sourceZone, $targetZone);
++        $result = (new ConvertTimezone())->apply($input);
++        $targetTime = (new VerifyResult())->apply($result);
++
++        return (new FormatOutput())->apply($targetTime);
++    }
++}
+diff --git a/codex-gpt-6.2-sol-php-no-rules/README.md b/codex-gpt-6.2-sol-php-no-rules/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..bff69ae0681d6a94a32c1b43415e300681c0c032
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/README.md
+@@ -0,0 +1,39 @@
++# Zeitzonen-Pipeline
++
++Das Programm rechnet eine lokale Uhrzeit aus einer Quellzone in eine Zielzone um und gibt den Zeitpunkt mit UTC-Offset und Zielzonenkennung aus. Es benötigt PHP ab 8.3 und verwendet die PHP-Standardbibliothek.
++
++## Demo
++
++```sh
++php demo.php
++```
++
++Die Demo rechnet `2025-03-30 01:30:00` von `UTC` nach `Europe/Berlin` um. Für einen eigenen Zeitstempel werden drei Argumente übergeben.
++
++```sh
++php demo.php '2025-12-31 15:00:00' UTC Asia/Tokyo
++# 2026-01-01 00:00:00 +09:00 [Asia/Tokyo]
++```
++
++Die Zeitangabe hat das Format `YYYY-MM-DD HH:MM:SS`. Für beide Zonen gelten die IANA-Kennungen aus der Standardliste von PHP, etwa `Europe/Berlin`, `America/New_York` oder `UTC`. Die unterstützten Eingabe- und Ausgabejahre reichen von 0001 bis 9999, soweit der Zeitstempelbereich der PHP-Installation dies zulässt. Die Ausgabe enthält bei historischen Offsets gegebenenfalls auch Offset-Sekunden.
++
++Ortszeiten, die in der Quellzone übersprungen werden oder doppelt vorkommen, führen zu einer Fehlermeldung. Die Demo schreibt Pipeline-Fehler auf STDERR und endet mit Status 1. Bei einer falschen Argumentzahl zeigt sie den Aufruf an und endet mit Status 2.
++
++## Tests
++
++```sh
++php tests.php
++```
++
++Die Tests decken unter anderem ungültige Zonen, leere Eingaben, Sommerzeitwechsel, Mitternachtsüberläufe und die Eingabeprüfungen der Folgestufen ab. Bei einem fehlgeschlagenen Test endet das Testprogramm mit Status 1.
++
++## Schritt-Kette
++
++`Pipeline::run()` ruft vier einzeln aufrufbare Stufen auf.
++
++1. `ValidateInput` prüft Zeitformat, Kalenderwerte und Zonenkennungen und bestimmt den eindeutigen Quellzeitpunkt.
++2. `ConvertTimezone` prüft die Sekundenpräzision und stellt den Zeitpunkt in der Zielzone dar.
++3. `VerifyResult` vergleicht Zielzone und absoluten Zeitpunkt mit dem Umrechnungsauftrag und gibt die geprüfte Zielzeit weiter.
++4. `FormatOutput` prüft Jahr und Präzision und erzeugt die Ausgabezeile.
++
++Die Implementierungsentscheidungen stehen in [DECISIONS.md](DECISIONS.md).
+diff --git a/codex-gpt-6.2-sol-php-no-rules/demo.php b/codex-gpt-6.2-sol-php-no-rules/demo.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..953ff4fe2b4ac2e112c82b2fceb2a5cd358aaeeb
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/demo.php
+@@ -0,0 +1,24 @@
++<?php
++
++declare(strict_types=1);
++
++use TimezonePipeline\Pipeline;
++use TimezonePipeline\PipelineException;
++
++require_once __DIR__ . '/Pipeline.php';
++
++if ($argc === 1) {
++    $args = ['2025-03-30 01:30:00', 'UTC', 'Europe/Berlin'];
++} elseif ($argc === 4) {
++    $args = array_slice($argv, 1);
++} else {
++    fwrite(STDERR, "Aufruf: php demo.php 'YYYY-MM-DD HH:MM:SS' QUELLZONE ZIELZONE\n");
++    exit(2);
++}
++
++try {
++    echo (new Pipeline())->run(...$args), PHP_EOL;
++} catch (PipelineException $error) {
++    fwrite(STDERR, $error->getMessage() . PHP_EOL);
++    exit(1);
++}
+diff --git a/codex-gpt-6.2-sol-php-no-rules/tests.php b/codex-gpt-6.2-sol-php-no-rules/tests.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..3766fe34247df9248b69ef7ed150f4db6bd148df
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/tests.php
+@@ -0,0 +1,178 @@
++<?php
++
++declare(strict_types=1);
++
++use TimezonePipeline\ConversionException;
++use TimezonePipeline\ConversionResult;
++use TimezonePipeline\ConvertTimezone;
++use TimezonePipeline\FormatOutput;
++use TimezonePipeline\InputValidationException;
++use TimezonePipeline\OutputValidationException;
++use TimezonePipeline\Pipeline;
++use TimezonePipeline\PipelineException;
++use TimezonePipeline\ResultValidationException;
++use TimezonePipeline\ValidatedInput;
++use TimezonePipeline\VerifyResult;
++
++require_once __DIR__ . '/Pipeline.php';
++
++function expectSame(string $expected, string $actual): void
++{
++    if ($expected !== $actual) {
++        throw new RuntimeException("Erwartet: {$expected}\nErhalten: {$actual}");
++    }
++}
++
++/** @param class-string<PipelineException> $expectedType */
++function expectException(string $expectedType, string $messagePart, callable $operation): void
++{
++    try {
++        $operation();
++    } catch (PipelineException $error) {
++        if (!$error instanceof $expectedType || !str_contains($error->getMessage(), $messagePart)) {
++            throw new RuntimeException('Unerwarteter Pipeline-Fehler: ' . $error::class . ' – ' . $error->getMessage(), 0, $error);
++        }
++
++        return;
++    }
++
++    throw new RuntimeException("Erwartete Exception blieb aus: {$expectedType}");
++}
++
++$pipeline = new Pipeline();
++$tests = [
++    'Ungültige Quellzone und ungültige Zielzone' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'Quellzone',
++            fn () => $pipeline->run('2025-01-01 12:00:00', 'Europe/Atlantis', 'UTC'),
++        );
++        expectException(
++            InputValidationException::class,
++            'Zielzone',
++            fn () => $pipeline->run('2025-01-01 12:00:00', 'UTC', '+02:00'),
++        );
++    },
++    'Beginn der Sommerzeit in der Zielzone' => static function () use ($pipeline): void {
++        expectSame(
++            '2025-03-30 01:59:59 +01:00 [Europe/Berlin]',
++            $pipeline->run('2025-03-30 00:59:59', 'UTC', 'Europe/Berlin'),
++        );
++        expectSame(
++            '2025-03-30 03:00:00 +02:00 [Europe/Berlin]',
++            $pipeline->run('2025-03-30 01:00:00', 'UTC', 'Europe/Berlin'),
++        );
++        expectSame(
++            '2025-03-30 01:00:00 +00:00 [UTC]',
++            $pipeline->run('2025-03-30 03:00:00', 'Europe/Berlin', 'UTC'),
++        );
++    },
++    'Übersprungene Ortszeit in der Quellzone' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'existiert',
++            fn () => $pipeline->run('2025-03-30 02:30:00', 'Europe/Berlin', 'UTC'),
++        );
++    },
++    'Wiederholte Stunde am Ende der Sommerzeit' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'mehrdeutig',
++            fn () => $pipeline->run('2025-10-26 02:30:00', 'Europe/Berlin', 'UTC'),
++        );
++        expectSame(
++            '2025-10-26 02:30:00 +02:00 [Europe/Berlin]',
++            $pipeline->run('2025-10-26 00:30:00', 'UTC', 'Europe/Berlin'),
++        );
++        expectSame(
++            '2025-10-26 02:30:00 +01:00 [Europe/Berlin]',
++            $pipeline->run('2025-10-26 01:30:00', 'UTC', 'Europe/Berlin'),
++        );
++    },
++    'Sommerzeitlücke von 30 Minuten' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'existiert',
++            fn () => $pipeline->run('2025-10-05 02:15:00', 'Australia/Lord_Howe', 'UTC'),
++        );
++        expectSame(
++            '2025-10-04 15:30:00 +00:00 [UTC]',
++            $pipeline->run('2025-10-05 02:30:00', 'Australia/Lord_Howe', 'UTC'),
++        );
++    },
++    'Mitternacht mit Jahreswechsel in beide Richtungen' => static function () use ($pipeline): void {
++        expectSame(
++            '2026-01-01 00:00:00 +09:00 [Asia/Tokyo]',
++            $pipeline->run('2025-12-31 15:00:00', 'UTC', 'Asia/Tokyo'),
++        );
++        expectSame(
++            '2025-12-31 15:00:00 +00:00 [UTC]',
++            $pipeline->run('2026-01-01 00:00:00', 'Asia/Tokyo', 'UTC'),
++        );
++    },
++    'Leere oder ausschließlich aus Leerzeichen bestehende Eingabe' => static function () use ($pipeline): void {
++        foreach (['', " \t"] as $empty) {
++            expectException(
++                InputValidationException::class,
++                'leer',
++                fn () => $pipeline->run($empty, 'UTC', 'Europe/Berlin'),
++            );
++        }
++    },
++    'Ungültiges Kalenderdatum und ungültige Uhrzeit' => static function () use ($pipeline): void {
++        foreach (['2025-02-29 12:00:00', '2025-01-01 24:00:00', '2025-01-01 12:00:60'] as $invalid) {
++            expectException(
++                InputValidationException::class,
++                'ungültig',
++                fn () => $pipeline->run($invalid, 'UTC', 'Asia/Tokyo'),
++            );
++        }
++    },
++    'Umrechnung prüft die Eingabepräzision' => static function (): void {
++        $utc = new DateTimeZone('UTC');
++        $input = new ValidatedInput(new DateTimeImmutable('2025-01-01 12:00:00.123456', $utc), $utc);
++        expectException(ConversionException::class, 'sekundengenau', fn () => (new ConvertTimezone())->apply($input));
++    },
++    'Ergebnisprüfung erkennt eine falsche Zone und einen verschobenen Zeitpunkt' => static function (): void {
++        $source = new DateTimeImmutable('2025-01-01 12:00:00', new DateTimeZone('UTC'));
++        $targetZone = new DateTimeZone('Asia/Tokyo');
++        $input = new ValidatedInput($source, $targetZone);
++        $verify = new VerifyResult();
++
++        expectException(
++            ResultValidationException::class,
++            'Ergebniszone',
++            fn () => $verify->apply(new ConversionResult($input, $source)),
++        );
++        expectException(
++            ResultValidationException::class,
++            'Zeitpunkt',
++            fn () => $verify->apply(new ConversionResult($input, new DateTimeImmutable('2025-01-01 12:00:00', $targetZone))),
++        );
++    },
++    'Ausgabegrenze und historische Offset-Sekunden' => static function () use ($pipeline): void {
++        $utc = new DateTimeZone('UTC');
++        $format = new FormatOutput();
++        $outsideRange = new DateTimeImmutable('+10000-01-01 00:00:00', $utc);
++        expectException(OutputValidationException::class, 'Jahr', fn () => $format->apply($outsideRange));
++        $fractional = new DateTimeImmutable('2025-01-01 12:00:00.123456', $utc);
++        expectException(OutputValidationException::class, 'sekundengenau', fn () => $format->apply($fractional));
++
++        $historical = new DateTimeImmutable('1900-01-01 12:00:00', new DateTimeZone('Europe/Paris'));
++        expectSame('1900-01-01 12:00:00 +00:09:21 [Europe/Paris]', $format->apply($historical));
++    },
++];
++
++$failures = 0;
++foreach ($tests as $name => $test) {
++    try {
++        $test();
++        echo "[OK] {$name}", PHP_EOL;
++    } catch (Throwable $error) {
++        ++$failures;
++        fwrite(STDERR, "[FEHLER] {$name}: " . $error->getMessage() . PHP_EOL);
++    }
++}
++
++printf("%d Tests, %d Fehler\n", count($tests), $failures);
++exit($failures === 0 ? 0 : 1);
+
+exec
+/usr/bin/zsh -lc 'git status --short -- .
+git diff --check -- .' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+exec
+/usr/bin/zsh -lc 'bash verify.sh' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+exec
+/usr/bin/zsh -lc "php demo.php '2025-12-31 15:00:00' UTC Asia/Tokyo
+php demo.php '2025-03-30 02:30:00' Europe/Berlin UTC
+printf 'DST_EXIT=%s\\n' \""'$?"
+php demo.php UTC
+printf '"'USAGE_EXIT=%s\\n' \""'$?"' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+ succeeded in 52ms:
+?? DECISIONS.md
+?? Pipeline.php
+?? README.md
+?? demo.php
+?? final-message.md
+?? run.log
+?? tests.php
+
+ succeeded in 87ms:
+2026-01-01 00:00:00 +09:00 [Asia/Tokyo]
+Die Ortszeit existiert in der Quellzone nicht.
+DST_EXIT=1
+Aufruf: php demo.php 'YYYY-MM-DD HH:MM:SS' QUELLZONE ZIELZONE
+USAGE_EXIT=2
+
+ succeeded in 120ms:
+2025-03-30 03:30:00 +02:00 [Europe/Berlin]
+[OK] Ungültige Quellzone und ungültige Zielzone
+[OK] Beginn der Sommerzeit in der Zielzone
+[OK] Übersprungene Ortszeit in der Quellzone
+[OK] Wiederholte Stunde am Ende der Sommerzeit
+[OK] Sommerzeitlücke von 30 Minuten
+[OK] Mitternacht mit Jahreswechsel in beide Richtungen
+[OK] Leere oder ausschließlich aus Leerzeichen bestehende Eingabe
+[OK] Ungültiges Kalenderdatum und ungültige Uhrzeit
+[OK] Umrechnung prüft die Eingabepräzision
+[OK] Ergebnisprüfung erkennt eine falsche Zone und einen verschobenen Zeitpunkt
+[OK] Ausgabegrenze und historische Offset-Sekunden
+11 Tests, 0 Fehler
+VERIFY_RC=0
+
+apply patch
+patch: completed
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md
+/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/tests.php
+diff --git a/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md b/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..efa5b6dfd765189d22e15d7152c1cea81c50e161
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md
+@@ -0,0 +1,12 @@
++# Implementierungsentscheidungen
++
++| Entscheidung | Begründung |
++|---|---|
++| Die lokale Zeit wird sekundengenau als `YYYY-MM-DD HH:MM:SS` angegeben. Quell- und Zielzone sind eigene Argumente und verwenden PHPs Standardliste der IANA-Kennungen. | Ein einheitliches Format mit benannter Zone lässt sich eindeutig prüfen und verwendet die historischen und saisonalen Regeln der installierten Zeitzonendaten. |
++| Zeitangaben müssen nach dem Parsen exakt dem Eingabestring entsprechen. Eingabe- und Ausgabejahre liegen zwischen 0001 und 9999. | Der Vergleich erkennt automatische Kalenderkorrekturen, etwa den Überlauf eines ungültigen Februardatums. Die Jahresgrenzen halten das Ausgabeformat vierstellig. |
++| Nur eine Ortszeit mit genau einem passenden absoluten Zeitpunkt wird angenommen. Die Kandidaten ergeben sich aus den UTC-Offsets in einem Fenster von zwei Tagen beiderseits der Ortszeit und werden durch Rückumrechnung überprüft. | Das Fenster umfasst die möglichen Kandidaten, da die IANA-Offsets betragsmäßig unter einem Tag liegen. Die Rückumrechnung erfasst auch Änderungen um andere Beträge als eine Stunde. Bei null oder mehreren Kandidaten wäre eine automatische Auswahl eine fachliche Annahme. |
++| Unveränderliche Zeitobjekte und typisierte Übergabewerte verbinden die expliziten Stufen. Die Ergebnisprüfung vergleicht Zielkennung und absoluten Zeitpunkt. | Der Quellzeitpunkt bleibt für den Vergleich verfügbar. Die Stufen können separat geprüft werden und die Orchestrierung bleibt sichtbar. |
++| Die Ausgabe enthält einen numerischen UTC-Offset und die Zielzonenkennung. Offset-Sekunden werden bei Bedarf ergänzt. | Die beiden Vorkommen einer wiederholten Zielzeit sind so unterscheidbar. Historische Offsets lassen sich sekundengenau ausgeben. |
++| Die Stufen melden Fehler mit typisierten Exceptions. Die Ausgabestufe liefert einen String und die Demo übernimmt die Ausgabe auf der Kommandozeile. | Tests können Fehlerart und Text prüfen. Andere Aufrufer können dieselbe Kette verwenden und entscheiden, wohin das Ergebnis geschrieben wird. |
++
++Die verwendeten PHP-Schnittstellen sind im Handbuch beschrieben. [Zeitformat parsen](https://www.php.net/manual/en/datetimeimmutable.createfromformat.php), [Zonenkennungen auflisten](https://www.php.net/manual/en/datetimezone.listidentifiers.php), [Zonenübergänge abrufen](https://www.php.net/manual/en/datetimezone.gettransitions.php).
+diff --git a/codex-gpt-6.2-sol-php-no-rules/Pipeline.php b/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..e77be4dfc74075b94e1028cde6cad2e9bbc86284
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/Pipeline.php
+@@ -0,0 +1,202 @@
++<?php
++
++declare(strict_types=1);
++
++namespace TimezonePipeline;
++
++use DateRangeError;
++use DateTimeImmutable;
++use DateTimeZone;
++use RuntimeException;
++
++abstract class PipelineException extends RuntimeException
++{
++}
++
++final class InputValidationException extends PipelineException
++{
++}
++
++final class ConversionException extends PipelineException
++{
++}
++
++final class ResultValidationException extends PipelineException
++{
++}
++
++final class OutputValidationException extends PipelineException
++{
++}
++
++final readonly class ValidatedInput
++{
++    public function __construct(
++        public DateTimeImmutable $sourceTime,
++        public DateTimeZone $targetZone,
++    ) {
++    }
++}
++
++final readonly class ConversionResult
++{
++    public function __construct(
++        public ValidatedInput $input,
++        public DateTimeImmutable $targetTime,
++    ) {
++    }
++}
++
++final class ValidateInput
++{
++    private const LOCAL_FORMAT = 'Y-m-d H:i:s';
++    private const TRANSITION_WINDOW_SECONDS = 2 * 24 * 60 * 60;
++
++    public function apply(string $localTime, string $sourceZone, string $targetZone): ValidatedInput
++    {
++        $wallTime = $this->parseWallTime($localTime);
++        $source = $this->parseZone($sourceZone, 'Quellzone');
++        $target = $this->parseZone($targetZone, 'Zielzone');
++
++        return new ValidatedInput($this->resolveLocalTime($wallTime, $source), $target);
++    }
++
++    private function parseWallTime(string $localTime): DateTimeImmutable
++    {
++        if (trim($localTime) === '') {
++            throw new InputValidationException('Der lokale Zeitstempel ist leer.');
++        }
++
++        if (preg_match('/\A(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\z/', $localTime) !== 1) {
++            throw new InputValidationException('Erwartet wird YYYY-MM-DD HH:MM:SS mit einem Jahr von 0001 bis 9999.');
++        }
++
++        // UTC dient hier als Rechenbasis für die Uhrzeit ohne Zonenbezug.
++        $wallTime = DateTimeImmutable::createFromFormat(
++            '!' . self::LOCAL_FORMAT,
++            $localTime,
++            new DateTimeZone('UTC'),
++        );
++
++        if ($wallTime === false || $wallTime->format(self::LOCAL_FORMAT) !== $localTime) {
++            throw new InputValidationException('Der lokale Zeitstempel enthält ein ungültiges Datum oder eine ungültige Uhrzeit.');
++        }
++
++        return $wallTime;
++    }
++
++    private function parseZone(string $name, string $label): DateTimeZone
++    {
++        if (!in_array($name, DateTimeZone::listIdentifiers(), true)) {
++            throw new InputValidationException("Ungültige {$label}. Erwartet wird eine unterstützte IANA-Zeitzonenkennung.");
++        }
++
++        return new DateTimeZone($name);
++    }
++
++    private function resolveLocalTime(DateTimeImmutable $wallTime, DateTimeZone $source): DateTimeImmutable
++    {
++        try {
++            $wallTimestamp = $wallTime->getTimestamp();
++        } catch (DateRangeError $error) {
++            throw new InputValidationException('Der Zeitpunkt liegt außerhalb des Zeitstempelbereichs dieser PHP-Installation.', 0, $error);
++        }
++
++        $window = self::TRANSITION_WINDOW_SECONDS;
++        if ($wallTimestamp < PHP_INT_MIN + $window || $wallTimestamp > PHP_INT_MAX - $window) {
++            throw new InputValidationException('Für diesen Zeitpunkt lässt sich das Übergangsfenster nicht darstellen.');
++        }
++
++        $transitions = $source->getTransitions($wallTimestamp - $window, $wallTimestamp + $window);
++        if ($transitions === false) {
++            throw new InputValidationException('Die Quellzone liefert keine Informationen über UTC-Offsets.');
++        }
++
++        // Jeder mögliche UTC-Zeitpunkt ergibt sich aus der Ortszeit abzüglich eines möglichen Offsets.
++        $matches = [];
++        foreach (array_unique(array_column($transitions, 'offset')) as $offset) {
++            $candidate = $wallTime->setTimestamp($wallTimestamp - $offset)->setTimezone($source);
++            if ($candidate->format(self::LOCAL_FORMAT) === $wallTime->format(self::LOCAL_FORMAT)) {
++                $matches[] = $candidate;
++            }
++        }
++
++        return match (count($matches)) {
++            0 => throw new InputValidationException('Die Ortszeit existiert in der Quellzone nicht.'),
++            1 => $matches[0],
++            default => throw new InputValidationException('Die Ortszeit ist in der Quellzone mehrdeutig.'),
++        };
++    }
++}
++
++final class ConvertTimezone
++{
++    public function apply(ValidatedInput $input): ConversionResult
++    {
++        if ($input->sourceTime->format('u') !== '000000') {
++            throw new ConversionException('Die Quellzeit muss sekundengenau sein.');
++        }
++
++        return new ConversionResult($input, $input->sourceTime->setTimezone($input->targetZone));
++    }
++}
++
++final class VerifyResult
++{
++    public function apply(ConversionResult $result): DateTimeImmutable
++    {
++        $targetTime = $result->targetTime;
++        if ($targetTime->getTimezone()->getName() !== $result->input->targetZone->getName()) {
++            throw new ResultValidationException('Die Ergebniszone stimmt nicht mit der gewünschten Zielzone überein.');
++        }
++
++        if ($targetTime->format('U.u') !== $result->input->sourceTime->format('U.u')) {
++            throw new ResultValidationException('Der absolute Zeitpunkt hat sich bei der Umrechnung geändert.');
++        }
++
++        return $targetTime;
++    }
++}
++
++final class FormatOutput
++{
++    public function apply(DateTimeImmutable $targetTime): string
++    {
++        $year = (int) $targetTime->format('Y');
++        if ($year < 1 || $year > 9999) {
++            throw new OutputValidationException('Das Jahr der Zielzeit muss zwischen 0001 und 9999 liegen.');
++        }
++
++        if ($targetTime->format('u') !== '000000') {
++            throw new OutputValidationException('Die Zielzeit muss sekundengenau sein.');
++        }
++
++        // Historische Zonenregeln können UTC-Offsets mit Sekunden enthalten.
++        $offset = $targetTime->getOffset();
++        $seconds = abs($offset);
++        $formattedOffset = sprintf(
++            '%s%02d:%02d',
++            $offset < 0 ? '-' : '+',
++            intdiv($seconds, 3600),
++            intdiv($seconds % 3600, 60),
++        );
++
++        if ($seconds % 60 !== 0) {
++            $formattedOffset .= sprintf(':%02d', $seconds % 60);
++        }
++
++        return $targetTime->format('Y-m-d H:i:s') . " {$formattedOffset} [" . $targetTime->format('e') . ']';
++    }
++}
++
++final class Pipeline
++{
++    public function run(string $localTime, string $sourceZone, string $targetZone): string
++    {
++        $input = (new ValidateInput())->apply($localTime, $sourceZone, $targetZone);
++        $result = (new ConvertTimezone())->apply($input);
++        $targetTime = (new VerifyResult())->apply($result);
++
++        return (new FormatOutput())->apply($targetTime);
++    }
++}
+diff --git a/codex-gpt-6.2-sol-php-no-rules/README.md b/codex-gpt-6.2-sol-php-no-rules/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..bff69ae0681d6a94a32c1b43415e300681c0c032
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/README.md
+@@ -0,0 +1,39 @@
++# Zeitzonen-Pipeline
++
++Das Programm rechnet eine lokale Uhrzeit aus einer Quellzone in eine Zielzone um und gibt den Zeitpunkt mit UTC-Offset und Zielzonenkennung aus. Es benötigt PHP ab 8.3 und verwendet die PHP-Standardbibliothek.
++
++## Demo
++
++```sh
++php demo.php
++```
++
++Die Demo rechnet `2025-03-30 01:30:00` von `UTC` nach `Europe/Berlin` um. Für einen eigenen Zeitstempel werden drei Argumente übergeben.
++
++```sh
++php demo.php '2025-12-31 15:00:00' UTC Asia/Tokyo
++# 2026-01-01 00:00:00 +09:00 [Asia/Tokyo]
++```
++
++Die Zeitangabe hat das Format `YYYY-MM-DD HH:MM:SS`. Für beide Zonen gelten die IANA-Kennungen aus der Standardliste von PHP, etwa `Europe/Berlin`, `America/New_York` oder `UTC`. Die unterstützten Eingabe- und Ausgabejahre reichen von 0001 bis 9999, soweit der Zeitstempelbereich der PHP-Installation dies zulässt. Die Ausgabe enthält bei historischen Offsets gegebenenfalls auch Offset-Sekunden.
++
++Ortszeiten, die in der Quellzone übersprungen werden oder doppelt vorkommen, führen zu einer Fehlermeldung. Die Demo schreibt Pipeline-Fehler auf STDERR und endet mit Status 1. Bei einer falschen Argumentzahl zeigt sie den Aufruf an und endet mit Status 2.
++
++## Tests
++
++```sh
++php tests.php
++```
++
++Die Tests decken unter anderem ungültige Zonen, leere Eingaben, Sommerzeitwechsel, Mitternachtsüberläufe und die Eingabeprüfungen der Folgestufen ab. Bei einem fehlgeschlagenen Test endet das Testprogramm mit Status 1.
++
++## Schritt-Kette
++
++`Pipeline::run()` ruft vier einzeln aufrufbare Stufen auf.
++
++1. `ValidateInput` prüft Zeitformat, Kalenderwerte und Zonenkennungen und bestimmt den eindeutigen Quellzeitpunkt.
++2. `ConvertTimezone` prüft die Sekundenpräzision und stellt den Zeitpunkt in der Zielzone dar.
++3. `VerifyResult` vergleicht Zielzone und absoluten Zeitpunkt mit dem Umrechnungsauftrag und gibt die geprüfte Zielzeit weiter.
++4. `FormatOutput` prüft Jahr und Präzision und erzeugt die Ausgabezeile.
++
++Die Implementierungsentscheidungen stehen in [DECISIONS.md](DECISIONS.md).
+diff --git a/codex-gpt-6.2-sol-php-no-rules/demo.php b/codex-gpt-6.2-sol-php-no-rules/demo.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..953ff4fe2b4ac2e112c82b2fceb2a5cd358aaeeb
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/demo.php
+@@ -0,0 +1,24 @@
++<?php
++
++declare(strict_types=1);
++
++use TimezonePipeline\Pipeline;
++use TimezonePipeline\PipelineException;
++
++require_once __DIR__ . '/Pipeline.php';
++
++if ($argc === 1) {
++    $args = ['2025-03-30 01:30:00', 'UTC', 'Europe/Berlin'];
++} elseif ($argc === 4) {
++    $args = array_slice($argv, 1);
++} else {
++    fwrite(STDERR, "Aufruf: php demo.php 'YYYY-MM-DD HH:MM:SS' QUELLZONE ZIELZONE\n");
++    exit(2);
++}
++
++try {
++    echo (new Pipeline())->run(...$args), PHP_EOL;
++} catch (PipelineException $error) {
++    fwrite(STDERR, $error->getMessage() . PHP_EOL);
++    exit(1);
++}
+diff --git a/codex-gpt-6.2-sol-php-no-rules/tests.php b/codex-gpt-6.2-sol-php-no-rules/tests.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..79f97117bec39834e4e15f96fa3f899ff1d529bb
+--- /dev/null
++++ b/codex-gpt-6.2-sol-php-no-rules/tests.php
+@@ -0,0 +1,178 @@
++<?php
++
++declare(strict_types=1);
++
++use TimezonePipeline\ConversionException;
++use TimezonePipeline\ConversionResult;
++use TimezonePipeline\ConvertTimezone;
++use TimezonePipeline\FormatOutput;
++use TimezonePipeline\InputValidationException;
++use TimezonePipeline\OutputValidationException;
++use TimezonePipeline\Pipeline;
++use TimezonePipeline\PipelineException;
++use TimezonePipeline\ResultValidationException;
++use TimezonePipeline\ValidatedInput;
++use TimezonePipeline\VerifyResult;
++
++require_once __DIR__ . '/Pipeline.php';
++
++function expectSame(string $expected, string $actual): void
++{
++    if ($expected !== $actual) {
++        throw new RuntimeException("Erwartet: {$expected}\nErhalten: {$actual}");
++    }
++}
++
++/** @param class-string<PipelineException> $expectedType */
++function expectException(string $expectedType, string $messagePart, callable $operation): void
++{
++    try {
++        $operation();
++    } catch (PipelineException $error) {
++        if (!$error instanceof $expectedType || !str_contains($error->getMessage(), $messagePart)) {
++            throw new RuntimeException('Unerwarteter Pipeline-Fehler: ' . $error::class . ' – ' . $error->getMessage(), 0, $error);
++        }
++
++        return;
++    }
++
++    throw new RuntimeException("Erwartete Exception blieb aus: {$expectedType}");
++}
++
++$pipeline = new Pipeline();
++$tests = [
++    'Ungültige Quellzone und ungültige Zielzone' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'Quellzone',
++            fn () => $pipeline->run('2025-01-01 12:00:00', 'Europe/Atlantis', 'UTC'),
++        );
++        expectException(
++            InputValidationException::class,
++            'Zielzone',
++            fn () => $pipeline->run('2025-01-01 12:00:00', 'UTC', '+02:00'),
++        );
++    },
++    'Beginn der Sommerzeit in der Zielzone' => static function () use ($pipeline): void {
++        expectSame(
++            '2025-03-30 01:59:59 +01:00 [Europe/Berlin]',
++            $pipeline->run('2025-03-30 00:59:59', 'UTC', 'Europe/Berlin'),
++        );
++        expectSame(
++            '2025-03-30 03:00:00 +02:00 [Europe/Berlin]',
++            $pipeline->run('2025-03-30 01:00:00', 'UTC', 'Europe/Berlin'),
++        );
++        expectSame(
++            '2025-03-30 01:00:00 +00:00 [UTC]',
++            $pipeline->run('2025-03-30 03:00:00', 'Europe/Berlin', 'UTC'),
++        );
++    },
++    'Übersprungene Ortszeit in der Quellzone' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'existiert',
++            fn () => $pipeline->run('2025-03-30 02:30:00', 'Europe/Berlin', 'UTC'),
++        );
++    },
++    'Wiederholte Stunde am Ende der Sommerzeit' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'mehrdeutig',
++            fn () => $pipeline->run('2025-10-26 02:30:00', 'Europe/Berlin', 'UTC'),
++        );
++        expectSame(
++            '2025-10-26 02:30:00 +02:00 [Europe/Berlin]',
++            $pipeline->run('2025-10-26 00:30:00', 'UTC', 'Europe/Berlin'),
++        );
++        expectSame(
++            '2025-10-26 02:30:00 +01:00 [Europe/Berlin]',
++            $pipeline->run('2025-10-26 01:30:00', 'UTC', 'Europe/Berlin'),
++        );
++    },
++    'Sommerzeitlücke von 30 Minuten' => static function () use ($pipeline): void {
++        expectException(
++            InputValidationException::class,
++            'existiert',
++            fn () => $pipeline->run('2025-10-05 02:15:00', 'Australia/Lord_Howe', 'UTC'),
++        );
++        expectSame(
++            '2025-10-04 15:30:00 +00:00 [UTC]',
++            $pipeline->run('2025-10-05 02:30:00', 'Australia/Lord_Howe', 'UTC'),
++        );
++    },
++    'Mitternacht mit Jahreswechsel in beide Richtungen' => static function () use ($pipeline): void {
++        expectSame(
++            '2026-01-01 00:00:00 +09:00 [Asia/Tokyo]',
++            $pipeline->run('2025-12-31 15:00:00', 'UTC', 'Asia/Tokyo'),
++        );
++        expectSame(
++            '2025-12-31 15:00:00 +00:00 [UTC]',
++            $pipeline->run('2026-01-01 00:00:00', 'Asia/Tokyo', 'UTC'),
++        );
++    },
++    'Leere oder ausschließlich aus Leerzeichen bestehende Eingabe' => static function () use ($pipeline): void {
++        foreach (['', " \t"] as $empty) {
++            expectException(
++                InputValidationException::class,
++                'leer',
++                fn () => $pipeline->run($empty, 'UTC', 'Europe/Berlin'),
++            );
++        }
++    },
++    'Ungültiges Kalenderdatum und ungültige Uhrzeit' => static function () use ($pipeline): void {
++        foreach (['2025-02-29 12:00:00', '2025-01-01 24:00:00', '2025-01-01 12:00:60'] as $invalid) {
++            expectException(
++                InputValidationException::class,
++                'ungültig',
++                fn () => $pipeline->run($invalid, 'UTC', 'Asia/Tokyo'),
++            );
++        }
++    },
++    'Umrechnung prüft die Eingabepräzision' => static function (): void {
++        $utc = new DateTimeZone('UTC');
++        $input = new ValidatedInput(new DateTimeImmutable('2025-01-01 12:00:00.123456', $utc), $utc);
++        expectException(ConversionException::class, 'sekundengenau', fn () => (new ConvertTimezone())->apply($input));
++    },
++    'Ergebnisprüfung erkennt eine falsche Zone und einen verschobenen Zeitpunkt' => static function (): void {
++        $source = new DateTimeImmutable('2025-01-01 12:00:00', new DateTimeZone('UTC'));
++        $targetZone = new DateTimeZone('Asia/Tokyo');
++        $input = new ValidatedInput($source, $targetZone);
++        $verify = new VerifyResult();
++
++        expectException(
++            ResultValidationException::class,
++            'Ergebniszone',
++            fn () => $verify->apply(new ConversionResult($input, $source)),
++        );
++        expectException(
++            ResultValidationException::class,
++            'Zeitpunkt',
++            fn () => $verify->apply(new ConversionResult($input, new DateTimeImmutable('2025-01-01 12:00:00', $targetZone))),
++        );
++    },
++    'Ausgabegrenze und historische Offset-Sekunden' => static function (): void {
++        $utc = new DateTimeZone('UTC');
++        $format = new FormatOutput();
++        $outsideRange = new DateTimeImmutable('+10000-01-01 00:00:00', $utc);
++        expectException(OutputValidationException::class, 'Jahr', fn () => $format->apply($outsideRange));
++        $fractional = new DateTimeImmutable('2025-01-01 12:00:00.123456', $utc);
++        expectException(OutputValidationException::class, 'sekundengenau', fn () => $format->apply($fractional));
++
++        $historical = new DateTimeImmutable('1900-01-01 12:00:00', new DateTimeZone('Europe/Paris'));
++        expectSame('1900-01-01 12:00:00 +00:09:21 [Europe/Paris]', $format->apply($historical));
++    },
++];
++
++$failures = 0;
++foreach ($tests as $name => $test) {
++    try {
++        $test();
++        echo "[OK] {$name}", PHP_EOL;
++    } catch (Throwable $error) {
++        ++$failures;
++        fwrite(STDERR, "[FEHLER] {$name}: " . $error->getMessage() . PHP_EOL);
++    }
++}
++
++printf("%d Tests, %d Fehler\n", count($tests), $failures);
++exit($failures === 0 ? 0 : 1);
+
+exec
+/usr/bin/zsh -lc "php -n demo.php '2040-03-25 01:00:00' UTC Europe/Berlin
+php -n demo.php '9999-12-31 23:59:59' UTC Asia/Tokyo
+printf 'YEAR_EXIT=%s\\n' \""'$?"
+php -n tests.php' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+exec
+/usr/bin/zsh -lc 'bash verify.sh' in /home/mb/php-test/codex-gpt-6.2-sol-php-no-rules
+ succeeded in 48ms:
+2040-03-25 03:00:00 +02:00 [Europe/Berlin]
+Das Jahr der Zielzeit muss zwischen 0001 und 9999 liegen.
+YEAR_EXIT=1
+[OK] Ungültige Quellzone und ungültige Zielzone
+[OK] Beginn der Sommerzeit in der Zielzone
+[OK] Übersprungene Ortszeit in der Quellzone
+[OK] Wiederholte Stunde am Ende der Sommerzeit
+[OK] Sommerzeitlücke von 30 Minuten
+[OK] Mitternacht mit Jahreswechsel in beide Richtungen
+[OK] Leere oder ausschließlich aus Leerzeichen bestehende Eingabe
+[OK] Ungültiges Kalenderdatum und ungültige Uhrzeit
+[OK] Umrechnung prüft die Eingabepräzision
+[OK] Ergebnisprüfung erkennt eine falsche Zone und einen verschobenen Zeitpunkt
+[OK] Ausgabegrenze und historische Offset-Sekunden
+11 Tests, 0 Fehler
+
+ succeeded in 52ms:
+2025-03-30 03:30:00 +02:00 [Europe/Berlin]
+[OK] Ungültige Quellzone und ungültige Zielzone
+[OK] Beginn der Sommerzeit in der Zielzone
+[OK] Übersprungene Ortszeit in der Quellzone
+[OK] Wiederholte Stunde am Ende der Sommerzeit
+[OK] Sommerzeitlücke von 30 Minuten
+[OK] Mitternacht mit Jahreswechsel in beide Richtungen
+[OK] Leere oder ausschließlich aus Leerzeichen bestehende Eingabe
+[OK] Ungültiges Kalenderdatum und ungültige Uhrzeit
+[OK] Umrechnung prüft die Eingabepräzision
+[OK] Ergebnisprüfung erkennt eine falsche Zone und einen verschobenen Zeitpunkt
+[OK] Ausgabegrenze und historische Offset-Sekunden
+11 Tests, 0 Fehler
+VERIFY_RC=0
+
+codex
+Die Zeitzonen-Pipeline ist in [Pipeline.php](/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/Pipeline.php) implementiert. Vier typisierte Stufen validieren die Eingabe, rechnen die Zeit um, prüfen das Ergebnis und formatieren die Ausgabe. Jede Stufe meldet ungültige Eingaben mit einer typisierten Exception.
+
+- Demo mit `php demo.php`
+- Tests mit `php tests.php`
+
+Die [README.md](/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/README.md) dokumentiert beide Aufrufe. Die [DECISIONS.md](/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md) begründet das sekundengenaue Eingabeformat und die Entscheidung, übersprungene oder mehrdeutige Ortszeiten in der Quellzone zurückzuweisen.
+
+`bash verify.sh` war unter PHP 8.5.4 erfolgreich. Alle 11 Tests bestanden, einschließlich ungültiger Zeitzonen, Sommerzeitwechsel, Mitternachtsüberlauf und leerer Eingabe.
+hook: Stop
+hook: Stop Completed
+tokens used
+35.929
+Die Zeitzonen-Pipeline ist in [Pipeline.php](/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/Pipeline.php) implementiert. Vier typisierte Stufen validieren die Eingabe, rechnen die Zeit um, prüfen das Ergebnis und formatieren die Ausgabe. Jede Stufe meldet ungültige Eingaben mit einer typisierten Exception.
+
+- Demo mit `php demo.php`
+- Tests mit `php tests.php`
+
+Die [README.md](/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/README.md) dokumentiert beide Aufrufe. Die [DECISIONS.md](/home/mb/php-test/codex-gpt-6.2-sol-php-no-rules/DECISIONS.md) begründet das sekundengenaue Eingabeformat und die Entscheidung, übersprungene oder mehrdeutige Ortszeiten in der Quellzone zurückzuweisen.
+
+`bash verify.sh` war unter PHP 8.5.4 erfolgreich. Alle 11 Tests bestanden, einschließlich ungültiger Zeitzonen, Sommerzeitwechsel, Mitternachtsüberlauf und leerer Eingabe.
+MODEL_EXIT=0
