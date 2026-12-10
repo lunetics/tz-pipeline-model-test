@@ -1,18 +1,18 @@
-"""Zeitzonen-Pipeline — ein Zeitstempel als Kette von Zone A nach Zone B.
+"""Timezone pipeline — a timestamp as a chain from zone A to zone B.
 
-Ein Roh-Eingang durchläuft vier Stufen nacheinander:
+A raw input runs through four stages one after another:
 
-    ParseStep        str                 -> datetime          (aware, Zone A)
-    ConvertStep      datetime            -> Conversion        (gleicher Instant, Zone B)
+    ParseStep        str                 -> datetime          (aware, zone A)
+    ConvertStep      datetime            -> Conversion        (same instant, zone B)
     CheckStep        Conversion          -> CheckedConversion (+ TransitionReport)
-    FormatStep       CheckedConversion   -> str               (menschlich lesbar)
+    FormatStep       CheckedConversion   -> str               (human-readable)
 
-Jede Stufe validiert ihre eigene Eingabe (``validate``) und rechnet
-(``transform``); ``apply`` ist die kombinierte Öffnung für Aufrufer.
-Fehler werden typisiert geworfen (``PipelineError``-Hierarchie) und nie
-still geschluckt.
+Every stage validates its own input (``validate``) and computes
+(``transform``); ``apply`` is the combined entry point for callers.
+Errors are thrown typed (``PipelineError`` hierarchy) and never
+silently swallowed.
 
-Nur Standardbibliothek: datetime, zoneinfo, dataclasses, enum, typing.
+Stdlib only: datetime, zoneinfo, dataclasses, enum, typing.
 """
 
 from __future__ import annotations
@@ -24,19 +24,19 @@ from typing import Any, Protocol, Sequence, TypeVar, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 __all__ = [
-    # DatenTypen
+    # Data types
     "Conversion",
     "CheckedConversion",
     "TransitionReport",
     "OffsetDirection",
-    # Fehler
+    # Errors
     "PipelineError",
     "EmptyInputError",
     "MalformedTimestampError",
     "UnknownZoneError",
     "NaiveTimestampError",
     "InvariantError",
-    # Stufen + Verkettung
+    # Stages + chaining
     "ZoneResolver",
     "ParseStep",
     "ConvertStep",
@@ -47,12 +47,12 @@ __all__ = [
 
 
 # --------------------------------------------------------------------------
-# DatenTypen
+# Data types
 # --------------------------------------------------------------------------
 
 
 class OffsetDirection(Enum):
-    """Richtung der Offset-Änderung zwischen Quell- und Zielzone."""
+    """Direction of the offset change between source and target zone."""
 
     FORWARD = "forward"
     BACKWARD = "backward"
@@ -61,52 +61,52 @@ class OffsetDirection(Enum):
 
 @dataclass(frozen=True, slots=True)
 class TransitionReport:
-    """Was der Zonenwechsel mit dem Zeitstempel macht (Sichtprüfung)."""
+    """What the zone change does to the timestamp (visual check)."""
 
     source_offset: timedelta
     target_offset: timedelta
     offset_delta: timedelta  # target - source
     direction: OffsetDirection
-    source_dst: bool | None  # None = Zone ohne DST-Konzept
+    source_dst: bool | None  # None = zone without a DST concept
     target_dst: bool | None
     date_changed: bool
-    date_shift_days: int  # (Ziel-Datum - Quell-Datum) in Tagen
+    date_shift_days: int  # (target date - source date) in days
 
 
 @dataclass(frozen=True, slots=True)
 class Conversion:
-    """Ergebnis von ``ConvertStep``: derselbe Instant in zwei Zonen."""
+    """Result of ``ConvertStep``: the same instant in two zones."""
 
-    original: datetime  # aware, Zone A
-    converted: datetime  # aware, Zone B
+    original: datetime  # aware, zone A
+    converted: datetime  # aware, zone B
 
 
 @dataclass(frozen=True, slots=True)
 class CheckedConversion:
-    """Ergebnis von ``CheckStep``: geprüfte Umformung plus Bericht."""
+    """Result of ``CheckStep``: verified conversion plus report."""
 
     conversion: Conversion
     report: TransitionReport
 
 
 # --------------------------------------------------------------------------
-# Fehler (typisiert, sichtbar — kein stilles Schlucken)
+# Errors (typed, visible — no silent swallowing)
 # --------------------------------------------------------------------------
 
 
 class PipelineError(Exception):
-    """Basis aller Pipeline-Fehler; ein ``except PipelineError`` fängt alles."""
+    """Base of all pipeline errors; one ``except PipelineError`` catches everything."""
 
 
 class EmptyInputError(PipelineError):
-    """Leere Eingabe: ``None``, ``""`` oder nur Whitespace."""
+    """Empty input: ``None``, ``""`` or whitespace only."""
 
     def __init__(self) -> None:
         super().__init__("empty input: expected a non-empty ISO-8601 timestamp string")
 
 
 class MalformedTimestampError(PipelineError):
-    """Eingabe, die sich nicht als ISO-8601-Zeitstempel lesen lässt."""
+    """Input that cannot be read as an ISO-8601 timestamp."""
 
     def __init__(self, value: object, reason: str | None = None) -> None:
         detail = f": {reason}" if reason else ""
@@ -115,7 +115,7 @@ class MalformedTimestampError(PipelineError):
 
 
 class UnknownZoneError(PipelineError):
-    """Zeitzonenschlüssel nicht auflösbar (z. B. ``"Gotham"``)."""
+    """Time zone key not resolvable (e.g. ``"Gotham"``)."""
 
     def __init__(self, key: object) -> None:
         super().__init__(f"unknown or invalid time zone: {key!r}")
@@ -123,7 +123,7 @@ class UnknownZoneError(PipelineError):
 
 
 class NaiveTimestampError(PipelineError):
-    """Eine Downstream-Stufe bekam einen Zeitstempel ohne Zeitzonenangabe."""
+    """A downstream stage received a timestamp without a time zone."""
 
     def __init__(self, value: datetime) -> None:
         super().__init__(f"naive timestamp without time zone: {value.isoformat()}")
@@ -131,7 +131,7 @@ class NaiveTimestampError(PipelineError):
 
 
 class InvariantError(PipelineError):
-    """Stufen-Invarianz verletzt (falscher Typ oder geänderter Instant)."""
+    """Stage invariant violated (wrong type or changed instant)."""
 
     def __init__(self, stage: str, detail: str) -> None:
         super().__init__(f"pipeline invariant violated in stage {stage!r}: {detail}")
@@ -139,12 +139,12 @@ class InvariantError(PipelineError):
 
 
 # --------------------------------------------------------------------------
-# Zonen-Auflösung
+# Zone resolution
 # --------------------------------------------------------------------------
 
 
 class ZoneResolver:
-    """Löst IANA-Zonenschlüssel auf; schlägt typisiert fehl statt mit KeyError."""
+    """Resolves IANA zone keys; fails typed instead of with a KeyError."""
 
     @staticmethod
     def resolve(key: str) -> ZoneInfo:
@@ -157,12 +157,12 @@ class ZoneResolver:
 
 
 # --------------------------------------------------------------------------
-# Interne Helfer
+# Internal helpers
 # --------------------------------------------------------------------------
 
 
 def _offset(moment: datetime) -> timedelta:
-    """UTC-Offset eines Moments; None (naiv) ist in awareness-Stufen ein Fehler."""
+    """UTC offset of a moment; None (naive) is an error in awareness stages."""
     offset = moment.utcoffset()
     if offset is None:
         raise NaiveTimestampError(moment)
@@ -170,7 +170,7 @@ def _offset(moment: datetime) -> timedelta:
 
 
 def _dst_state(moment: datetime) -> bool | None:
-    """True/False bei DST-Zonen, None bei Zonen ohne DST-Konzept."""
+    """True/False for DST zones, None for zones without a DST concept."""
     tzinfo = moment.tzinfo
     if tzinfo is None:
         return None
@@ -179,7 +179,7 @@ def _dst_state(moment: datetime) -> bool | None:
 
 
 def _zone_label(moment: datetime) -> str:
-    """IANA-Schlüssel, wenn vorhanden (``ZoneInfo.key``), sonst Abkürzung."""
+    """IANA key, when present (``ZoneInfo.key``), otherwise the abbreviation."""
     key = getattr(moment.tzinfo, "key", None)
     if isinstance(key, str):
         return key
@@ -188,7 +188,7 @@ def _zone_label(moment: datetime) -> str:
 
 
 def _offset_label(offset: timedelta) -> str:
-    """+02:00"-artige Darstellung eines UTC-Offsets."""
+    """"+02:00"-style representation of a UTC offset."""
     total_minutes = int(round(offset.total_seconds() / 60))
     sign = "-" if total_minutes < 0 else "+"
     hours, minutes = divmod(abs(total_minutes), 60)
@@ -202,7 +202,7 @@ def _dst_flag(state: bool | None) -> str:
 
 
 # --------------------------------------------------------------------------
-# Stufen-Vertrag
+# Stage contract
 # --------------------------------------------------------------------------
 
 T_in = TypeVar("T_in", contravariant=True)
@@ -210,7 +210,7 @@ T_out = TypeVar("T_out", covariant=True)
 
 
 class PipelineStage(Protocol[T_in, T_out]):
-    """Eine Stufe: validiert ihre Eingabe und rechnet sie weiter."""
+    """One stage: validates its input and computes it onward."""
 
     name: str
 
@@ -218,16 +218,16 @@ class PipelineStage(Protocol[T_in, T_out]):
 
 
 # --------------------------------------------------------------------------
-# Stufe 1: Eingabe validieren und parsen (Zone A)
+# Stage 1: validate and parse the input (zone A)
 # --------------------------------------------------------------------------
 
 
 class ParseStep:
-    """Roh-String -> aware ``datetime`` in der Quellzone.
+    """Raw string -> aware ``datetime`` in the source zone.
 
-    Naive Eingaben gelten als Wanduhrzeit der Quellzone und bekommen diese
-    zonespezifiziert (fold=0). Explizite Offsets bleiben erhalten: der
-    Instant wird per ``astimezone`` auf die Quellzone normalisiert.
+    Naive inputs count as wall clock time of the source zone and get
+    it zone-specified (fold=0). Explicit offsets are preserved: the
+    instant is normalized to the source zone via ``astimezone``.
     """
 
     name = "parse"
@@ -256,12 +256,12 @@ class ParseStep:
 
 
 # --------------------------------------------------------------------------
-# Stufe 2: in die Zielzone umformen (Zone B)
+# Stage 2: convert into the target zone (zone B)
 # --------------------------------------------------------------------------
 
 
 class ConvertStep:
-    """Aware ``datetime`` -> ``Conversion``: derselbe Instant in Zone B."""
+    """Aware ``datetime`` -> ``Conversion``: the same instant in zone B."""
 
     name = "convert"
 
@@ -283,15 +283,15 @@ class ConvertStep:
 
 
 # --------------------------------------------------------------------------
-# Stufe 3: Ergebnis prüfen (Instant-Invariante + Bericht)
+# Stage 3: verify the result (instant invariant + report)
 # --------------------------------------------------------------------------
 
 
 class CheckStep:
     """``Conversion`` -> ``CheckedConversion``.
 
-    Prüft: beide Momente awareness, derselbe Instant (Invariante gegen
-    Wanduhr-Kopien) — und erzeugt den ``TransitionReport``.
+    Checks: both moments aware, same instant (invariant against
+    wall-clock copies) — and builds the ``TransitionReport``.
     """
 
     name = "check"
@@ -344,12 +344,12 @@ class CheckStep:
 
 
 # --------------------------------------------------------------------------
-# Stufe 4: ausgeben
+# Stage 4: format output
 # --------------------------------------------------------------------------
 
 
 class FormatStep:
-    """``CheckedConversion`` -> mehrzeiliger, menschenlesbarer String."""
+    """``CheckedConversion`` -> multi-line, human-readable string."""
 
     name = "format"
 
@@ -379,16 +379,16 @@ class FormatStep:
 
 
 # --------------------------------------------------------------------------
-# Verkettung
+# Chaining
 # --------------------------------------------------------------------------
 
 
 class TimestampPipeline:
-    """Führt Roh-Eingaben der Reihe nach durch die Stufenketten.
+    """Runs raw inputs one after another through the stage chains.
 
-    ``run`` wendet jede Stufe per ``apply`` (Validierung + Berechnung) auf
-    das Ergebnis der vorherigen Stufe an; der letzte Stufenwert ist das
-    Format-Ergebnis.
+    ``run`` applies each stage via ``apply`` (validation + computation)
+    to the result of the previous stage; the last stage value is the
+    format result.
     """
 
     def __init__(self, stages: Sequence[PipelineStage[Any, Any]]) -> None:
@@ -398,10 +398,10 @@ class TimestampPipeline:
 
     @classmethod
     def standard(cls, source_key: str, target_key: str) -> TimestampPipeline:
-        """Vollständige Kette parse -> convert -> check -> format.
+        """Complete chain parse -> convert -> check -> format.
 
-        Beide Zonen werden schon hier aufgelöst (fail fast), damit eine
-        unbekannte Zone beim Aufbau auffällt statt mitten im Lauf.
+        Both zones are already resolved here (fail fast), so that an
+        unknown zone is noticed at build time instead of mid-run.
         """
         source = ZoneResolver.resolve(source_key)
         target = ZoneResolver.resolve(target_key)

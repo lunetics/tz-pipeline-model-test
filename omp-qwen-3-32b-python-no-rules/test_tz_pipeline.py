@@ -1,10 +1,10 @@
-"""Tests für die Zeitzonen-Pipeline (``tz_pipeline``).
+"""Tests for the timezone pipeline (``tz_pipeline``).
 
-Deckt mindestens ab, was die Aufgabe verlangt: ungültige Zeitzone,
-DST-/Sommerzeit-Übergang, Datumsüberlauf (Mitternacht), leere Eingabe —
-plus Stufen-Isolation, Fehler-Typisierung und Ende-zu-Ende-Läufe.
+Covers at least what the task requires: invalid timezone,
+DST/summer-time transition, date overflow (midnight), empty input —
+plus stage isolation, error typing and end-to-end runs.
 
-Aufruf: ``python3 -m unittest discover``
+Invocation: ``python3 -m unittest discover``
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ TOKYO = ZoneInfo("Asia/Tokyo")
 
 
 class TestZoneResolver(unittest.TestCase):
-    """Ungültige Zeitzone."""
+    """Invalid timezone."""
 
     def test_valid_key_resolves(self) -> None:
         self.assertIsInstance(ZoneResolver.resolve("Europe/Berlin"), ZoneInfo)
@@ -58,7 +58,7 @@ class TestZoneResolver(unittest.TestCase):
 
 
 class TestParseStep(unittest.TestCase):
-    """Stufe 1: leere Eingabe, defakte Formate, Zonen-Anhaftung."""
+    """Stage 1: empty input, broken formats, zone attachment."""
 
     def setUp(self) -> None:
         self.step = ParseStep(BERLIN)
@@ -94,7 +94,7 @@ class TestParseStep(unittest.TestCase):
         self.assertEqual(parsed.isoformat(), "2026-06-15T23:30:00+02:00")
 
     def test_explicit_offset_keeps_instant_and_normalizes_to_source(self) -> None:
-        # 01:30+05:00 == 20:30 UTC == 21:30 CET in Berlin (DST folgt erst am 29.03.)
+        # 01:30+05:00 == 20:30 UTC == 21:30 CET in Berlin (DST follows only on 29.03.)
         parsed = self.step.apply("2026-03-29T01:30:00+05:00")
         self.assertEqual(parsed.isoformat(), "2026-03-28T21:30:00+01:00")
 
@@ -104,7 +104,7 @@ class TestParseStep(unittest.TestCase):
 
 
 class TestConvertStep(unittest.TestCase):
-    """Stufe 2: Umformung in die Zielzone, Validierung der Eingabe."""
+    """Stage 2: conversion into the target zone, validation of the input."""
 
     def setUp(self) -> None:
         self.step = ConvertStep(NEW_YORK)
@@ -115,7 +115,7 @@ class TestConvertStep(unittest.TestCase):
         self.assertIsInstance(conversion, Conversion)
         self.assertEqual(conversion.original, original)
         self.assertEqual(conversion.converted.isoformat(), "2026-06-15T17:30:00-04:00")
-        self.assertEqual(conversion.original, conversion.converted)  # gleicher Instant
+        self.assertEqual(conversion.original, conversion.converted)  # same instant
 
     def test_naive_input_raises(self) -> None:
         with self.assertRaises(NaiveTimestampError):
@@ -127,7 +127,7 @@ class TestConvertStep(unittest.TestCase):
 
 
 class TestCheckStep(unittest.TestCase):
-    """Stufe 3: Instant-Invariante, Naiv-Prüfung, Bericht."""
+    """Stage 3: instant invariant, naive check, report."""
 
     def test_happy_path_produces_report(self) -> None:
         original = datetime(2026, 3, 29, 1, 30, tzinfo=BERLIN)  # CET, vor dem Sprung
@@ -166,7 +166,7 @@ class TestCheckStep(unittest.TestCase):
 
 
 class TestFormatStep(unittest.TestCase):
-    """Stufe 4: Ausgabe."""
+    """Stage 4: output."""
 
     def test_wrong_type_raises_invariant_error(self) -> None:
         with self.assertRaises(InvariantError):
@@ -185,21 +185,21 @@ class TestFormatStep(unittest.TestCase):
 
 
 class TestDstTransitions(unittest.TestCase):
-    """DST-/Sommerzeit-Übergänge."""
+    """DST/summer-time transitions."""
 
     def setUp(self) -> None:
         self.pipeline = TimestampPipeline.standard("Europe/Berlin", "America/New_York")
         self.parse = ParseStep(BERLIN)
 
     def test_spring_forward_gap_resolves_deterministically(self) -> None:
-        # 02:30 existiert in Berlin am 29.03.2026 nicht (02:00 -> 03:00).
-        # Vertrag: fold=0 => Offset VOR dem Sprung (+01:00), Instant 01:30 UTC.
+        # 02:30 does not exist in Berlin on 29.03.2026 (02:00 -> 03:00).
+        # Contract: fold=0 => offset BEFORE the jump (+01:00), instant 01:30 UTC.
         parsed = self.parse.apply("2026-03-29T02:30:00")
         self.assertEqual(parsed.utcoffset(), timedelta(hours=1))
         self.assertEqual(parsed.astimezone(timezone.utc).isoformat(), "2026-03-29T01:30:00+00:00")
 
     def test_fall_back_ambiguous_time_uses_first_occurrence(self) -> None:
-        # 02:30 existiert doppelt (CEST und CET); fold=0 => erste (Sommerzeit).
+        # 02:30 exists twice (CEST and CET); fold=0 => first (summer time).
         parsed = self.parse.apply("2026-10-25T02:30:00")
         self.assertEqual(parsed.utcoffset(), timedelta(hours=2))
         self.assertEqual(parsed.tzname(), "CEST")
@@ -212,16 +212,16 @@ class TestDstTransitions(unittest.TestCase):
         self.assertNotEqual(before, after)
 
     def test_dst_boundary_run_reports_shift(self) -> None:
-        # EU stellt am 29.03. auf Sommerzeit um, die USA schon am 08.03.
+        # The EU switches to summer time on 29.03., the USA already on 08.03.
         original = datetime(2026, 3, 29, 1, 30, tzinfo=BERLIN)
         checked = CheckStep().apply(Conversion(original=original, converted=original.astimezone(NEW_YORK)))
         self.assertIs(checked.report.direction, OffsetDirection.BACKWARD)
         self.assertEqual(checked.report.date_shift_days, -1)
 
     def test_gap_time_survives_the_full_chain(self) -> None:
-        # Regression: fold-sensible Operanden (Lücken-Zeit) dürfen die
-        # Instant-Invariante nicht brechen — der Stufen-Vergleich läuft
-        # über UTC-normalisierte Momente, nicht über nacktes ``==``.
+        # Regression: fold-sensitive operands (gap time) must not break
+        # the instant invariant — the stage comparison runs over
+        # UTC-normalized moments, not over bare ``==``.
         output = self.pipeline.run("2026-03-29T02:30:00")
         self.assertIn("2026-03-28 21:30:00-04:00", output)
         self.assertIn("backward", output)
@@ -235,14 +235,14 @@ class TestDstTransitions(unittest.TestCase):
 
 
 class TestMidnightOverflow(unittest.TestCase):
-    """Datumsüberlauf an der Mitternacht."""
+    """Date overflow at midnight."""
 
     def setUp(self) -> None:
         self.to_new_york = TimestampPipeline.standard("Europe/Berlin", "America/New_York")
         self.to_tokyo = TimestampPipeline.standard("Europe/Berlin", "Asia/Tokyo")
 
     def test_backward_date_change(self) -> None:
-        # Berlin 00:30 (CET) -> New York 18:30 Vortag (EST).
+        # Berlin 00:30 (CET) -> New York 18:30 previous day (EST).
         original = datetime(2026, 1, 10, 0, 30, tzinfo=BERLIN)
         checked = CheckStep().apply(Conversion(original=original, converted=original.astimezone(NEW_YORK)))
         self.assertEqual(checked.conversion.converted.isoformat(), "2026-01-09T18:30:00-05:00")
@@ -251,7 +251,7 @@ class TestMidnightOverflow(unittest.TestCase):
         self.assertIs(checked.report.direction, OffsetDirection.BACKWARD)
 
     def test_forward_date_change(self) -> None:
-        # Berlin 23:30 (CEST) -> Tokyo 06:30 Folgetag (JST).
+        # Berlin 23:30 (CEST) -> Tokyo 06:30 next day (JST).
         original = datetime(2026, 6, 15, 23, 30, tzinfo=BERLIN)
         checked = CheckStep().apply(Conversion(original=original, converted=original.astimezone(TOKYO)))
         self.assertEqual(checked.conversion.converted.isoformat(), "2026-06-16T06:30:00+09:00")
@@ -267,7 +267,7 @@ class TestMidnightOverflow(unittest.TestCase):
 
 
 class TestOffsetDirection(unittest.TestCase):
-    """Enum-Urdfall: gleiche Zone => EQUIVALENT."""
+    """Enum edge case: same zone => EQUIVALENT."""
 
     def test_same_zone_is_equivalent(self) -> None:
         original = datetime(2026, 6, 15, 12, 0, tzinfo=BERLIN)
@@ -277,7 +277,7 @@ class TestOffsetDirection(unittest.TestCase):
 
 
 class TestTimestampPipelineEndToEnd(unittest.TestCase):
-    """Vollständige Kette parse -> convert -> check -> format."""
+    """Complete chain parse -> convert -> check -> format."""
 
     def test_stage_names(self) -> None:
         pipeline = TimestampPipeline.standard("Europe/Berlin", "America/New_York")
@@ -322,7 +322,7 @@ class TestTimestampPipelineEndToEnd(unittest.TestCase):
 
 
 class TestReportTypes(unittest.TestCase):
-    """TransitionReport ist ein valider, eingefrorener Daten-Typ."""
+    """TransitionReport is a valid, frozen data type."""
 
     def test_report_is_frozen(self) -> None:
         report = TransitionReport(
