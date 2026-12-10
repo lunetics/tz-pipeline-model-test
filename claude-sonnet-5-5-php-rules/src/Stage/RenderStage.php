@@ -8,7 +8,7 @@ use App\Timezone\Validation\VerifiedConversionValidator;
 use App\Timezone\Value\RenderedOutput;
 use App\Timezone\Value\VerifiedConversion;
 
-/** Stufe 4: ausgeben — Ortszeit mit Offset und Zonenname, dazu der instant kanonisch als UTC mit Z. */
+/** Stage 4: output — local time with offset and zone name, plus the instant canonically as UTC with Z. */
 final readonly class RenderStage
 {
     public function __construct(private VerifiedConversionValidator $validator = new VerifiedConversionValidator())

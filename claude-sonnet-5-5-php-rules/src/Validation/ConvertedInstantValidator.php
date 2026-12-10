@@ -7,7 +7,7 @@ namespace App\Timezone\Validation;
 use App\Timezone\Exception\InvalidStageInputException;
 use App\Timezone\Value\ConvertedInstant;
 
-/** Stufe 3, Eingabe: das Ziel trägt die angeforderte benannte Zone. */
+/** Stage 3, input: the target carries the requested named zone. */
 final class ConvertedInstantValidator
 {
     public function validate(ConvertedInstant $input): void

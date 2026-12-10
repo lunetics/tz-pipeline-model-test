@@ -9,9 +9,9 @@ use App\Timezone\Exception\OffsetMismatchException;
 use App\Timezone\Value\ZoneId;
 
 /**
- * Liest einen Zeitstempel-String in einen instant in der Quellzone.
- * Politik (core/time Gebot 3): Mit Offset/Z → der Offset muss zur Quellzone passen.
- * Ohne Offset → ausdrücklich in der benannten Quellzone gedeutet, nie in der Prozesszone.
+ * Reads a timestamp string into an instant in the source zone.
+ * Policy (core/time rule 3): with offset/Z → the offset must fit the source zone.
+ * Without offset → explicitly interpreted in the named source zone, never in the process zone.
  */
 final class TimestampReader
 {
@@ -48,7 +48,7 @@ final class TimestampReader
 
     private function parse(string $format, string $input, ?\DateTimeZone $zone): ?\DateTimeImmutable
     {
-        // '!' setzt alle Felder zurück; unmögliche Daten (31. Februar) kommen nur als Warnung (php/stack).
+        // '!' resets all fields; impossible dates (February 31) come only as a warning (php/stack).
         $parsed = \DateTimeImmutable::createFromFormat('!' . $format, $input, $zone);
         if ($parsed === false) {
             return null;

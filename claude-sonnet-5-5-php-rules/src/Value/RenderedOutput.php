@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timezone\Value;
 
-/** Ausgabe: menschenlesbar in der Zielzone (Offset + Zonenname) und maschinell als UTC mit Z. */
+/** Output: human-readable in the target zone (offset + zone name) and machine-readable as UTC with Z. */
 final readonly class RenderedOutput
 {
     public function __construct(

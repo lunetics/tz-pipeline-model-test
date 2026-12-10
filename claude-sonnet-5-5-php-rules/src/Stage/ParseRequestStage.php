@@ -10,7 +10,7 @@ use App\Timezone\Value\ParsedRequest;
 use App\Timezone\Value\RawRequest;
 use App\Timezone\Value\ZoneId;
 
-/** Stufe 1: Eingabe validieren und in einen instant der Quellzone überführen. */
+/** Stage 1: validate the input and turn it into an instant of the source zone. */
 final readonly class ParseRequestStage
 {
     public function __construct(

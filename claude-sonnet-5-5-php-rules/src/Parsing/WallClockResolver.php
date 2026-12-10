@@ -9,17 +9,17 @@ use App\Timezone\Exception\NonExistentLocalTimeException;
 use App\Timezone\Value\ZoneId;
 
 /**
- * Entscheidet DST gap und DST overlap ausdrücklich (core/time Gebot 7): beides wird abgewiesen.
- * Die Parser-Voreinstellung von PHP wird nicht benutzt — gesucht werden alle instants, die
- * in der Zone genau diese wall-clock time zeigen.
+ * Decides DST gap and DST overlap explicitly (core/time rule 7): both are rejected.
+ * PHP's parser default is not used — every instant that shows exactly this
+ * wall-clock time in the zone is searched for.
  */
 final class WallClockResolver
 {
     private const int NEIGHBOUR_SECONDS = 86_400;
 
     /**
-     * @param int    $wallClockSeconds wall-clock time, als UTC-Sekunden gelesen
-     * @param string $display          Originaleingabe für die Fehlermeldung
+     * @param int    $wallClockSeconds wall-clock time, read as UTC seconds
+     * @param string $display          original input for the error message
      */
     public function resolve(int $wallClockSeconds, ZoneId $zone, string $display): \DateTimeImmutable
     {

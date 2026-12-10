@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timezone\Value;
 
-/** Geprüftes Ergebnis; $dayShift = Kalendertage Zielzone minus Quellzone (Datumsüberlauf). */
+/** Verified result; $dayShift = calendar days target zone minus source zone (date overflow). */
 final readonly class VerifiedConversion
 {
     public function __construct(

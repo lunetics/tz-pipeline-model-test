@@ -1,26 +1,26 @@
-# Zeitzonen-Pipeline als Schritt-Kette (PHP ≥ 8.3)
+# Timezone Pipeline as a Step Chain (PHP ≥ 8.3)
 
-Ein Zeitstempel in Zone A wird durch eine Kette von Stufen geführt und in Zone B ausgegeben:
-**lesen/validieren → umformen → Ergebnis prüfen → ausgeben**. Nur PHP-Standardbibliothek, kein Composer.
+A timestamp in zone A is led through a chain of stages and output in zone B:
+**read/validate → reformat → verify the result → output**. PHP standard library only, no Composer.
 
-## Einstiegspunkte
+## Entry Points
 
-| Zweck | Aufruf |
+| Purpose | Invocation |
 |---|---|
 | Demo | `php demo.php` |
-| Tests | `php tests.php` (Exit 0 = alles grün) |
-| Lint + Demo + Tests | `bash verify.sh` |
+| Tests | `php tests.php` (exit 0 = all green) |
+| Lint + demo + tests | `bash verify.sh` |
 
-## Aufbau (`src/`, Namespace `App\Timezone\`)
+## Structure (`src/`, namespace `App\Timezone\`)
 
-| Ordner | Inhalt |
+| Folder | Content |
 |---|---|
-| `Stage/` | `ParseRequestStage` → `ConvertZoneStage` → `VerifyConversionStage` → `RenderStage`; je Stufe ein aufrufbares Objekt mit eigener Ein-/Ausgabe-Klasse |
-| `Validation/` | je Stufe ein Validator für ihre Eingabe |
-| `Parsing/` | `TimestampReader` (Format, Offset-Politik), `WallClockResolver` (DST gap/overlap) |
-| `Value/` | unveränderliche Werte: `RawRequest`, `ZoneId`, `ParsedRequest`, `ConvertedInstant`, `VerifiedConversion`, `RenderedOutput` |
-| `Exception/` | typisierte Fehler, alle von `PipelineException` |
-| `Pipeline/` | generische, unveränderliche `Pipeline`; `TimezonePipeline::create()` baut die Standardkette |
+| `Stage/` | `ParseRequestStage` → `ConvertZoneStage` → `VerifyConversionStage` → `RenderStage`; per stage a callable object with its own input/output class |
+| `Validation/` | per stage a validator for its input |
+| `Parsing/` | `TimestampReader` (format, offset policy), `WallClockResolver` (DST gap/overlap) |
+| `Value/` | immutable values: `RawRequest`, `ZoneId`, `ParsedRequest`, `ConvertedInstant`, `VerifiedConversion`, `RenderedOutput` |
+| `Exception/` | typed errors, all from `PipelineException` |
+| `Pipeline/` | generic, immutable `Pipeline`; `TimezonePipeline::create()` builds the default chain |
 
 ```php
 require 'bootstrap.php';
@@ -30,5 +30,5 @@ echo $out->toText();
 // 2027-01-01T07:30:00+09:00 [Asia/Tokyo] (UTC 2026-12-31T22:30:00Z, Tagesverschiebung +1)
 ```
 
-Eingabeformate: `Y-m-d H:i:s`, `Y-m-d\TH:i:s` (in der Quellzone gedeutet) oder `Y-m-d\TH:i:s` mit Offset/`Z`
-(muss zur Quellzone passen). Entscheidungen und Begründungen: [DECISIONS.md](DECISIONS.md).
+Input formats: `Y-m-d H:i:s`, `Y-m-d\TH:i:s` (interpreted in the source zone) or `Y-m-d\TH:i:s` with offset/`Z`
+(must fit the source zone). Decisions and rationales: [DECISIONS.md](DECISIONS.md).

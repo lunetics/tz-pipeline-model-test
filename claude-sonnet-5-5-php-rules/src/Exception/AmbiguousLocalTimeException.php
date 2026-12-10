@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timezone\Exception;
 
-/** DST overlap: Die wall-clock time kommt in der Zone doppelt vor (Rückstellung der Uhr). */
+/** DST overlap: the wall-clock time occurs twice in the zone (clock fall-back). */
 final class AmbiguousLocalTimeException extends PipelineException
 {
     public function __construct(public readonly string $timestamp, public readonly string $zone)

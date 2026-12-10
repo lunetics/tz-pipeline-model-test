@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timezone\Value;
 
-/** Geprüfter instant, getragen in der benannten Quellzone. */
+/** Validated instant, carried in the named source zone. */
 final readonly class ParsedRequest
 {
     public function __construct(
