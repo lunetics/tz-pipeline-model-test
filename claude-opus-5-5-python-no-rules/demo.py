@@ -1,15 +1,15 @@
-"""Demo und Mini-CLI der Zeitzonen-Pipeline.
+"""Demo and mini CLI of the time-zone pipeline.
 
-Ohne Argumente werden kommentierte Szenarien vorgeführt (Normalfall,
-Datumswechsel, Sommerzeit-Lücke/-Doppelung, Fehlerfälle)::
+Without arguments, commented scenarios are shown (normal case,
+date change, DST gap/repeated hour, error cases)::
 
     python3 demo.py
 
-Mit Argumenten wird ein einzelner Zeitstempel umgerechnet::
+With arguments, a single timestamp is converted::
 
     python3 demo.py "2026-10-25T02:30" Europe/Berlin UTC --ambiguous later
 
-Exit-Codes: 0 = Erfolg, 1 = fachlicher Pipeline-Fehler, 2 = falsche Argumente.
+Exit codes: 0 = success, 1 = domain pipeline error, 2 = wrong arguments.
 """
 
 import argparse
@@ -30,7 +30,7 @@ from tzpipeline import (
 
 @dataclass(frozen=True, slots=True)
 class Scenario:
-    """Ein vorgeführter Anwendungsfall."""
+    """One demonstrated use case."""
 
     title: str
     request: ConversionRequest
@@ -105,7 +105,7 @@ SCENARIOS: tuple[Scenario, ...] = (
 
 
 def run_scenarios(out: TextIO) -> int:
-    """Führt alle Szenarien vor. Fachliche Fehler sind hier gewollt → Exit 0."""
+    """Runs all scenarios. Domain errors are intended here → exit 0."""
     for number, scenario in enumerate(SCENARIOS, start=1):
         out.write(f"\n{number:>2}. {scenario.title}\n")
         _write_request(out, scenario.request)
@@ -122,7 +122,7 @@ def run_scenarios(out: TextIO) -> int:
 
 
 def convert_single(arguments: argparse.Namespace, out: TextIO, err: TextIO) -> int:
-    """Rechnet einen per Kommandozeile übergebenen Zeitstempel um."""
+    """Converts a timestamp passed on the command line."""
     request = ConversionRequest(arguments.timestamp, arguments.source_zone, arguments.target_zone)
     pipeline = build_pipeline(
         ambiguous=AmbiguousTimePolicy(arguments.ambiguous),
@@ -191,7 +191,7 @@ def main(
     out: TextIO | None = None,
     err: TextIO | None = None,
 ) -> int:
-    """Einstiegspunkt; ``argv`` ohne Programmnamen (None = sys.argv[1:])."""
+    """Entry point; ``argv`` without the program name (None = sys.argv[1:])."""
     arguments = list(sys.argv[1:] if argv is None else argv)
     stdout = sys.stdout if out is None else out
     stderr = sys.stderr if err is None else err

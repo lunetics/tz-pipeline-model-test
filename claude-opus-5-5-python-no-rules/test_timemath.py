@@ -1,4 +1,4 @@
-"""Tests der reinen Zeit-Hilfsfunktionen."""
+"""Tests of the pure time helper functions."""
 
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -25,7 +25,7 @@ class FormatUtcOffsetTest(unittest.TestCase):
             (timedelta(hours=2), "+02:00"),
             (timedelta(hours=-4), "-04:00"),
             (timedelta(hours=5, minutes=45), "+05:45"),  # Nepal
-            (-timedelta(hours=3, minutes=30), "-03:30"),  # Neufundland
+            (-timedelta(hours=3, minutes=30), "-03:30"),  # Newfoundland
             (timedelta(hours=14), "+14:00"),
             (timedelta(minutes=53, seconds=28), "+00:53:28"),  # Berlin LMT
         )
@@ -69,11 +69,11 @@ class UtcEpochMicrosecondsTest(unittest.TestCase):
         self.assertEqual(difference, 3_600_000_000)
 
     def test_does_not_overflow_at_range_limits(self) -> None:
-        # Für Jahr 1 gilt die historische Ortszeit (LMT): Tokio +09:18:59,
-        # UTC läge also vor Jahr 1. Am Bereichsende gilt Los Angeles −08:00.
+        # Year 1 uses the historic local time (LMT): Tokyo +09:18:59,
+        # so UTC would lie before year 1. At the range end Los Angeles −08:00 applies.
         earliest = datetime.min.replace(tzinfo=TOKYO)
         self.assertLess(utc_epoch_microseconds(earliest), 0)
-        latest = datetime.max.replace(tzinfo=LOS_ANGELES)  # UTC läge nach Jahr 9999
+        latest = datetime.max.replace(tzinfo=LOS_ANGELES)  # UTC would lie after year 9999
         self.assertGreater(
             utc_epoch_microseconds(latest), utc_epoch_microseconds(datetime.max.replace(tzinfo=UTC))
         )

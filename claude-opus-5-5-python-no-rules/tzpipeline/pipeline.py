@@ -1,4 +1,4 @@
-"""Typsichere Verkettung von Stufen zu einer Pipeline."""
+"""Type-safe chaining of stages into a pipeline."""
 
 from __future__ import annotations
 
@@ -16,16 +16,16 @@ FirstOutT = TypeVar("FirstOutT")
 
 @dataclass(frozen=True, slots=True)
 class Pipeline(Generic[SourceT, ResultT]):
-    """Unveränderliche Kette von Stufen: ``SourceT`` hinein, ``ResultT`` heraus.
+    """Immutable chain of stages: ``SourceT`` in, ``ResultT`` out.
 
-    Aufbau ausschließlich über :meth:`start` und :meth:`then`; nur so prüft
-    der Typchecker, dass der Ausgabetyp jeder Stufe zum Eingabetyp der
-    nächsten passt::
+    Built exclusively via :meth:`start` and :meth:`then`; only that way does
+    the type checker verify that the output type of each stage matches the
+    input type of the next::
 
         pipeline = Pipeline.start(ParseStage()).then(LocalizeStage())
 
-    ``then`` verändert die Pipeline nicht, sondern liefert eine neue –
-    Pipelines sind dadurch gefahrlos wiederverwendbar und teilbar.
+    ``then`` does not modify the pipeline, it returns a new one – pipelines
+    are thus safely reusable and shareable.
     """
 
     stages: tuple[Stage[Any, Any], ...]
@@ -36,25 +36,25 @@ class Pipeline(Generic[SourceT, ResultT]):
 
     @staticmethod
     def start(first: Stage[FirstInT, FirstOutT]) -> Pipeline[FirstInT, FirstOutT]:
-        """Beginnt eine Pipeline mit ihrer ersten Stufe."""
+        """Starts a pipeline with its first stage."""
         return Pipeline((first,))
 
     def then(self, stage: Stage[ResultT, NextT]) -> Pipeline[SourceT, NextT]:
-        """Liefert eine neue Pipeline, die zusätzlich ``stage`` ausführt."""
+        """Returns a new pipeline that additionally runs ``stage``."""
         return Pipeline((*self.stages, stage))
 
     @property
     def stage_names(self) -> tuple[str, ...]:
-        """Namen der Stufen in Ausführungsreihenfolge."""
+        """Names of the stages in execution order."""
         return tuple(stage.name for stage in self.stages)
 
     def run(self, data: SourceT) -> ResultT:
-        """Führt alle Stufen nacheinander aus.
+        """Runs all stages one after another.
 
         Raises:
-            PipelineError: (bzw. eine Unterklasse) beim ersten Fehler; die
-                folgenden Stufen laufen dann nicht mehr. ``error.stage``
-                benennt die fehlgeschlagene Stufe.
+            PipelineError: (or a subclass) at the first error; the following
+                stages then do not run. ``error.stage`` names the failed
+                stage.
         """
         current: Any = data
         for stage in self.stages:

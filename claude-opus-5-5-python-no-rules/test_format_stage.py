@@ -1,4 +1,4 @@
-"""Tests für Stufe 5 (format): ISO-Ausgabe, Anzeige, Tageswechsel und Hinweise."""
+"""Tests for stage 5 (format): ISO output, display, day shift and hints."""
 
 import unittest
 from datetime import datetime
@@ -83,7 +83,7 @@ class FormatContractTest(unittest.TestCase):
             source=source,
             target=source.astimezone(TOKYO),
             resolution=LocalTimeResolution.UNIQUE,
-            day_shift=0,  # richtig wäre +1
+            day_shift=0,  # correct would be +1
         )
         with self.assertRaises(StageContractError) as caught:
             FormatStage().run(verified)

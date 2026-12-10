@@ -1,4 +1,4 @@
-"""Zusammenbau der Standard-Pipeline."""
+"""Assembly of the standard pipeline."""
 
 from tzpipeline.models import (
     AmbiguousTimePolicy,
@@ -14,11 +14,11 @@ def build_pipeline(
     ambiguous: AmbiguousTimePolicy = AmbiguousTimePolicy.RAISE,
     nonexistent: NonexistentTimePolicy = NonexistentTimePolicy.RAISE,
 ) -> Pipeline[ConversionRequest, FormattedResult]:
-    """Baut die Kette parse → localize → convert → verify → format.
+    """Builds the chain parse → localize → convert → verify → format.
 
     Args:
-        ambiguous: Umgang mit doppelt vorkommenden Ortszeiten (Rückstellung).
-        nonexistent: Umgang mit übersprungenen Ortszeiten (Vorstellung).
+        ambiguous: handling of local times that occur twice (fall back).
+        nonexistent: handling of skipped local times (spring forward).
     """
     return (
         Pipeline.start(ParseStage())

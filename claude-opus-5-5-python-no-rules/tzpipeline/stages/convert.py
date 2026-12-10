@@ -1,4 +1,4 @@
-"""Stufe 3: Zeitpunkt aus der Quellzone in die Zielzone umformen."""
+"""Stage 3: convert the instant from the source zone into the target zone."""
 
 from typing import ClassVar
 
@@ -9,11 +9,11 @@ from tzpipeline.timemath import is_aware, zone_of
 
 
 class ConvertStage(Stage[LocalizedTime, ConvertedTime]):
-    """Rechnet den Zeitpunkt in die Zielzone um; der Zeitpunkt selbst bleibt gleich.
+    """Converts the instant into the target zone; the instant itself stays the same.
 
-    Überschreitet die Wanduhrzeit der Zielzone den datetime-Bereich
-    (z. B. 9999-12-31 23:00 UTC nach Pacific/Kiritimati, UTC+14), wird
-    :class:`DateOverflowError` ausgelöst statt eines nackten ``OverflowError``.
+    If the wall time of the target zone exceeds the datetime range
+    (e.g. 9999-12-31 23:00 UTC to Pacific/Kiritimati, UTC+14),
+    :class:`DateOverflowError` is raised instead of a bare ``OverflowError``.
     """
 
     name: ClassVar[str] = "convert"

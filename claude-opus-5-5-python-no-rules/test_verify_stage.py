@@ -1,4 +1,4 @@
-"""Tests für Stufe 4 (verify): Gegenprüfung des Ergebnisses und Tageswechsel."""
+"""Tests for stage 4 (verify): cross-checking the result and the day shift."""
 
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -78,23 +78,23 @@ class RejectedResultTest(unittest.TestCase):
 
     def test_changed_instant_is_rejected(self) -> None:
         source = datetime(2026, 7, 15, 14, 0, tzinfo=BERLIN)
-        wrong = datetime(2026, 7, 15, 14, 0, tzinfo=TOKYO)  # gleiche Wanduhr, anderer Moment
+        wrong = datetime(2026, 7, 15, 14, 0, tzinfo=TOKYO)  # same wall time, different instant
         with self.assertRaises(ResultVerificationError) as caught:
             VerifyStage().run(_converted(source, wrong))
         self.assertIn("verschiedene Momente", caught.exception.message)
 
     def test_instant_check_ignores_same_zone_wall_clock_semantics(self) -> None:
-        # Bei gleicher tzinfo vergleicht Python mit == nur Wanduhrzeiten und
-        # ignoriert fold; die Prüfung muss die beiden 02:30 dennoch unterscheiden.
+        # With the same tzinfo, Python's == only compares wall times and
+        # ignores fold; the check must still tell the two 02:30 apart.
         first = datetime(2026, 10, 25, 2, 30, fold=0, tzinfo=BERLIN)
         second = datetime(2026, 10, 25, 2, 30, fold=1, tzinfo=BERLIN)
-        self.assertEqual(first, second)  # Python-Semantik, die wir umgehen müssen
+        self.assertEqual(first, second)  # Python semantics we must work around
         with self.assertRaises(ResultVerificationError):
             VerifyStage().run(_converted(first, second))
 
     def test_nonexistent_target_wall_time_is_rejected(self) -> None:
-        # 02:30 (fold=0, also UTC+1) am 29.03. existiert in Berlin nicht,
-        # bezeichnet aber denselben Moment wie 01:30 UTC.
+        # 02:30 (fold=0, i.e. UTC+1) on 29.03. does not exist in Berlin,
+        # but denotes the same instant as 01:30 UTC.
         source = datetime(2026, 3, 29, 1, 30, tzinfo=UTC_ZONE)
         impossible = datetime(2026, 3, 29, 2, 30, tzinfo=BERLIN)
         with self.assertRaises(ResultVerificationError) as caught:
@@ -103,12 +103,12 @@ class RejectedResultTest(unittest.TestCase):
 
     def test_non_canonical_fold_is_rejected(self) -> None:
         source = datetime(2026, 7, 15, 12, 0, tzinfo=UTC_ZONE)
-        target = datetime(2026, 7, 15, 14, 0, fold=1, tzinfo=BERLIN)  # keine Doppelung im Juli
+        target = datetime(2026, 7, 15, 14, 0, fold=1, tzinfo=BERLIN)  # no repeated hour in July
         with self.assertRaises(ResultVerificationError):
             VerifyStage().run(_converted(source, target))
 
     def test_unverifiable_target_near_year_one_raises_date_overflow(self) -> None:
-        moment = datetime(1, 1, 1, 5, 0, tzinfo=TOKYO)  # UTC läge im Jahr 0
+        moment = datetime(1, 1, 1, 5, 0, tzinfo=TOKYO)  # UTC would lie in year 0
         with self.assertRaises(DateOverflowError):
             VerifyStage().run(_converted(moment, moment))
 

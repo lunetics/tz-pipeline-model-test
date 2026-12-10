@@ -1,6 +1,6 @@
-"""Zeitzonen-Pipeline: Zeitstempel aus Zone A über eine Stufenkette nach Zone B.
+"""Time-zone pipeline: a timestamp from zone A to zone B through a stage chain.
 
-Schnellstart::
+Quickstart::
 
     from tzpipeline import ConversionRequest, build_pipeline
 
