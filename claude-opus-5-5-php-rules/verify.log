@@ -1,0 +1,235 @@
+── 1. Normalfall: Sommerzeit hier wie dort
+$ php demo.php '2026-07-15 14:00:00' 'Europe/Berlin' 'America/New_York'
+  Eingabe    2026-07-15 14:00:00 (Ortszeit der Quellzone)
+  Deutung    eindeutig
+  Quelle     2026-07-15T14:00:00+02:00[Europe/Berlin]
+  Ziel       2026-07-15T08:00:00-04:00[America/New_York]
+  UTC        2026-07-15T12:00:00Z
+  Datum      gleicher Kalendertag
+  Versatz    −06:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 2. Datumsüberlauf vorwärts über Mitternacht und Jahreswechsel
+$ php demo.php '2026-12-31 23:30:00' 'Europe/Berlin' 'Asia/Tokyo'
+  Eingabe    2026-12-31 23:30:00 (Ortszeit der Quellzone)
+  Deutung    eindeutig
+  Quelle     2026-12-31T23:30:00+01:00[Europe/Berlin]
+  Ziel       2027-01-01T07:30:00+09:00[Asia/Tokyo]
+  UTC        2026-12-31T22:30:00Z
+  Datum      Folgetag (+1 Kalendertag)
+  Versatz    +08:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 3. Datumsüberlauf rückwärts auf den Vortag
+$ php demo.php '2026-01-01 00:30:00' 'Europe/Berlin' 'America/Los_Angeles'
+  Eingabe    2026-01-01 00:30:00 (Ortszeit der Quellzone)
+  Deutung    eindeutig
+  Quelle     2026-01-01T00:30:00+01:00[Europe/Berlin]
+  Ziel       2025-12-31T15:30:00-08:00[America/Los_Angeles]
+  UTC        2025-12-31T23:30:00Z
+  Datum      Vortag (−1 Kalendertag)
+  Versatz    −09:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 4. Zwei Kalendertage Abstand zwischen +14:00 und −11:00
+$ php demo.php '2026-06-01 00:30:00' 'Pacific/Kiritimati' 'Pacific/Pago_Pago'
+  Eingabe    2026-06-01 00:30:00 (Ortszeit der Quellzone)
+  Deutung    eindeutig
+  Quelle     2026-06-01T00:30:00+14:00[Pacific/Kiritimati]
+  Ziel       2026-05-30T23:30:00-11:00[Pacific/Pago_Pago]
+  UTC        2026-05-31T10:30:00Z
+  Datum      −2 Kalendertage
+  Versatz    −25:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 5. Verschiedene Umstellungstermine: New York schon Sommerzeit, Berlin noch nicht (5 statt 6 Stunden)
+$ php demo.php '2026-03-20 12:00:00' 'America/New_York' 'Europe/Berlin'
+  Eingabe    2026-03-20 12:00:00 (Ortszeit der Quellzone)
+  Deutung    eindeutig
+  Quelle     2026-03-20T12:00:00-04:00[America/New_York]
+  Ziel       2026-03-20T17:00:00+01:00[Europe/Berlin]
+  UTC        2026-03-20T16:00:00Z
+  Datum      gleicher Kalendertag
+  Versatz    +05:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 6. DST gap (Frühjahr): 02:30 gibt es in Berlin nicht – abgewiesen
+$ php demo.php '2026-03-29 02:30:00' 'Europe/Berlin' 'UTC'
+  Abbruch in Stufe 1 „Eingabe validieren“ [NonexistentLocalTime]:
+  Ortszeit 2026-03-29 02:30:00 existiert in Europe/Berlin nicht: Die Uhr springt dort von 2026-03-29 02:00:00 auf 2026-03-29 03:00:00 (Lücke [2026-03-29 02:00:00, 2026-03-29 03:00:00)). Mit --gap=shift-forward wird um die Länge der Lücke vorwärts verschoben.
+  → Exit 1 (erwartet)
+
+── 7. DST gap mit ausdrücklicher Politik: vorwärts verschieben
+$ php demo.php '2026-03-29 02:30:00' 'Europe/Berlin' 'UTC' '--gap=shift-forward'
+  Eingabe    2026-03-29 02:30:00 (Ortszeit der Quellzone)
+  Deutung    lag in einer Umstellungslücke, um deren Länge vorwärts verschoben
+  Quelle     2026-03-29T03:30:00+02:00[Europe/Berlin]
+  Ziel       2026-03-29T01:30:00+00:00[UTC]
+  UTC        2026-03-29T01:30:00Z
+  Datum      gleicher Kalendertag
+  Versatz    −02:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 8. DST overlap (Herbst): 02:30 gibt es in Berlin zweimal – abgewiesen
+$ php demo.php '2026-10-25 02:30:00' 'Europe/Berlin' 'UTC'
+  Abbruch in Stufe 1 „Eingabe validieren“ [AmbiguousLocalTime]:
+  Ortszeit 2026-10-25 02:30:00 kommt in Europe/Berlin zweimal vor: 2026-10-25T02:30:00+02:00 (früher) und 2026-10-25T02:30:00+01:00 (später). Mit --overlap=earlier oder --overlap=later wird ausdrücklich gewählt.
+  → Exit 1 (erwartet)
+
+── 9. DST overlap, frühere Instanz (noch Sommerzeit)
+$ php demo.php '2026-10-25 02:30:00' 'Europe/Berlin' 'UTC' '--overlap=earlier'
+  Eingabe    2026-10-25 02:30:00 (Ortszeit der Quellzone)
+  Deutung    kam doppelt vor, frühere Instanz gewählt
+  Quelle     2026-10-25T02:30:00+02:00[Europe/Berlin]
+  Ziel       2026-10-25T00:30:00+00:00[UTC]
+  UTC        2026-10-25T00:30:00Z
+  Datum      gleicher Kalendertag
+  Versatz    −02:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 10. DST overlap, spätere Instanz (schon Normalzeit)
+$ php demo.php '2026-10-25 02:30:00' 'Europe/Berlin' 'UTC' '--overlap=later'
+  Eingabe    2026-10-25 02:30:00 (Ortszeit der Quellzone)
+  Deutung    kam doppelt vor, spätere Instanz gewählt
+  Quelle     2026-10-25T02:30:00+01:00[Europe/Berlin]
+  Ziel       2026-10-25T01:30:00+00:00[UTC]
+  UTC        2026-10-25T01:30:00Z
+  Datum      gleicher Kalendertag
+  Versatz    −01:00 (Ziel gegenüber Quelle)
+  → Exit 0 (erwartet)
+
+── 11. Tag ohne Mitternacht: Santiago stellt um 00:00 auf 01:00
+$ php demo.php '2026-09-06 00:00:00' 'America/Santiago' 'UTC'
+  Abbruch in Stufe 1 „Eingabe validieren“ [NonexistentLocalTime]:
+  Ortszeit 2026-09-06 00:00:00 existiert in America/Santiago nicht: Die Uhr springt dort von 2026-09-06 00:00:00 auf 2026-09-06 01:00:00 (Lücke [2026-09-06 00:00:00, 2026-09-06 01:00:00)). Mit --gap=shift-forward wird um die Länge der Lücke vorwärts verschoben.
+  → Exit 1 (erwartet)
+
+── 12. Ungültige Zeitzone
+$ php demo.php '2026-07-15 14:00:00' 'Mars/Olympus' 'UTC'
+  Abbruch in Stufe 1 „Eingabe validieren“ [InvalidTimeZone]:
+  Zeitzone "Mars/Olympus" ist unbekannt; erwartet ist ein IANA-Name wie "Europe/Berlin".
+  → Exit 1 (erwartet)
+
+── 13. Ein Offset ist keine Zone
+$ php demo.php '2026-07-15 14:00:00' 'Europe/Berlin' '+02:00'
+  Abbruch in Stufe 1 „Eingabe validieren“ [InvalidTimeZone]:
+  Zeitzone "+02:00" ist ein fester Offset ohne Umstellungsregeln; erwartet ist ein IANA-Name.
+  → Exit 1 (erwartet)
+
+── 14. Leere Eingabe
+$ php demo.php '' 'Europe/Berlin' 'UTC'
+  Abbruch in Stufe 1 „Eingabe validieren“ [EmptyInput]:
+  Zeitstempel ist leer.
+  → Exit 1 (erwartet)
+
+── 15. Zeitstempel mit Offset – die Zone steht im Zonen-Argument
+$ php demo.php '2026-07-15T14:00:00+02:00' 'Europe/Berlin' 'UTC'
+  Abbruch in Stufe 1 „Eingabe validieren“ [MalformedTimestamp]:
+  Zeitstempel "2026-07-15T14:00:00+02:00" enthält einen Offset oder eine Zone; erwartet ist die reine Ortszeit, die Zone steht im Zonen-Argument.
+  → Exit 1 (erwartet)
+
+── 16. Ergebnis jenseits von Jahr 9999 – in Stufe 4 nicht darstellbar
+$ php demo.php '9999-12-31 23:00:00' 'UTC' 'Asia/Tokyo'
+  Abbruch in Stufe 4 „Ausgabe formatieren“ [UnrepresentableResult]:
+  Ziel 10000-01-01T08:00:00+09:00 liegt außerhalb der Jahre 0001 bis 9999 und ist in RFC 3339 nicht darstellbar.
+  → Exit 1 (erwartet)
+
+── 17. Kommandozeile unvollständig
+$ php demo.php '2026-07-15 14:00:00' 'Europe/Berlin'
+Erwartet sind genau 3 Argumente (Zeitstempel, Quellzone, Zielzone), gegeben: 2.
+Aufruf: php demo.php "YYYY-MM-DD HH:MM:SS" <Quellzone> <Zielzone> [--gap=reject|shift-forward] [--overlap=reject|earlier|later]
+  Zonen als IANA-Namen, z. B. Europe/Berlin. Ohne Argumente läuft die Demo.
+  → Exit 2 (erwartet)
+
+17 Szenarien, 0 mit unerwartetem Ausgang.
+  ✓ ConvertToTargetZoneStageTest::changesTheZoneButKeepsTheInstant
+  ✓ ConvertToTargetZoneStageTest::validatorRejectsASourceMomentThatOnlyCarriesAFixedOffset
+  ✓ ConvertToTargetZoneStageTest::validatorRejectsASourceMomentShowingAnotherWallClock
+  ✓ ConvertToTargetZoneStageTest::validatorAcceptsAGapShiftOnlyWhenItMovedForward
+  ✓ FormatOutputStageTest::writesRfc9557ForLocalTimesAndUtcWithZForTheInstant
+  ✓ FormatOutputStageTest::writesNegativeOffsetsAndAUtcTarget
+  ✓ FormatOutputStageTest::validatorRejectsAResultBeyondYear9999
+  ✓ FormatOutputStageTest::validatorRejectsAResultBeforeYear0001
+  ✓ FormatOutputStageTest::validatorRejectsAnOffsetWithSecondsInsteadOfTruncatingIt
+  ✓ ValidateInputStageTest::validatorRejectsEachEmptyFieldAndNamesIt
+  ✓ ValidateInputStageTest::validatorTreatsWhitespaceOnlyAsEmpty
+  ✓ ValidateInputStageTest::parsesFieldsAndResolvesTheWallClockInTheSourceZone
+  ✓ ValidateInputStageTest::rejectsAMalformedTimestamp
+  ✓ ValidateInputStageTest::rejectsAnInvalidZoneOnEitherSide
+  ✓ ValidateInputStageTest::passesTheRequestedPoliciesToTheResolution
+  ✓ VerifyResultStageTest::countsCalendarDaysCrossedAtMidnight
+  ✓ VerifyResultStageTest::countsCalendarDaysCorrectlyBefore1970
+  ✓ VerifyResultStageTest::reportsTheOffsetDifferenceValidAtThatInstant
+  ✓ VerifyResultStageTest::validatorRejectsATargetThatIsAnotherInstant
+  ✓ VerifyResultStageTest::validatorRejectsATargetInAnotherZoneOrInAFixedOffset
+  ✓ ConversionTest::convertsALocalTimeIntoTheTargetZone
+  ✓ ConversionTest::convertingIntoTheSourceZoneChangesNothing
+  ✓ DstTransitionTest::springForwardGapInTheSourceIsRejectedUnlessAPolicyIsChosen
+  ✓ DstTransitionTest::fallBackOverlapInTheSourceIsRejectedUnlessAPolicyIsChosen
+  ✓ DstTransitionTest::targetInsideItsOverlapKeepsBothInstantsApartByOffset
+  ✓ DstTransitionTest::transitionInstantMapsToTheFirstWallClockAfterTheGap
+  ✓ DstTransitionTest::differentDstCalendarsChangeTheOffsetDifference
+  ✓ DstTransitionTest::sameWallClockOnConsecutiveDaysAcrossTheSwitchIsTwentyThreeHoursApart
+  ✓ EmptyInputTest::emptyTimestampAbortsInStepOne
+  ✓ EmptyInputTest::emptySourceZoneAbortsInStepOne
+  ✓ EmptyInputTest::whitespaceOnlyTargetZoneCountsAsEmpty
+  ✓ EmptyInputTest::completelyEmptyRequestNamesTheFirstField
+  ✓ InvalidTimeZoneTest::unknownSourceZoneAbortsInStepOne
+  ✓ InvalidTimeZoneTest::unknownTargetZoneAbortsInStepOne
+  ✓ InvalidTimeZoneTest::offsetAsZoneIsRejectedBecauseItHasNoRules
+  ✓ InvalidTimeZoneTest::abbreviationAsZoneIsRejected
+  ✓ InvalidTimeZoneTest::wrongCaseIsRejectedWithTheCanonicalSpelling
+  ✓ MidnightRolloverTest::rollsOverIntoTheNextDayAndYear
+  ✓ MidnightRolloverTest::rollsBackIntoThePreviousDayAndYear
+  ✓ MidnightRolloverTest::exactMidnightInTheSourceIsThePreviousDayFurtherWest
+  ✓ MidnightRolloverTest::respectsLeapYearsWhenRollingIntoMarch
+  ✓ MidnightRolloverTest::canSpanTwoCalendarDaysBetweenTheExtremeOffsets
+  ✓ MidnightRolloverTest::rolloverBeyondYear9999AbortsInStepFour
+  ✓ LocalDateTimeParserTest::parsesTheDeclaredFormatIntoFields
+  ✓ LocalDateTimeParserTest::acceptsTheBoundariesOfTheSupportedRange
+  ✓ LocalDateTimeParserTest::acceptsLeapDayOnlyInLeapYears
+  ✓ LocalDateTimeParserTest::rejectsImpossibleCalendarValuesInsteadOfRollingThemOver
+  ✓ LocalDateTimeParserTest::rejectsEveryOtherSpelling
+  ✓ LocalDateTimeParserTest::rejectsAnOffsetOrZoneInTheTimestampItself
+  ✓ DstGapTest::rejectsAWallClockInsideTheSpringForwardGap
+  ✓ DstGapTest::treatsTheGapAsHalfOpen
+  ✓ DstGapTest::shiftsForwardByTheLengthOfTheGapWhenAsked
+  ✓ DstGapTest::handlesAThirtyMinuteShift
+  ✓ DstGapTest::handlesADayThatHasNoMidnight
+  ✓ DstGapTest::handlesACalendarDaySkippedEntirely
+  ✓ DstOverlapTest::rejectsAWallClockInsideTheFallBackOverlapAndNamesBothInstants
+  ✓ DstOverlapTest::treatsTheOverlapAsHalfOpen
+  ✓ DstOverlapTest::picksTheEarlierOrLaterInstanceAsAsked
+  ✓ DstOverlapTest::handlesTheSouthernHemisphereWhereAprilFallsBack
+  ✓ UnambiguousWallClockTest::resolvesAnUnambiguousWallClockRegardlessOfPolicies
+  ✓ UnambiguousWallClockTest::returnsTheMomentInTheSourceZoneItself
+  ✓ UnambiguousWallClockTest::resolvesEveryWallClockInAZoneWithoutTransitions
+  ✓ IanaTimeZoneTest::acceptsCanonicalIanaNames
+  ✓ IanaTimeZoneTest::rejectsUnknownNamesAndKeepsTheCause
+  ✓ IanaTimeZoneTest::rejectsFixedOffsetsBecauseTheyHaveNoRules
+  ✓ IanaTimeZoneTest::rejectsAbbreviations
+  ✓ IanaTimeZoneTest::rejectsOtherSpellingsOfCanonicalNamesWithSuggestion
+  ✓ IanaTimeZoneTest::distinguishesTheZoneFromAFixedOffsetOfEqualValue
+  ✓ IanaTimeZoneTest::offsetPeriodsStartAtTheRequestedInstantAndFollowTransitions
+  ✓ LocalDateTimeTest::constructionFromPartsRejectsEveryInvalidPart
+  ✓ LocalDateTimeTest::readsTheWallClockAMomentShowsInItsOwnZone
+  ✓ LocalDateTimeTest::wallClockSecondsRoundTripAcrossTheWholeSupportedRange
+  ✓ LocalDateTimeTest::comparesByCalendarPosition
+  ✓ ProcessZoneTest::bootstrapSetsTheProcessZoneToUtc
+  ✓ ProcessZoneTest::pipelineResultDoesNotDependOnTheProcessZone
+  ✓ ProcessZoneTest::parsingDoesNotDependOnTheProcessZone
+  ✓ ConvertCommandOptionsTest::gapOptionSelectsShiftForward
+  ✓ ConvertCommandOptionsTest::gapOptionRejectsUnknownOrMissingValue
+  ✓ ConvertCommandOptionsTest::overlapOptionSelectsTheInstance
+  ✓ ConvertCommandOptionsTest::overlapOptionRejectsUnknownValue
+  ✓ ConvertCommandOptionsTest::optionValueSeparatedBySpaceIsNotAccepted
+  ✓ ConvertCommandOptionsTest::unknownOrRepeatedOptionIsAUsageError
+  ✓ ConvertCommandTest::convertsWithThreePositionalArguments
+  ✓ ConvertCommandTest::wrongNumberOfPositionalArgumentsIsAUsageError
+  ✓ ConvertCommandTest::conversionFailureExitsWithOneAndNamesStepAndType
+  ✓ ConvertCommandTest::emptyArgumentReachesThePipelineAndIsReportedAsEmpty
+  ✓ ConvertCommandTest::negativeOffsetAsZoneIsAPositionalArgumentNotAnOption
+
+87 Tests, 382 Assertions: 87 bestanden, 0 fehlgeschlagen.
+VERIFY_RC=0
+VERIFY_EXIT=0

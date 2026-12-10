@@ -1,0 +1,34 @@
+# Optionales Qualitäts-Gate (php/quality): `mago lint` und `mago analyze` in diesem Ordner.
+# Kein Laufzeitbestandteil – demo.php und tests.php brauchen nur `php`. Vorlage: master-rules
+# skeleton/base/mago.toml, ohne Symfony-Integration und ohne PHPUnit-Erweiterung (beides fehlt hier).
+php-version = "8.3"
+
+[formatter]
+print-width = 120
+tab-width = 4
+use-tabs = false
+
+[linter]
+integrations = []
+
+[linter.rules]
+# Gates aus php/idioms (Gebote 3, 7, 8, 22) und php/quality Gebot 5; Default-Stufen blockieren nicht.
+no-redundant-else = { enabled = true, level = "error" }
+no-nested-ternary = { level = "error" }
+no-shorthand-ternary = { level = "error" }
+no-empty-catch-clause = { level = "error" }
+strict-types = { level = "error" }
+
+[analyzer]
+find-unused-definitions = true
+check-throws = true
+perform-heuristic-checks = true
+# Ungeprüft sind nur Programmierfehler (php/quality Gebot 6, kleine begründete Liste): \Error-Unterklassen
+# (TypeError, DivisionByZeroError …) und \LogicException-Unterklassen (verletzte Invariante, falsches Argument
+# aus eigenem Code). Sie werden nirgends gefangen und dürfen den Prozess beenden.
+unchecked-exceptions = ["Error", "LogicException"]
+# Tests werfen absichtlich; der Runner fängt jeden Wurf als roten Test (Rand der work unit „ein Test“).
+ignore = [{ code = "unhandled-thrown-type", in = ["tests/"] }]
+
+[source]
+paths = ["src", "tests", "bootstrap.php", "demo.php", "tests.php"]

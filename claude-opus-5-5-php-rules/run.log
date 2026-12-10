@@ -1,0 +1,33 @@
+Die Zeitzonen-Pipeline ist fertig. `bash verify.sh` endet mit Exit 0: Syntaxprüfung aller Dateien, Demo (17 Szenarien) und 87 Tests sind grün, unter PHP 8.5.4 und ebenso im Container `php:8.3-cli` (8.3 ist die zugesagte Mindestversion).
+
+## Aufruf
+
+- **Demo:** `php demo.php`. Sie prüft selbst, ob jedes Szenario mit dem erwarteten Exit-Code endet.
+- **Tests:** `php tests.php`
+- **Einzelne Umrechnung:** `php demo.php "2026-03-29 02:30:00" Europe/Berlin America/New_York --gap=shift-forward`
+
+## Aufbau
+
+Vier Stufen-Klassen: Eingabe validieren → in die Zielzone umformen → Ergebnis prüfen → Ausgabe formatieren. Jede hat eine eigene Methode `validate()`, die ihre Eingabe prüft, und `process()`, das zuerst `validate()` aufruft und dann rechnet. Ein Fehler bricht mit einer typisierten Exception ab, die ihre Stufe nennt. Die vier Pflicht-Testkategorien haben je eine eigene Testklasse: `InvalidTimeZoneTest`, `DstTransitionTest`, `MidnightRolloverTest`, `EmptyInputTest`.
+
+## Die wichtigsten Entscheidungen
+
+Alle 20 stehen begründet in `DECISIONS.md`:
+
+- **Sommerzeit-Lücke und doppelte Stunde** werden standardmäßig abgewiesen und nur auf ausdrücklichen Wunsch aufgelöst (`--gap=shift-forward`, `--overlap=earlier|later`). Erkannt werden sie über die Übergangstabelle der Zone, nicht über die Voreinstellungen von PHP, die sich je Funktion unterscheiden. Das deckt auch Sonderfälle ab: Lord Howe (30-Minuten-Umstellung), Santiago (Tag ohne Mitternacht), Samoa 2011 (übersprungener Tag).
+- **Strenge Eingabe:** Ich habe gemessen, dass PHP sonst still Abweichungen annimmt. `2026-02-31` würde zum 3. März, `2026-3-9` ginge ohne fehlende Null durch, `' Europe/Berlin'` würde still getrimmt und `europe/berlin` angenommen. Deshalb gilt genau eine Schreibweise; bei Zonen-Schreibvarianten nennt die Meldung den richtigen Namen.
+- **Ausgabe** als `2027-01-01T07:30:00+09:00[Asia/Tokyo]` (RFC 9557) plus UTC mit `Z`. Ergebnisse, die sich so nicht verlustfrei schreiben lassen (Jahr 10000, historischer Offset mit Sekunden), werden abgewiesen statt gekürzt.
+
+## Prüfung
+
+- Optionale statische Analyse mit Mago (`mago fmt --check && mago lint && mago analyze`): ohne Befund. Es ist kein Laufzeitbestandteil; die Konfiguration liegt in `mago.toml`.
+- **Negativkontrolle:** Weil Code und Tests im selben Durchgang entstanden, gab es keinen „vorher roten“ Testlauf. Stattdessen habe ich 13 gezielte Fehler eingebaut. Die erste Runde fand eine echte Lücke: Die Tageszählung vor 1970 war nur mit Fällen getestet, in denen sich der Rundungsfehler aufhebt. Die Tests dafür sind ergänzt, jetzt fangen sie 12 von 13 Fehlern. Der 13. ändert nachweislich kein Verhalten.
+
+## Nicht angewandte Regeln
+
+Nicht anwendbar waren vor allem Composer-gebundene Regeln (PHPStan, phpat, PHPUnit samt Test-History-Gate), alles zu Datenbanken und Uhr (es gibt keine Persistenz und kein „jetzt“) sowie just und CI. Die Gründe stehen je Regel in `DECISIONS.md`.
+
+**Zu beachten:** Die Ergebnisse hängen von der tz-Datenbank der PHP-Installation ab. Ändert ein Staat seine Umstellungsregeln für 2026, kann ein Test mit neuer tzdata rot werden.
+
+`run.sh` hat sich während der Sitzung geändert, aber nicht durch mich; sie entspricht jetzt wieder dem Commit-Stand. Meine Dateien liegen alle neben `PROMPT.md`, `run.sh` und `verify.sh`. Diese drei habe ich nicht bearbeitet.
+MODEL_EXIT=0
