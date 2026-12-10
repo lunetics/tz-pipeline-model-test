@@ -8,10 +8,10 @@ use App\Timezone\Domain\Exception\EmptyInputException;
 use App\Timezone\Domain\Exception\UnknownTimeZoneException;
 
 /**
- * Ein Zonenname an der Vertrauensgrenze: einmal geparst und geprüft
- * (core/design Gebot 4). Zulässig sind IANA-Namen ('Europe/Berlin') und
- * feste Offsets ('+02:00') — ein Offset bleibt aber ein Offset und keine
- * Zone mit Umstellungsregeln (core/time §Arten).
+ * A zone name at the trust boundary: parsed and checked once
+ * (core/design rule 4). Allowed are IANA names ('Europe/Berlin') and
+ * fixed offsets ('+02:00') — an offset remains an offset and no
+ * zone with transition rules (core/time §Arten).
  */
 final readonly class ZoneName
 {

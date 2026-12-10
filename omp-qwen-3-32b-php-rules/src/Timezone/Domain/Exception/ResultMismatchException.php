@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Timezone\Domain\Exception;
 
 /**
- * Das Ergebnis einer Stufe weicht von ihrem Stufenvertrag ab — z. B. hat das
- * Umformen den instant verschoben oder liegt nicht in der Zielzone.
+ * The result of a stage deviates from its stage contract — e.g. the
+ * conversion shifted the instant or it does not lie in the target zone.
  */
 final class ResultMismatchException extends PipelineException
 {

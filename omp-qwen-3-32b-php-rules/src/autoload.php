@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Einstieg für demo.php und tests.php: PSR-4-Autoloader für App\ → src/
-// (kein Composer in dieser Facette) und Prozesszone UTC — core/time Gebot 4:
-// die fachliche Zone steht im Ausdruck, nie als Prozess-Voreinstellung.
+// Entry point for demo.php and tests.php: PSR-4 autoloader for App\ → src/
+// (no Composer in this facet) and process zone UTC — core/time rule 4:
+// the domain zone lives in the expression, never as a process preset.
 
 date_default_timezone_set('UTC');
 

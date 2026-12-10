@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// Demo: Ein Zeitstempel wird in Zone A entgegengenommen, durch die Pipeline
-// geführt (validieren → umformen → prüfen → ausgeben) und in Zone B ausgegeben.
+// Demo: A timestamp is received in zone A, led through the pipeline
+// (validate → convert → verify → format output) and output in zone B.
 
 require __DIR__ . '/src/autoload.php';
 
@@ -28,7 +28,7 @@ foreach ($examples as [$raw, $from, $to, $note]) {
     printf("%-42s → %-46s (%s)\n", $raw . '  [' . $from . ']', $pipeline->run($raw, $from, $to), $note);
 }
 
-// Fehler werden an der Boundary sichtbar, nicht verschluckt.
+// Errors become visible at the boundary, not swallowed.
 foreach (['', 'kaputt'] as $bad) {
     try {
         $pipeline->run($bad, $berlin, $utc);

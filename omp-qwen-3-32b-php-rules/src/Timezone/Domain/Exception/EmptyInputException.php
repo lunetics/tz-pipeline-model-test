@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Timezone\Domain\Exception;
 
 /**
- * Ein Pflichtwert der Eingabe ist leer (Zeitstempel oder Zonenname).
+ * A required value of the input is empty (timestamp or zone name).
  */
 final class EmptyInputException extends PipelineException
 {

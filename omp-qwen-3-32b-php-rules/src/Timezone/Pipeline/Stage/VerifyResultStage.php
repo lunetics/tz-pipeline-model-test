@@ -9,8 +9,8 @@ use App\Timezone\Domain\Model\Timestamp;
 use App\Timezone\Domain\Model\ZoneName;
 
 /**
- * Stufe 3 — Ergebnis prüfen: Umformen erhält den instant (Verschieben wäre
- * ein anderer Fehler) und der Wert liegt in der Zielzone.
+ * Stage 3 — verify result: conversion preserves the instant (shifting would
+ * be a different error) and the value lies in the target zone.
  */
 final class VerifyResultStage
 {
@@ -22,7 +22,7 @@ final class VerifyResultStage
     }
 
     /**
-     * (b) Validierung: die beiden Invarianten des Umformens.
+     * (b) Validation: the two invariants of the conversion.
      */
     private function validate(Timestamp $original, Timestamp $converted, ZoneName $targetZone): void
     {

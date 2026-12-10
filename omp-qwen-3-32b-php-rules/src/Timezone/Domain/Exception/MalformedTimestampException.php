@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Timezone\Domain\Exception;
 
 /**
- * Der Zeitstempel-String hat keine gültige Form oder lässt sich nicht als
- * Datum lesen; die Ursache der Plattform bleibt an previous erhalten.
+ * The timestamp string has no valid form or cannot be read as a
+ * date; the platform's cause stays preserved on previous.
  */
 final class MalformedTimestampException extends PipelineException
 {
