@@ -11,8 +11,8 @@ use App\TimeConversion\Domain\Enum\WallClockResolution;
 use App\TimeConversion\Domain\ValueObject\LocalDateTime;
 
 /**
- * Stufe 2 – in die Zielzone umformen. Der instant bleibt, nur seine Darstellung wechselt die Zone;
- * es wird nichts addiert, also gibt es hier weder duration noch calendar step (core/time Gebot 6).
+ * Stage 2 – convert into the target zone. The instant stays, only its display changes zone;
+ * nothing is added, so there is neither duration nor calendar step here (core/time rule 6).
  */
 final readonly class ConvertToTargetZoneStage
 {
@@ -25,9 +25,9 @@ final readonly class ConvertToTargetZoneStage
     }
 
     /**
-     * Vorbedingungen: Der Quell-instant trägt die deklarierte IANA-Quellzone, nicht nur einen gleich
-     * großen Offset (php/idioms Gebot 24), und zeigt dort die angefragte Ortszeit – oder, nach einer
-     * Verschiebung über eine Lücke, eine spätere.
+     * Preconditions: the source instant carries the declared IANA source zone, not just an equal
+     * offset (php/idioms rule 24), and shows the requested wall clock there – or, after a
+     * shift over a gap, a later one.
      *
      * @throws StageInputRejected
      */

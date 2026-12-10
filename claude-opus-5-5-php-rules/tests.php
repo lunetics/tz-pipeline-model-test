@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * Test-Einstieg: php tests.php
- * Eigenes Mini-Harness unter tests/Harness, ohne PHPUnit; Exit 0 nur, wenn jeder gefundene Test grün ist.
+ * Test entry point: php tests.php
+ * Own mini harness under tests/Harness, without PHPUnit; exit 0 only when every found test is green.
  */
 
 require __DIR__ . '/bootstrap.php';

@@ -7,7 +7,7 @@ namespace App\TimeConversion\Domain\Exception;
 use App\TimeConversion\Domain\ValueObject\IanaTimeZone;
 use App\TimeConversion\Domain\ValueObject\LocalDateTime;
 
-/** Die Ortszeit kommt in der Quellzone zweimal vor (DST overlap) und OverlapPolicy::Reject gilt. */
+/** The wall clock occurs twice in the source zone (DST overlap) and OverlapPolicy::Reject applies. */
 final class AmbiguousLocalTime extends InvalidInput
 {
     public function __construct(

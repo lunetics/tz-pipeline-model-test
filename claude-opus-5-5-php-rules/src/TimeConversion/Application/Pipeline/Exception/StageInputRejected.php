@@ -7,7 +7,7 @@ namespace App\TimeConversion\Application\Pipeline\Exception;
 use App\TimeConversion\Domain\Enum\ConversionStep;
 use App\TimeConversion\Domain\Exception\TimeConversionFailed;
 
-/** Stufe 2 hat eine validierte Anfrage bekommen, deren Teile nicht zueinander passen. */
+/** Stage 2 got a validated request whose parts do not fit together. */
 final class StageInputRejected extends TimeConversionFailed
 {
     private function __construct(

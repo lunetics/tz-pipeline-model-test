@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\TimeConversion\UserInterface\Cli;
 
-/** Die Kommandozeile selbst ist falsch aufgebaut; zur Pipeline kommt es gar nicht erst. */
+/** The command line itself is malformed; the pipeline is never reached. */
 final class UsageError extends \InvalidArgumentException
 {
     public static function wrongArgumentCount(int $given): self

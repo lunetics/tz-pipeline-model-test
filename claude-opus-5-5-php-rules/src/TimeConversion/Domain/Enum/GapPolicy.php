@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\TimeConversion\Domain\Enum;
 
 /**
- * Entscheidung für eine Ortszeit, die es wegen einer Vorstellung der Uhr nicht gibt (DST gap,
- * core/time Gebot 7). Die Werte sind die Schreibweise auf der Kommandozeile.
+ * Decision for a wall clock that does not exist because of a clock shift (DST gap,
+ * core/time rule 7). The values are the spelling on the command line.
  */
 enum GapPolicy: string
 {
-    /** Abweisen mit NonexistentLocalTime; Voreinstellung, weil Raten keine Fachpolitik ist. */
+    /** Reject with NonexistentLocalTime; default, because guessing is no domain policy. */
     case Reject = 'reject';
 
-    /** Um die Länge der Lücke vorwärts verschieben: 02:30 in der Lücke [02:00, 03:00) wird 03:30. */
+    /** Shift forward by the length of the gap: 02:30 in the gap [02:00, 03:00) becomes 03:30. */
     case ShiftForward = 'shift-forward';
 }

@@ -14,22 +14,22 @@ use App\TimeConversion\Domain\ValueObject\LocalDateTime;
 use App\TimeConversion\Domain\ValueObject\ResolvedWallClock;
 
 /**
- * Bildet eine wall-clock time in einer IANA-Zone auf genau einen instant ab. DST gap und DST overlap
- * entscheidet die übergebene Politik ausdrücklich (core/time Gebot 7), nie die Voreinstellung des
- * PHP-Parsers: Der Konstruktor, setTime() und modify() wählen dort verschieden.
+ * Maps a wall-clock time in an IANA zone onto exactly one instant. DST gap and DST overlap are
+ * decided expressly by the passed policy (core/time rule 7), never by the PHP parser's default:
+ * the constructor, setTime() and modify() choose differently there.
  *
- * Verfahren: Für jeden Offset-Abschnitt der Zone um die Ortszeit herum wird der instant
- * "Ortszeit minus Offset" gebildet; gültig ist er nur, wenn er in seinem eigenen Abschnitt liegt.
- * Ein gültiger Kandidat heißt eindeutig, keiner heißt Lücke, mehrere heißen Überlappung.
+ * Procedure: for every offset period of the zone around the wall clock the instant
+ * "wall clock minus offset" is formed; it is valid only if it lies within its own period.
+ * One valid candidate means unique, none means gap, several mean overlap.
  */
 final readonly class WallClockResolver
 {
-    /** Größer als der weiteste Abstand zweier UTC-Offsets (−12 h bis +14 h); erfasst jeden betroffenen Übergang. */
+    /** Larger than the widest distance between two UTC offsets (−12 h to +14 h); covers every affected transition. */
     private const int SEARCH_RADIUS_SECONDS = 2 * 86_400;
 
     /**
-     * @throws NonexistentLocalTime bei einer Lücke und GapPolicy::Reject
-     * @throws AmbiguousLocalTime   bei einer Überlappung und OverlapPolicy::Reject
+     * @throws NonexistentLocalTime on a gap and GapPolicy::Reject
+     * @throws AmbiguousLocalTime   on an overlap and OverlapPolicy::Reject
      */
     public function resolve(
         LocalDateTime $wallClock,
@@ -54,7 +54,7 @@ final readonly class WallClockResolver
     /**
      * @param non-empty-list<array{start: int, offset: int}> $periods
      *
-     * @return list<int> gültige instants, chronologisch (die Abschnitte sind es)
+     * @return list<int> valid instants, chronological (the periods are)
      */
     private static function candidateInstants(int $wallClockSeconds, array $periods): array
     {
@@ -100,7 +100,7 @@ final readonly class WallClockResolver
                     LocalDateTime::fromWallClockSeconds($gapStart),
                     LocalDateTime::fromWallClockSeconds($gapEnd),
                 ),
-                // Mit dem Offset vor dem Sprung gerechnet, landet die Ortszeit um die Lückenlänge später.
+            // Computed with the offset before the jump, the wall clock lands later by the gap's length.
                 GapPolicy::ShiftForward => new ResolvedWallClock(
                     $zone->momentAt($wallClockSeconds - $offsetBefore),
                     WallClockResolution::ShiftedForwardOverGap,
@@ -116,7 +116,7 @@ final readonly class WallClockResolver
     }
 
     /**
-     * @param list<int> $candidates mindestens zwei, chronologisch
+     * @param list<int> $candidates at least two, chronological
      *
      * @throws AmbiguousLocalTime
      */

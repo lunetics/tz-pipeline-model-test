@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /*
- * Gemeinsamer Start für demo.php und tests.php: Prozesszone, Fehlerstrenge, Autoload.
- * Ohne Composer: ein PSR-4-Lader für den Namensraum App\ auf src/.
+ * Common start for demo.php and tests.php: process zone, error strictness, autoload.
+ * Without Composer: a PSR-4 loader for the App\ namespace onto src/.
  */
 
-// Prozesszone UTC (core/time Gebot 4); fachliche Zonen stehen ausschließlich im Ausdruck.
+// Process zone UTC (core/time rule 4); domain zones live exclusively in the output.
 date_default_timezone_set('UTC');
 
-// Warnungen und Notices werden zu Exceptions, damit kein Fehler still durchläuft.
+// Warnings and notices become exceptions, so no error passes through silently.
 set_error_handler(
     /** @throws ErrorException */ static function (int $severity, string $message, string $file, int $line): bool {
         if ((error_reporting() & $severity) === 0) {

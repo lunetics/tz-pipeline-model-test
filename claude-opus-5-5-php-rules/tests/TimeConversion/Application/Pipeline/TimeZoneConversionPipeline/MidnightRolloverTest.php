@@ -11,7 +11,7 @@ use App\TimeConversion\Application\Pipeline\Exception\UnrepresentableReason;
 use App\TimeConversion\Application\Pipeline\Exception\UnrepresentableResult;
 use App\TimeConversion\Domain\Enum\ConversionStep;
 
-/** Pflichtkategorie „Datumsüberlauf (Mitternacht)“: Tages-, Monats-, Jahres- und Bereichswechsel. */
+/** Required category "date overflow (midnight)": day, month, year and range changes. */
 final class MidnightRolloverTest extends TestCase
 {
     #[Test]

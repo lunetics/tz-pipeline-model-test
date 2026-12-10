@@ -11,7 +11,7 @@ use App\TimeConversion\Domain\Enum\ConversionStep;
 use App\TimeConversion\Domain\Enum\InputField;
 use App\TimeConversion\Domain\Exception\EmptyInput;
 
-/** Pflichtkategorie „leere Eingabe“: jedes Feld einzeln, nur Leerraum, alles leer. */
+/** Required category "empty input": each field individually, whitespace only, everything empty. */
 final class EmptyInputTest extends TestCase
 {
     #[Test]

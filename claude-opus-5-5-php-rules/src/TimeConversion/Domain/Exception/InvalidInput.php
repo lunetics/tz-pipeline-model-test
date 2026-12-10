@@ -6,7 +6,7 @@ namespace App\TimeConversion\Domain\Exception;
 
 use App\TimeConversion\Domain\Enum\ConversionStep;
 
-/** Die Anfrage ist leer, falsch geschrieben oder beschreibt keine eindeutige Ortszeit. */
+/** The request is empty, misspelled, or describes no unique wall clock. */
 abstract class InvalidInput extends TimeConversionFailed
 {
     #[\Override]

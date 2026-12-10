@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Harness;
 
 /**
- * Führt alle #[Test]-Methoden der übergebenen Klassen aus und liefert den Exit-Code.
- * Rot sind: verfehlte Erwartung, jeder andere Wurf, ein Test ohne Assertion und ein Test, der die
- * Prozesszone verändert zurücklässt. Keine einzige gefundene Testmethode ist ebenfalls rot.
+ * Runs all #[Test] methods of the passed classes and returns the exit code.
+ * Red are: a missed expectation, any other throw, a test without an assertion, a test that
+ * leaves the process zone changed — and a single found test method being red as well.
  */
 final class TestRunner
 {
@@ -58,7 +58,7 @@ final class TestRunner
         return $problems === [] ? 0 : 1;
     }
 
-    /** @return ?string Beschreibung des Problems, null bei Erfolg */
+    /** @return ?string Description of the problem, null on success */
     private function runOne(TestCase $instance, \ReflectionMethod $method): ?string
     {
         date_default_timezone_set(self::PROCESS_ZONE);
@@ -68,7 +68,7 @@ final class TestRunner
         } catch (AssertionFailed $failure) {
             return 'FEHLSCHLAG: ' . $failure->getMessage();
         } catch (\Throwable $error) {
-            // Rand der work unit „ein Test“ (core/process Gebot 19): jeder Wurf meldet genau diesen Test als rot.
+            // Edge of the work unit "one test" (core/process rule 19): every throw reports exactly this test as red.
             return sprintf(
                 'ERROR: %s: %s (%s:%d)',
                 $error::class,

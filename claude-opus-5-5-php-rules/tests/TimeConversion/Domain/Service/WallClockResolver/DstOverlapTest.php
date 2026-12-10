@@ -10,7 +10,7 @@ use App\TimeConversion\Domain\Enum\OverlapPolicy;
 use App\TimeConversion\Domain\Enum\WallClockResolution;
 use App\TimeConversion\Domain\Exception\AmbiguousLocalTime;
 
-/** DST overlap (core/time Gebot 7): Ortszeiten, die es zweimal gibt; Grenzen halboffen. */
+/** DST overlap (core/time rule 7): wall clocks that exist twice; boundaries half-open. */
 final class DstOverlapTest extends TestCase
 {
     #[Test]

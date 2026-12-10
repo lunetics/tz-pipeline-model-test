@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Harness;
 
 /**
- * Basis aller Testklassen. Der Runner erzeugt je Testmethode eine frische Instanz.
- * Vergleiche sind strikt (===, core/testing Gebot 6); einen losen Vergleich gibt es bewusst nicht.
+ * Base of all test classes. The runner creates a fresh instance per test method.
+ * Comparisons are strict (===, core/testing rule 6); there is deliberately no loose comparison.
  */
 abstract class TestCase
 {
@@ -44,9 +44,9 @@ abstract class TestCase
     }
 
     /**
-     * Führt $action aus und verlangt einen Wurf der Klasse $expected. Gibt die Exception zurück, damit
-     * der Test den Grund prüft (core/testing Gebot 3: Abweisung zählt nur aus dem zugesagten Grund).
-     * Ein Wurf einer anderen Klasse geht unverändert weiter und erscheint im Runner als Error.
+     * Runs $action and demands a throw of class $expected. Returns the exception, so the
+     * test checks the reason (core/testing rule 3: a rejection counts only from the promised reason).
+     * A throw of another class passes through unchanged and appears in the runner as Error.
      *
      * @template T of \Throwable
      *

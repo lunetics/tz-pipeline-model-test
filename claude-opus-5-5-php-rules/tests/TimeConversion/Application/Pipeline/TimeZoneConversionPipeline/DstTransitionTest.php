@@ -13,7 +13,7 @@ use App\TimeConversion\Domain\Enum\OverlapPolicy;
 use App\TimeConversion\Domain\Exception\AmbiguousLocalTime;
 use App\TimeConversion\Domain\Exception\NonexistentLocalTime;
 
-/** Pflichtkategorie „DST-/Sommerzeit-Übergang“, in der Quellzone wie in der Zielzone. */
+/** Required category "DST/summer-time transition", in the source zone as well as in the target zone. */
 final class DstTransitionTest extends TestCase
 {
     #[Test]

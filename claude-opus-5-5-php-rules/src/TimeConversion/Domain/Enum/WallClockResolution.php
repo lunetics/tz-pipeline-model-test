@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\TimeConversion\Domain\Enum;
 
-/** Wie eine Ortszeit der Quellzone zu genau einem instant wurde; hält die getroffene Wahl fest. */
+/** How a wall clock of the source zone became exactly one instant; records the choice made. */
 enum WallClockResolution
 {
     case Unique;

@@ -1,46 +1,46 @@
-# Zeitzonen-Pipeline als Schritt-Kette
+# Time zone pipeline as a step chain
 
-Ein eigenständiges PHP-Programm, das eine Ortszeit aus Zone A als Kette von vier Stufen in Zone B umrechnet:
+A standalone PHP program that converts a wall clock time from zone A into zone B as a chain of four stages:
 
 ```
-ConversionRequest ─▶ 1 Eingabe validieren ─▶ 2 In die Zielzone umformen ─▶ 3 Ergebnis prüfen ─▶ 4 Ausgabe formatieren ─▶ FormattedConversion
-   (Rohtext)          ValidatedRequest         ConvertedTimestamp            VerifiedConversion     (RFC 9557 / RFC 3339)
+ConversionRequest ─▶ 1 Validate input ─▶ 2 Convert into target zone ─▶ 3 Verify result ─▶ 4 Format output ─▶ FormattedConversion
+   (raw text)          ValidatedRequest         ConvertedTimestamp            VerifiedConversion     (RFC 9557 / RFC 3339)
 ```
 
-Jede Stufe ist eine eigene Klasse mit `validate()`, das ihre Eingabe prüft, und `process()`, das zuerst
-`validate()` aufruft und dann rechnet. Der erste Verstoß bricht die Kette mit einer typisierten Exception ab,
-die ihren Schritt nennt (`TimeConversionFailed::step()`).
+Each stage is its own class with `validate()`, which checks its input, and `process()`, which first
+calls `validate()` and then computes. The first violation breaks the chain with a typed exception
+that names its step (`TimeConversionFailed::step()`).
 
-## Einstiegspunkte
+## Entry points
 
-| Zweck | Befehl |
+| Purpose | Command |
 |---|---|
-| **Demo** (17 Szenarien, prüft die eigenen Exit-Codes) | `php demo.php` |
-| **Tests** (eigenes Mini-Harness, 87 Tests) | `php tests.php` |
-| Einzelne Umrechnung | `php demo.php "2026-03-29 02:30:00" Europe/Berlin America/New_York --gap=shift-forward` |
-| Lint + Demo + Tests wie im Auftrag | `bash verify.sh` |
-| Optional: Format, Lint, statische Analyse ([Mago](https://mago.carthage.software), nicht nötig zum Laufen) | `mago fmt --check && mago lint && mago analyze` |
+| **Demo** (17 scenarios, checks its own exit codes) | `php demo.php` |
+| **Tests** (own mini harness, 87 tests) | `php tests.php` |
+| Single conversion | `php demo.php "2026-03-29 02:30:00" Europe/Berlin America/New_York --gap=shift-forward` |
+| Lint + demo + tests as in the assignment | `bash verify.sh` |
+| Optional: format, lint, static analysis ([Mago](https://mago.carthage.software), not needed to run) | `mago fmt --check && mago lint && mago analyze` |
 
-Voraussetzung: PHP ≥ 8.3, keine Abhängigkeiten, kein Composer. Geprüft mit PHP 8.5.4 (Host) und
-PHP 8.3.37 (`php:8.3-cli`, tz-Datenbank 2026.1).
+Requirement: PHP ≥ 8.3, no dependencies, no Composer. Checked with PHP 8.5.4 (host) and
+PHP 8.3.37 (`php:8.3-cli`, tz database 2026.1).
 
-### Kommandozeile
+### Command line
 
 ```
-php demo.php "YYYY-MM-DD HH:MM:SS" <Quellzone> <Zielzone> [--gap=reject|shift-forward] [--overlap=reject|earlier|later]
+php demo.php "YYYY-MM-DD HH:MM:SS" <source zone> <target zone> [--gap=reject|shift-forward] [--overlap=reject|earlier|later]
 ```
 
-- **Zeitstempel:** genau `YYYY-MM-DD HH:MM:SS`, die Ortszeit in der Quellzone, **ohne** Offset oder Zone.
-- **Zonen:** kanonische IANA-Namen (`Europe/Berlin`, `UTC`). Offsets (`+02:00`), Abkürzungen (`CEST`)
-  und andere Schreibweisen (`europe/berlin`) werden abgewiesen, Letztere mit Vorschlag.
-- **`--gap`:** Was mit einer Ortszeit geschieht, die es wegen der Frühjahrsumstellung nicht gibt.
-  Voreinstellung `reject`, `shift-forward` verschiebt um die Länge der Lücke.
-- **`--overlap`:** Was mit einer Ortszeit geschieht, die es wegen der Herbstumstellung zweimal gibt.
-  Voreinstellung `reject`, sonst `earlier` oder `later`.
-- **Exit-Codes:** `0` Erfolg · `1` Umrechnung abgebrochen (Meldung auf stderr, mit Stufe und Exception-Typ) ·
-  `2` Kommandozeile falsch aufgebaut.
+- **Timestamp:** exactly `YYYY-MM-DD HH:MM:SS`, the wall clock time in the source zone, **without** offset or zone.
+- **Zones:** canonical IANA names (`Europe/Berlin`, `UTC`). Offsets (`+02:00`), abbreviations (`CEST`)
+  and other spellings (`europe/berlin`) are rejected, the latter with a suggestion.
+- **`--gap`:** what happens to a wall clock time that does not exist because of the spring switch.
+  Default `reject`, `shift-forward` shifts by the length of the gap.
+- **`--overlap`:** what happens to a wall clock time that exists twice because of the fall switch.
+  Default `reject`, otherwise `earlier` or `later`.
+- **Exit codes:** `0` success · `1` conversion aborted (message on stderr, with stage and exception type) ·
+  `2` malformed command line.
 
-Beispielausgabe:
+Sample output:
 
 ```
   Eingabe    2026-12-31 23:30:00 (Ortszeit der Quellzone)
@@ -52,51 +52,51 @@ Beispielausgabe:
   Versatz    +08:00 (Ziel gegenüber Quelle)
 ```
 
-## Die Stufen
+## The stages
 
-| Stufe | Klasse | Prüft die Eingabe (`validate`) | Rechnet (`process`) | Fehlertyp |
+| Stage | Class | Checks the input (`validate`) | Computes (`process`) | Error type |
 |---|---|---|---|---|
-| 1 Eingabe validieren | `ValidateInputStage` | alle drei Felder belegt | parst Zeitstempel und Zonen, löst die Ortszeit nach Politik zu genau einem instant auf | `EmptyInput`, `MalformedTimestamp`, `InvalidTimeZone`, `NonexistentLocalTime`, `AmbiguousLocalTime` |
-| 2 In die Zielzone umformen | `ConvertToTargetZoneStage` | Quell-instant trägt die IANA-Quellzone (keinen festen Offset) und zeigt die angefragte Ortszeit | stellt denselben instant in der Zielzone dar | `StageInputRejected` |
-| 3 Ergebnis prüfen | `VerifyResultStage` | Ziel ist derselbe instant (auf die µs) und trägt die IANA-Zielzone | Kalendertage über Mitternacht (−2 bis +2), Offset-Abstand | `ResultVerificationFailed` |
-| 4 Ausgabe formatieren | `FormatOutputStage` | Quelle und Ziel sind verlustfrei in RFC 3339 schreibbar (Jahr 0001–9999, Offset in ganzen Minuten) | RFC 9557 für Ortszeiten, RFC 3339 mit `Z` für den instant | `UnrepresentableResult` |
+| 1 Validate input | `ValidateInputStage` | all three fields filled | parses timestamp and zones, resolves the wall clock to exactly one instant per policy | `EmptyInput`, `MalformedTimestamp`, `InvalidTimeZone`, `NonexistentLocalTime`, `AmbiguousLocalTime` |
+| 2 Convert into target zone | `ConvertToTargetZoneStage` | source instant carries the IANA source zone (not a fixed offset) and shows the requested wall clock | displays the same instant in the target zone | `StageInputRejected` |
+| 3 Verify result | `VerifyResultStage` | target is the same instant (to the µs) and carries the IANA target zone | calendar days over midnight (−2 to +2), offset difference | `ResultVerificationFailed` |
+| 4 Format output | `FormatOutputStage` | source and target are writable in RFC 3339 without loss (year 0001–9999, offset in whole minutes) | RFC 9557 for wall clocks, RFC 3339 with `Z` for the instant | `UnrepresentableResult` |
 
-`TimeZoneConversionPipeline::run()` verkettet die vier Stufen. Den Rand bildet `ConvertCommand` (CLI):
-Er fängt nur `TimeConversionFailed`. Programmierfehler (`LogicException`, `TypeError`) beenden den Prozess.
+`TimeZoneConversionPipeline::run()` chains the four stages. The edge is `ConvertCommand` (CLI):
+it catches only `TimeConversionFailed`. Programming errors (`LogicException`, `TypeError`) end the process.
 
-## Aufbau
+## Layout
 
 ```
-bootstrap.php                 Prozesszone UTC, Warnungen → Exceptions, PSR-4-Lader für App\ → src/
-demo.php · tests.php          Einstiegspunkte
+bootstrap.php                 process zone UTC, warnings → exceptions, PSR-4 loader for App\ → src/
+demo.php · tests.php          entry points
 src/TimeConversion/
-  Domain/                     Werte und Regeln, ohne Kenntnis der Pipeline
+  Domain/                     values and rules, without knowledge of the pipeline
     ValueObject/              LocalDateTime (wall-clock time), IanaTimeZone, ResolvedWallClock
     Service/                  LocalDateTimeParser, WallClockResolver (DST gap/overlap)
     Enum/                     ConversionStep, GapPolicy, OverlapPolicy, WallClockResolution, InputField
     Exception/                TimeConversionFailed ← InvalidInput ← EmptyInput, MalformedTimestamp, …
   Application/Pipeline/       ConversionRequest → ValidatedRequest → ConvertedTimestamp → VerifiedConversion → FormattedConversion
-    Stage/                    die vier Stufen
-    Exception/                Fehler der Stufen 2–4
+    Stage/                    the four stages
+    Exception/                errors of stages 2–4
   UserInterface/Cli/          ConvertCommand, ConversionRenderer, CommandOutcome, UsageError
 tests/
-  Harness/                    TestCase (strikte Assertions), TestRunner, TestDiscovery, #[Test]
-  TimeConversion/…            spiegelt src/; Pipeline-Tests je Pflichtkategorie in TimeZoneConversionPipeline/
-mago.toml                     optionales Qualitäts-Gate
-DECISIONS.md                  Entscheidungen, Begründungen, Anwendung des Regelwerks
+  Harness/                    TestCase (strict assertions), TestRunner, TestDiscovery, #[Test]
+  TimeConversion/…            mirrors src/; pipeline tests per required category in TimeZoneConversionPipeline/
+mago.toml                     optional quality gate
+DECISIONS.md                  decisions, rationales, application of the ruleset
 ```
 
-## Pflichtanforderungen → Tests
+## Required requirements → Tests
 
-| Anforderung aus PROMPT.md | Tests |
+| Requirement from PROMPT.md | Tests |
 |---|---|
-| Ungültige Zeitzone | `InvalidTimeZoneTest` (Pipeline: unbekannt in Quelle und Ziel, Offset, Abkürzung, Schreibweise) · `IanaTimeZoneTest::rejects*` · `ValidateInputStageTest::rejectsAnInvalidZoneOnEitherSide` · `ConvertCommandTest::conversionFailureExitsWithOneAndNamesStepAndType` |
-| DST-/Sommerzeit-Übergang | `DstTransitionTest` (Lücke und Überlappung in der Quelle, Überlappung im Ziel, Übergangs-instant, verschiedene Umstellungstermine, 23-Stunden-Tag) · `DstGapTest` · `DstOverlapTest` (halboffene Grenzen, Südhalbkugel, 30-Minuten-Umstellung, Tag ohne Mitternacht, übersprungener Tag) · `ConvertCommandOptionsTest` |
-| Datumsüberlauf (Mitternacht) | `MidnightRolloverTest` (Folgetag mit Jahreswechsel, Vortag, exakt Mitternacht, Schaltjahr, ±2 Tage, Jahr 10000) · `VerifyResultStageTest::countsCalendarDays*` |
-| Leere Eingabe | `EmptyInputTest` (jedes Feld, nur Leerraum, alles leer) · `ValidateInputStageTest::validator*Empty*` · `ConvertCommandTest::emptyArgumentReachesThePipelineAndIsReportedAsEmpty` |
-| Validator je Stufe, Fehler sichtbar | je Stufe `*StageTest::validator*` mit absichtlich manipulierter Eingabe, Prüfung von Grund (`reason`/`defect`) und `step()` |
-| Prozesszone ohne Einfluss (core/time Gebot 4) | `ProcessZoneTest` |
+| Invalid time zone | `InvalidTimeZoneTest` (pipeline: unknown in source and target, offset, abbreviation, spelling) · `IanaTimeZoneTest::rejects*` · `ValidateInputStageTest::rejectsAnInvalidZoneOnEitherSide` · `ConvertCommandTest::conversionFailureExitsWithOneAndNamesStepAndType` |
+| DST/summer-time transition | `DstTransitionTest` (gap and overlap in the source, overlap in the target, transition instant, different switch dates, 23-hour day) · `DstGapTest` · `DstOverlapTest` (half-open boundaries, southern hemisphere, 30-minute switch, day without midnight, skipped day) · `ConvertCommandOptionsTest` |
+| Date overflow (midnight) | `MidnightRolloverTest` (next day with year change, previous day, exactly midnight, leap year, ±2 days, year 10000) · `VerifyResultStageTest::countsCalendarDays*` |
+| Empty input | `EmptyInputTest` (each field, whitespace only, everything empty) · `ValidateInputStageTest::validator*Empty*` · `ConvertCommandTest::emptyArgumentReachesThePipelineAndIsReportedAsEmpty` |
+| Validator per stage, errors visible | per stage `*StageTest::validator*` with deliberately manipulated input, check of the reason (`reason`/`defect`) and `step()` |
+| Process zone without influence (core/time rule 4) | `ProcessZoneTest` |
 
-Nachweis, dass die Tests das Richtige messen: Zusätzlich zu den grünen Läufen wurden 13 gezielte Fehler
-eingebaut (Negativkontrolle, siehe `DECISIONS.md` D17). 12 machten die Suite rot, der 13. ändert
-nachweislich kein Verhalten.
+Evidence that the tests measure the right thing: in addition to the green runs, 13 targeted faults
+were built in (negative control, see `DECISIONS.md` D17). 12 made the suite red, the 13th provably
+changes no behavior.

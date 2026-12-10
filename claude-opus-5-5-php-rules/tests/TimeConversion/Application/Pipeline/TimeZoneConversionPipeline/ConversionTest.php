@@ -9,7 +9,7 @@ use App\Tests\Harness\TestCase;
 use App\Tests\TimeConversion\Application\Pipeline\PipelineFixture;
 use App\TimeConversion\Domain\Enum\WallClockResolution;
 
-/** Der Normalfall der ganzen Kette: Zone A hinein, Zone B heraus. */
+/** The normal case of the whole chain: zone A in, zone B out. */
 final class ConversionTest extends TestCase
 {
     #[Test]

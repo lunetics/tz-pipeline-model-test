@@ -11,8 +11,8 @@ use App\TimeConversion\Domain\Enum\OverlapPolicy;
 use App\TimeConversion\Domain\Exception\TimeConversionFailed;
 
 /**
- * Dünner Eingangsadapter (php/architecture Gebot 6): Kommandozeile in eine ConversionRequest übersetzen,
- * die Pipeline aufrufen, Ergebnis oder Fehler samt Exit-Code zurückgeben.
+ * Thin input adapter (php/architecture rule 6): translate the command line into a ConversionRequest,
+ * call the pipeline, return result or error plus exit code.
  */
 final readonly class ConvertCommand
 {
@@ -33,7 +33,7 @@ final readonly class ConvertCommand
         private ConversionRenderer $renderer = new ConversionRenderer(),
     ) {}
 
-    /** @param list<string> $arguments Kommandozeile ohne Skriptnamen */
+    /** @param list<string> $arguments command line without script name */
     public function run(array $arguments): CommandOutcome
     {
         try {
@@ -52,7 +52,7 @@ final readonly class ConvertCommand
     }
 
     /**
-     * Optionen nur in der Form --name=WERT; alles ohne führendes "--" ist ein Positionsargument.
+     * Options only in the form --name=VALUE; anything without a leading "--" is a positional argument.
      *
      * @param list<string> $arguments
      *

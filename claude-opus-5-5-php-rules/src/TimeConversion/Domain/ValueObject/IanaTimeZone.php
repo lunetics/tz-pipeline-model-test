@@ -7,8 +7,8 @@ namespace App\TimeConversion\Domain\ValueObject;
 use App\TimeConversion\Domain\Exception\InvalidTimeZone;
 
 /**
- * Eine Zeitzone mit Umstellungsregeln, benannt mit ihrem kanonischen IANA-Namen ("Europe/Berlin").
- * Offsets und Abkürzungen sind keine Zonen (core/time §Arten) und werden abgewiesen.
+ * A time zone with transition rules, named with its canonical IANA name ("Europe/Berlin").
+ * Offsets and abbreviations are not zones (core/time §Arten) and are rejected.
  */
 final readonly class IanaTimeZone implements \Stringable
 {
@@ -18,7 +18,7 @@ final readonly class IanaTimeZone implements \Stringable
     ) {}
 
     /**
-     * Nimmt nur exakt geschriebene, kanonische Namen der tz-Datenbank dieser PHP-Installation an.
+     * Accepts only exactly spelled, canonical names of the tz database of this PHP installation.
      *
      * @throws InvalidTimeZone
      */
@@ -35,7 +35,7 @@ final readonly class IanaTimeZone implements \Stringable
         }
     }
 
-    /** UTC; der Name steht fest, ein Fehlschlag hieße, die tz-Datenbank der Installation ist kaputt. */
+    /** UTC; the name is fixed, a failure would mean the tz database of the installation is broken. */
     public static function utc(): self
     {
         try {
@@ -50,19 +50,19 @@ final readonly class IanaTimeZone implements \Stringable
         return $this->zone;
     }
 
-    /** Derselbe instant, dargestellt in dieser Zone. */
+    /** The same instant, displayed in this zone. */
     public function momentAt(int $unixSeconds): \DateTimeImmutable
     {
         return (new \DateTimeImmutable('@' . $unixSeconds))->setTimezone($this->zone);
     }
 
-    /** Derselbe instant wie $moment, dargestellt in dieser Zone. */
+    /** The same instant as $moment, displayed in this zone. */
     public function convert(\DateTimeImmutable $moment): \DateTimeImmutable
     {
         return $moment->setTimezone($this->zone);
     }
 
-    /** Trägt $moment genau diese Zone (und nicht etwa einen festen Offset mit gleichem Wert)? */
+    /** Does $moment carry exactly this zone (and not, say, a fixed offset with the same value)? */
     public function isZoneOf(\DateTimeImmutable $moment): bool
     {
         $zone = $moment->getTimezone();
@@ -71,15 +71,15 @@ final readonly class IanaTimeZone implements \Stringable
     }
 
     /**
-     * Abschnitte mit gleichem Offset zwischen zwei instants, chronologisch. Der erste Abschnitt beginnt
-     * bei $fromUnixSeconds mit dem dort gültigen Offset, jeder weitere an einem Übergang.
+     * Periods with equal offset between two instants, chronological. The first period starts
+     * at $fromUnixSeconds with the offset valid there, every further one at a transition.
      *
      * @return non-empty-list<array{start: int, offset: int}>
      */
     public function offsetPeriodsBetween(int $fromUnixSeconds, int $toUnixSeconds): array
     {
         $transitions = $this->zone->getTransitions($fromUnixSeconds, $toUnixSeconds);
-        // PHP liefert false nur für Offset- und Abkürzungszonen; fromName() lässt nur IANA-Zonen herein.
+        // PHP returns false only for offset and abbreviation zones; fromName() lets only IANA zones in.
         if ($transitions === false || $transitions === []) {
             throw new \LogicException(sprintf('Zonenübergänge für %s sind nicht lesbar.', $this->name));
         }
@@ -119,7 +119,8 @@ final readonly class IanaTimeZone implements \Stringable
             return InvalidTimeZone::unknown($name, $e);
         }
 
-        // PHP liest auch Offsets ("+02:00", "GMT+2") und Abkürzungen ("CEST") als Zone, beide ohne Ort und Regeln.
+        // PHP also reads offsets ("+02:00", "GMT+2") and abbreviations ("CEST") as a zone, both
+        // without location and rules.
         $readableName = $readable->getName();
 
         return match (true) {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\TimeConversion\Domain\Enum;
 
 /**
- * Die vier fachlichen Schritte einer Umrechnung, in Ausführungsreihenfolge.
- * Jeder Fehler der Umrechnung nennt den Schritt, in dem er entstand.
+ * The four domain steps of a conversion, in execution order.
+ * Every error of the conversion names the step in which it arose.
  */
 enum ConversionStep
 {

@@ -7,12 +7,12 @@ namespace App\TimeConversion\Domain\Exception;
 use App\TimeConversion\Domain\ValueObject\IanaTimeZone;
 use App\TimeConversion\Domain\ValueObject\LocalDateTime;
 
-/** Die Ortszeit fällt in eine Lücke der Quellzone (DST gap) und GapPolicy::Reject gilt. */
+/** The wall clock falls into a gap of the source zone (DST gap) and GapPolicy::Reject applies. */
 final class NonexistentLocalTime extends InvalidInput
 {
     /**
-     * @param LocalDateTime $gapStart erste Ortszeit, die es nicht gibt
-     * @param LocalDateTime $gapEnd   erste Ortszeit nach der Lücke (halboffen: [gapStart, gapEnd))
+     * @param LocalDateTime $gapStart first wall clock that does not exist
+     * @param LocalDateTime $gapEnd   first wall clock after the gap (half-open: [gapStart, gapEnd))
      */
     public function __construct(
         public readonly LocalDateTime $wallClock,

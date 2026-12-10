@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\TimeConversion\Application\Pipeline;
 
-/** Ausgang von Stufe 2: derselbe instant, dargestellt in der Zielzone. */
+/** Output of stage 2: the same instant, displayed in the target zone. */
 final readonly class ConvertedTimestamp
 {
     public function __construct(

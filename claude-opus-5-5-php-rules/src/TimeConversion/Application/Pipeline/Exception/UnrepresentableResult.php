@@ -7,7 +7,7 @@ namespace App\TimeConversion\Application\Pipeline\Exception;
 use App\TimeConversion\Domain\Enum\ConversionStep;
 use App\TimeConversion\Domain\Exception\TimeConversionFailed;
 
-/** Ein korrekter Moment, den das Ausgabeformat nicht verlustfrei schreiben kann. */
+/** A correct moment the output format cannot write without loss. */
 final class UnrepresentableResult extends TimeConversionFailed
 {
     private function __construct(
