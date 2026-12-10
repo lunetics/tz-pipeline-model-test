@@ -1,11 +1,11 @@
-# Entscheidungen
+# Decisions
 
-| Entscheidung | Begründung |
+| Decision | Rationale |
 | --- | --- |
-| Vier Funktionen bilden eine explizite Kette. Unveränderliche Dataclasses transportieren die Zwischenergebnisse. | Jede Stufe lässt sich einzeln aufrufen und prüfen. Die Typen machen sichtbar, welche Daten jede Stufe benötigt. |
-| Die Eingabe hat ein festes lokales Datumsformat mit Sekunden, optionaler Mikrosekundenpräzision und separaten IANA-Zonennamen. Äußere Leerzeichen werden entfernt. | Der Quellzonenname bestimmt die Zuordnung zu UTC. Das feste Format vermeidet interpretationsabhängige Datumsangaben und erhält die eingegebene Zeitauflösung bis zur Mikrosekunde. |
-| Die Eingabestufe probiert beide `fold`-Werte und prüft sie durch Rückumrechnung aus UTC. Bei null oder zwei passenden UTC-Zeitpunkten bricht sie mit einem eigenen Fehlertyp ab. | Eine Zeitumstellung kann lokale Uhrzeiten überspringen oder wiederholen. Die Rückumrechnung erkennt beides, ohne Übergangsdaten oder typische Sprunggrößen fest einzubauen. |
-| Die Umformung beginnt mit einem UTC-Zeitpunkt. Die Prüfstufe vergleicht den zurückgerechneten UTC-Wert und die von UTC aus gültige lokale Darstellung einschließlich `fold`. | UTC unterscheidet die beiden Vorkommen einer wiederholten Zielzeit. Die zusätzliche Prüfung der lokalen Darstellung erkennt auch übersprungene Zielzeiten, denen ein Offset zugewiesen wurde. |
-| Die Ausgabe enthält den numerischen UTC-Offset und den Zonennamen. | Der Name nennt die gewünschte Zielzone. Der Offset unterscheidet die beiden Vorkommen einer wiederholten lokalen Uhrzeit. |
-| Jede Stufe meldet Validierungsfehler über Unterklassen von `PipelineError`. Überschreitungen des darstellbaren Datumsbereichs werden an der betreffenden Stufe gemeldet. | Aufrufer können gezielt auf Fehler reagieren oder alle Pipeline-Fehler gemeinsam abfangen. |
-| Die Umrechnung verwendet die IANA-Daten des Systems über `zoneinfo`. Die Demo nutzt feste Beispiele und die Tests laufen mit `unittest`. | Damit kommen Programm und Tests ohne zusätzliche Python-Pakete aus. Eigene Eingaben können über die öffentliche Python-Funktion übergeben werden. |
+| Four functions form an explicit chain. Immutable dataclasses transport the intermediate results. | Each stage can be invoked and checked individually. The types make visible which data each stage needs. |
+| The input has a fixed local date format with seconds, optional microsecond precision, and separate IANA zone names. Outer whitespace is removed. | The source zone name determines the mapping to UTC. The fixed format avoids interpretation-dependent date specifications and preserves the entered time resolution down to the microsecond. |
+| The input stage tries both `fold` values and checks them by reverse conversion from UTC. With zero or two matching UTC instants it aborts with its own error type. | A time change can skip or repeat local times. The reverse conversion recognizes both without baking in transition data or typical jump sizes. |
+| The conversion starts from a UTC instant. The check stage compares the reverse-computed UTC value and the local representation valid from UTC, including `fold`. | UTC distinguishes the two occurrences of a repeated target time. The additional check of the local representation also catches skipped target times that were assigned an offset. |
+| The output contains the numeric UTC offset and the zone name. | The name states the requested target zone. The offset distinguishes the two occurrences of a repeated local time. |
+| Every stage reports validation errors via subclasses of `PipelineError`. Exceedances of the representable date range are reported at the stage concerned. | Callers can react to specific errors or catch all pipeline errors together. |
+| The conversion uses the system's IANA data via `zoneinfo`. The demo uses fixed examples and the tests run with `unittest`. | This lets the program and the tests work without additional Python packages. Custom inputs can be passed via the public Python function. |
