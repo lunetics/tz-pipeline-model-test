@@ -1,4 +1,4 @@
-"""Die fünf Stufen der Pipeline in Ausführungsreihenfolge."""
+"""The five stages of the pipeline in execution order."""
 
 from tzpipeline.stages.convert import ConvertStage
 from tzpipeline.stages.format import FormatStage

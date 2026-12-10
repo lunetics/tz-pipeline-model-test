@@ -1,23 +1,23 @@
-# Zeitzonen-Pipeline
+# Time-zone pipeline
 
-Formt eine wall-clock time aus Zone A (IANA-Name) in Zone B um, als Kette
-von fünf Stufen. Jede Stufe prüft zuerst ihre Eingabe und rechnet erst dann.
-Python ≥ 3.11, nur Standardbibliothek. Entscheidungen und Regelanwendung
-stehen in [DECISIONS.md](DECISIONS.md).
+Reshape a wall-clock time from zone A (IANA name) into zone B, as a chain of
+five stages. Every stage checks its input first and computes only then.
+Python ≥ 3.11, standard library only. Decisions and rule application are
+recorded in [DECISIONS.md](DECISIONS.md).
 
-## Einstiegspunkte
+## Entry points
 
-Aufrufort ist dieser Ordner.
+The invocation site is this folder.
 
-| Zweck | Befehl |
+| Purpose | Command |
 |---|---|
-| Demo | `python3 demo.py` (Exit 0, wenn alle 12 Szenarien wie erwartet verlaufen) |
+| Demo | `python3 demo.py` (exit 0 when all 12 scenarios run as expected) |
 | Tests | `python3 -m unittest discover` |
 
-Optionale statische Prüfung (Werkzeuge nicht im Lieferumfang, Konfiguration in
+Optional static checks (tools not part of the delivery, configuration in
 `pyproject.toml`): `ruff check .` · `ruff format --check .` · `mypy .`
 
-## Verwendung
+## Usage
 
 ```python
 from tzpipeline import OverlapPolicy, RawInput, build_pipeline
@@ -29,38 +29,39 @@ result.instant_utc  # '2026-10-25T00:30:00Z'
 result.day_shift  # 0
 ```
 
-Eingabe: `JJJJ-MM-TTThh:mm[:ss[.ffffff]]`, optional mit `Z` oder `±hh:mm`.
-Ein Offset muss zur Quellzone passen und wählt im DST overlap die Instanz.
-Jede Abweisung ist eine Unterklasse von `PipelineError`; das Attribut `stage`
-nennt die Stufe, weitere Attribute (`field`, `value`, `offsets` …) den Grund.
+Input: `JJJJ-MM-TTThh:mm[:ss[.ffffff]]`, optionally with `Z` or `±hh:mm`.
+An offset must match the source zone and selects the instance in the DST
+overlap. Every rejection is a subclass of `PipelineError`; the attribute
+`stage` names the stage, further attributes (`field`, `value`, `offsets` …)
+the reason.
 
-## Stufen
+## Stages
 
-| # | Stufe | Klasse | `validate` weist ab | Ausgang |
+| # | Stage | Class | `validate` rejects | Output |
 |---|---|---|---|---|
-| 1 | Eingabe validieren | `ParseStage` | leere Felder (`EmptyInputError`); beim Parsen: Schreibweise, Kalenderwert (`InvalidWallClockError`), Zone (`InvalidTimeZoneError`) | `ParsedInput` |
-| 2 | In Zone A verankern | `LocalizeStage` | DST gap (`NonexistentWallClockError`), DST overlap (`AmbiguousWallClockError`), unpassender Offset (`OffsetMismatchError`), Wertebereich (`DateRangeError`) | `LocalizedTime` |
-| 3 | In Zielzone umformen | `ConvertStage` | Wertebereich (`DateRangeError`) | `ConvertedTime` |
-| 4 | Ergebnis prüfen | `VerifyStage` | falsche Zone, anderer instant, nicht normalisierte Lesart (`ResultCheckError`) | `VerifiedConversion` |
-| 5 | Ausgeben | `FormatStage` | Zone ohne IANA-Namen (`UnnamedZoneError`) | `FormattedResult` |
+| 1 | Validate input | `ParseStage` | empty fields (`EmptyInputError`); while parsing: notation, calendar value (`InvalidWallClockError`), zone (`InvalidTimeZoneError`) | `ParsedInput` |
+| 2 | Anchor in zone A | `LocalizeStage` | DST gap (`NonexistentWallClockError`), DST overlap (`AmbiguousWallClockError`), ill-fitting offset (`OffsetMismatchError`), value range (`DateRangeError`) | `LocalizedTime` |
+| 3 | Reshape into target zone | `ConvertStage` | value range (`DateRangeError`) | `ConvertedTime` |
+| 4 | Check result | `VerifyStage` | wrong zone, different instant, non-normalized reading (`ResultCheckError`) | `VerifiedConversion` |
+| 5 | Output | `FormatStage` | zone without IANA name (`UnnamedZoneError`) | `FormattedResult` |
 
 ```
 tzpipeline/
-  chain.py      Stage (validate → _compute) und Pipeline (typsichere Verkettung)
-  model.py      Übergabetypen und Politiken (GapPolicy, OverlapPolicy, Resolution)
-  errors.py     Fehlerhierarchie mit Attributen
-  build.py      build_pipeline(): die fertige Kette
+  chain.py      Stage (validate → _compute) and Pipeline (type-safe chaining)
+  model.py      transition types and policies (GapPolicy, OverlapPolicy, Resolution)
+  errors.py     error hierarchy with attributes
+  build.py      build_pipeline(): the finished chain
   stages/       parse · localize · convert · verify · format
-test_*.py       je Stufe eine Datei, test_pipeline.py für die ganze Kette
+test_*.py       one file per stage, test_pipeline.py for the whole chain
 ```
 
-## Pflichtfälle → Tests
+## Required cases → Tests
 
-| Pflichtfall der Aufgabe | Tests |
+| Required case of the task | Tests |
 |---|---|
-| ungültige Zeitzone | `test_pipeline.InvalidTimeZoneAcceptanceTest` · `test_parse_stage.ZoneNameTest` |
-| DST-/Sommerzeit-Übergang | `test_pipeline.DstTransitionAcceptanceTest` · `test_localize_stage.DstGapTest` · `test_localize_stage.DstOverlapTest` · `test_convert_stage.ConversionTest.test_target_never_lands_in_the_dst_gap_of_the_target_zone` · `…test_both_instances_of_the_target_overlap_keep_their_offset` |
-| Datumsüberlauf (Mitternacht) | `test_pipeline.MidnightOverflowAcceptanceTest` · `test_convert_stage.ConversionTest.test_midnight_overflow_into_the_next_day_and_year` · `…previous_day_and_year` · `…test_leap_day_is_reached_and_left` · `test_verify_stage.DayShiftTest` |
-| leere Eingabe | `test_pipeline.EmptyInputAcceptanceTest` · `test_parse_stage.EmptyInputTest` |
-| Schritt-Kette, Validierung vor Berechnung | `test_pipeline.ChainTest` |
-| Fehler werden sichtbar, nicht geschluckt | jeder Negativtest prüft Klasse und Attribute; `test_pipeline.ChainTest.test_verify_stops_a_wrong_conversion_before_output` |
+| invalid time zone | `test_pipeline.InvalidTimeZoneAcceptanceTest` · `test_parse_stage.ZoneNameTest` |
+| DST/summer-time transition | `test_pipeline.DstTransitionAcceptanceTest` · `test_localize_stage.DstGapTest` · `test_localize_stage.DstOverlapTest` · `test_convert_stage.ConversionTest.test_target_never_lands_in_the_dst_gap_of_the_target_zone` · `…test_both_instances_of_the_target_overlap_keep_their_offset` |
+| date rollover (midnight) | `test_pipeline.MidnightOverflowAcceptanceTest` · `test_convert_stage.ConversionTest.test_midnight_overflow_into_the_next_day_and_year` · `…previous_day_and_year` · `…test_leap_day_is_reached_and_left` · `test_verify_stage.DayShiftTest` |
+| empty input | `test_pipeline.EmptyInputAcceptanceTest` · `test_parse_stage.EmptyInputTest` |
+| step chain, validation before computation | `test_pipeline.ChainTest` |
+| errors become visible, not swallowed | every negative test checks class and attributes; `test_pipeline.ChainTest.test_verify_stops_a_wrong_conversion_before_output` |

@@ -1,4 +1,4 @@
-"""Stufe 1 — Parse: Pflichtfelder, Grammatik der wall-clock time, Zonennamen."""
+"""Stage 1 — parse: required fields, wall-clock time grammar, zone names."""
 
 from __future__ import annotations
 
@@ -76,14 +76,14 @@ class WallClockGrammarTest(unittest.TestCase):
 
     def test_rejects_text_outside_the_declared_notation(self) -> None:
         cases = (
-            "2026-10-25",  # calendar date ohne time of day wird nicht zu Mitternacht
-            "2026-10-25 10:00",  # Leerzeichen statt T: nicht deklariert
-            "20261025T1000",  # Basisformat: nicht deklariert
-            "2026-10-25T10",  # Minuten fehlen
-            " 2026-10-25T10:00",  # Leerraum wird nicht still entfernt
-            "2026-10-25T10:00+0100",  # Offset ohne Doppelpunkt
-            "2026-10-25T10:00[Europe/Berlin]",  # Zone gehört in source_zone
-            "２０２６-10-25T10:00",  # Unicode-Ziffern
+            "2026-10-25",  # a calendar date without time of day does not become midnight
+            "2026-10-25 10:00",  # space instead of T: not declared
+            "20261025T1000",  # basic format: not declared
+            "2026-10-25T10",  # minutes missing
+            " 2026-10-25T10:00",  # whitespace is not silently removed
+            "2026-10-25T10:00+0100",  # offset without colon
+            "2026-10-25T10:00[Europe/Berlin]",  # zone belongs in source_zone
+            "２０２６-10-25T10:00",  # Unicode digits
             "gestern",
         )
         for text in cases:
@@ -94,11 +94,11 @@ class WallClockGrammarTest(unittest.TestCase):
 
     def test_rejects_values_outside_the_calendar(self) -> None:
         cases = (
-            ("2026-02-29T10:00", "day"),  # 2026 ist kein Schaltjahr
+            ("2026-02-29T10:00", "day"),  # 2026 is no leap year
             ("2026-13-01T10:00", "month"),
-            ("2026-10-25T24:00", "hour"),  # 3.14-fromisoformat rollte hier auf den Folgetag
+            ("2026-10-25T24:00", "hour"),  # 3.14-fromisoformat rolled this over to the next day
             ("2026-10-25T10:60", "minute"),
-            ("2026-12-31T23:59:60", "second"),  # Schaltsekunde: datetime kennt sie nicht
+            ("2026-12-31T23:59:60", "second"),  # leap second: datetime does not know it
             ("0000-01-01T00:00", "year"),
         )
         for text, unit in cases:
@@ -126,14 +126,14 @@ class ZoneNameTest(unittest.TestCase):
 
     def test_rejects_invalid_zone_in_either_field(self) -> None:
         names = (
-            "Mars/Olympus_Mons",  # unbekannt
-            "europe/berlin",  # Groß-/Kleinschreibung zählt
-            "Europe/Berlin ",  # Leerraum wird nicht still entfernt
-            "Europe",  # Verzeichnis, keine Zone
-            "../../etc/passwd",  # Pfad
-            "/etc/localtime",  # absoluter Pfad
-            "posixrules",  # ladbar, aber kein IANA-Name
-            "+01:00",  # ein Offset ist keine Zone
+            "Mars/Olympus_Mons",  # unknown
+            "europe/berlin",  # case matters
+            "Europe/Berlin ",  # whitespace is not silently removed
+            "Europe",  # directory, no zone
+            "../../etc/passwd",  # path
+            "/etc/localtime",  # absolute path
+            "posixrules",  # loadable, but no IANA name
+            "+01:00",  # an offset is no zone
         )
         for field in (InputField.SOURCE_ZONE, InputField.TARGET_ZONE):
             for name in names:

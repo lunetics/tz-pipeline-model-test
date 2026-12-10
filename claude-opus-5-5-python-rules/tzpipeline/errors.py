@@ -1,7 +1,7 @@
-"""Fehlervertrag der Pipeline: jede Abweisung ist eine eigene Klasse mit Attributen.
+"""Error contract of the pipeline: every rejection is its own class with attributes.
 
-Der Meldungstext ist für Menschen; Aufrufer und Tests werten die Attribute aus,
-nie den Text.
+The message text is for humans; callers and tests evaluate the attributes,
+never the text.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from tzpipeline.model import EARLIEST_CONVERTIBLE_DATE, LATEST_CONVERTIBLE_DATE
 
 
 class StageName(Enum):
-    """Die Stufen der Pipeline in Ausführungsreihenfolge."""
+    """The stages of the pipeline in execution order."""
 
     PARSE = "parse"
     LOCALIZE = "localize"
@@ -23,7 +23,7 @@ class StageName(Enum):
 
 
 class InputField(Enum):
-    """Felder der Roheingabe, auf die sich ein Eingabefehler bezieht."""
+    """Fields of the raw input that an input error refers to."""
 
     WALL_CLOCK = "wall_clock"
     SOURCE_ZONE = "source_zone"
@@ -31,7 +31,7 @@ class InputField(Enum):
 
 
 class ResultCheck(Enum):
-    """Prüfungen, die die Verify-Stufe am umgeformten Ergebnis ausführt."""
+    """Checks that the verify stage runs on the reshaped result."""
 
     TARGET_ZONE = "target_zone"
     SAME_INSTANT = "same_instant"
@@ -45,7 +45,7 @@ def _format_offset(offset: timedelta) -> str:
 
 
 class PipelineError(Exception):
-    """Basis aller Fehler der Pipeline; `stage` nennt die abweisende Stufe."""
+    """Base of all pipeline errors; `stage` names the rejecting stage."""
 
     def __init__(self, message: str, *, stage: StageName) -> None:
         super().__init__(f"[{stage.value}] {message}")
@@ -53,7 +53,7 @@ class PipelineError(Exception):
 
 
 class EmptyInputError(PipelineError):
-    """Ein Pflichtfeld der Roheingabe ist leer oder besteht nur aus Leerraum."""
+    """A required field of the raw input is empty or consists only of whitespace."""
 
     def __init__(self, field: InputField) -> None:
         super().__init__(f"Pflichtfeld {field.value!r} ist leer", stage=StageName.PARSE)
@@ -61,7 +61,7 @@ class EmptyInputError(PipelineError):
 
 
 class InvalidTimeZoneError(PipelineError):
-    """Der Zonenname ist kein IANA-Name, den diese Pipeline als Ortszone annimmt."""
+    """The zone name is not an IANA name this pipeline accepts as a local zone."""
 
     def __init__(self, field: InputField, value: str, reason: str) -> None:
         super().__init__(
@@ -74,7 +74,7 @@ class InvalidTimeZoneError(PipelineError):
 
 
 class InvalidWallClockError(PipelineError):
-    """Der Text entspricht nicht der deklarierten Schreibweise oder keinem Kalenderwert."""
+    """The text does not match the declared notation or no calendar value."""
 
     def __init__(self, value: str, reason: str) -> None:
         super().__init__(f"wall_clock {value!r} ungültig: {reason}", stage=StageName.PARSE)
@@ -83,7 +83,7 @@ class InvalidWallClockError(PipelineError):
 
 
 class NonexistentWallClockError(PipelineError):
-    """Die wall-clock time fällt in eine DST gap der Zone und existiert dort nicht."""
+    """The wall-clock time falls into a DST gap of the zone and does not exist there."""
 
     def __init__(self, calendar_date: date, time_of_day: time, zone_key: str) -> None:
         super().__init__(
@@ -97,7 +97,7 @@ class NonexistentWallClockError(PipelineError):
 
 
 class AmbiguousWallClockError(PipelineError):
-    """Die wall-clock time fällt in einen DST overlap und steht für zwei instants."""
+    """The wall-clock time falls into a DST overlap and stands for two instants."""
 
     def __init__(
         self,
@@ -120,7 +120,7 @@ class AmbiguousWallClockError(PipelineError):
 
 
 class OffsetMismatchError(PipelineError):
-    """Der angegebene Offset passt zu keiner Lesart der wall-clock time in der Zone."""
+    """The given offset matches no reading of the wall-clock time in the zone."""
 
     def __init__(
         self,
@@ -139,7 +139,7 @@ class OffsetMismatchError(PipelineError):
 
 
 class DateRangeError(PipelineError):
-    """Der Wert liegt so nah an Jahr 1 oder 9999, dass die Umrechnung überliefe."""
+    """The value lies so close to year 1 or 9999 that the conversion would overflow."""
 
     def __init__(self, value: str, *, stage: StageName) -> None:
         super().__init__(
@@ -151,7 +151,7 @@ class DateRangeError(PipelineError):
 
 
 class ResultCheckError(PipelineError):
-    """Das umgeformte Ergebnis besteht eine Prüfung der Verify-Stufe nicht."""
+    """The reshaped result fails a check of the verify stage."""
 
     def __init__(self, check: ResultCheck, expected: str, actual: str) -> None:
         super().__init__(
@@ -164,7 +164,7 @@ class ResultCheckError(PipelineError):
 
 
 class UnnamedZoneError(PipelineError):
-    """Eine Zone ohne IANA-Namen lässt sich in der Ausgabe nicht nennen."""
+    """A zone without an IANA name cannot be named in the output."""
 
     def __init__(self) -> None:
         super().__init__(

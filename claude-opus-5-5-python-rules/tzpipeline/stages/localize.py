@@ -1,4 +1,4 @@
-"""Stufe 2 — die wall-clock time in der Quellzone als genau einen instant verankern."""
+"""Stage 2 — anchor the wall-clock time in the source zone as exactly one instant."""
 
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ if TYPE_CHECKING:
 
 
 def _readings(wall_clock: WallClockTime, zone: ZoneInfo) -> tuple[datetime, ...]:
-    """Alle Lesarten der wall-clock time in der Zone, früheste zuerst.
+    """All readings of the wall-clock time in the zone, earliest first.
 
-    Keine Lesart heißt DST gap, zwei heißen DST overlap.
+    No reading means DST gap, two mean DST overlap.
     """
     readings: dict[datetime, datetime] = {}
     for fold in (0, 1):
@@ -44,7 +44,7 @@ def _readings(wall_clock: WallClockTime, zone: ZoneInfo) -> tuple[datetime, ...]
             wall_clock.calendar_date,
             wall_clock.time_of_day,
         ):
-            # Schlüssel in UTC: `==` bei gleicher Zone ignoriert fold, beide Instanzen wären gleich.
+            # Keyed in UTC: `==` with the same zone ignores fold, both instances would be equal.
             readings[instant] = normalized
     return tuple(readings[instant] for instant in sorted(readings))
 
@@ -57,12 +57,12 @@ def _select_by_offset(readings: tuple[datetime, ...], stated: timedelta, zone_ke
 
 
 class LocalizeStage(Stage[ParsedInput, LocalizedTime]):
-    """Entscheidet DST gap und DST overlap nach der konfigurierten Politik, nie nach `fold`.
+    """Decides DST gap and DST overlap by the configured policy, never by `fold`.
 
-    Voreinstellung ist für beide Fälle `REJECT`: Ohne ausdrückliche Wahl wird
-    nicht geraten. Ein Offset in der Eingabe wählt die passende Lesart und hat
-    Vorrang vor `OverlapPolicy`; eine wall-clock time in der DST gap macht er
-    nicht gültig.
+    The default for both cases is `REJECT`: without an explicit choice nothing
+    is guessed. An offset in the input selects the matching reading and takes
+    precedence over `OverlapPolicy`; a wall-clock time inside the DST gap it
+    does not make valid.
     """
 
     name = StageName.LOCALIZE
@@ -107,8 +107,8 @@ class LocalizeStage(Stage[ParsedInput, LocalizedTime]):
             case GapPolicy.REJECT:
                 raise gap_error
             case GapPolicy.SHIFT_FORWARD:
-                # fold=0 deutet in der Lücke mit dem Offset vor der Umstellung (PEP 495);
-                # normalisiert liegt die wall-clock time damit um die Lückenlänge später.
+                # fold=0 reads inside the gap with the offset before the transition (PEP 495);
+                # normalized, the wall-clock time thus lands later by the gap length.
                 local = datetime.combine(
                     wall_clock.calendar_date, wall_clock.time_of_day, tzinfo=zone
                 )

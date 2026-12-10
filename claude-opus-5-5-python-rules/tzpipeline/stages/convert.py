@@ -1,4 +1,4 @@
-"""Stufe 3 — in die Zielzone umformen: derselbe instant, gelesen in Zone B."""
+"""Stage 3 — reshape into the target zone: the same instant, read in zone B."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from tzpipeline.model import ConvertedTime, LocalizedTime, is_convertible
 
 
 class ConvertStage(Stage[LocalizedTime, ConvertedTime]):
-    """Rechnet nur auf der Zeitachse (`astimezone`), nie mit `timedelta` auf der wall-clock time."""
+    """Computes only on the time axis (`astimezone`), never with `timedelta` on the wall-clock time."""
 
     name = StageName.CONVERT
 
     def validate(self, value: LocalizedTime) -> None:
-        # Erst der Quellwert, sonst liefe schon die Berechnung von `instant` über.
+        # Source value first, else the computation of `instant` would already overflow.
         if not is_convertible(value.source.date()):
             raise DateRangeError(value.source.isoformat(), stage=self.name)
         if not is_convertible(value.instant.date()):

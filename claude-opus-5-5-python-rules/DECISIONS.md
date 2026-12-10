@@ -1,290 +1,287 @@
-# Entscheidungen
+# Decisions
 
-One-Shot ohne Rückfragen: Jede Entscheidung steht hier mit Begründung.
-Regelwerk: `~/Projekte/master-rules`, **Kanon-Stand: 2026-12-09 · 8607e0a**.
-Begriffe nach `GLOSSARY.md` §Time and date (instant, wall-clock time, calendar
-date, time of day, duration, calendar step, DST gap, DST overlap).
+One-shot without follow-up questions: every decision stands here with its
+rationale. Ruleset: `~/Projekte/master-rules`, **canon state: 2026-12-09 ·
+8607e0a**. Terms follow `GLOSSARY.md` §Time and date (instant, wall-clock
+time, calendar date, time of day, duration, calendar step, DST gap, DST
+overlap).
 
-## Fachliche Entscheidungen
+## Domain decisions
 
-### E1 — Was hereinkommt: wall-clock time plus IANA-Zone, Offset optional
+### E1 — What comes in: wall-clock time plus IANA zone, offset optional
 
-**Entscheidung:** Die Eingabe ist eine wall-clock time („was die Uhr in Zone A
-zeigt“), die Quellzone und die Zielzone als IANA-Namen. Ein Offset in der
-Eingabe ist erlaubt. Er muss zu einer Lesart in Zone A passen und wählt im DST
-overlap die Instanz.
-**Begründung:** „Zeitstempel in Zone A“ beschreibt eine Ablesung in einer
-benannten Zone, keinen bloßen instant. Ohne Offset wird der Text ausdrücklich
-in Zone A gedeutet; das ist Fachpolitik an der Grenze, keine Voreinstellung
-eines Parsers (core/time Gebot 3). Der Offset ist der einzige Weg, einen DST
-overlap je Eingabe statt je Pipeline zu entscheiden; ein Offset, der zu Zone A
-nicht passt (z. B. `Z` für Berlin im Juli), wird abgewiesen statt umgedeutet.
+**Decision:** the input is a wall-clock time („what the clock in zone A
+shows"), the source zone and the target zone as IANA names. An offset in the
+input is allowed. It must match one reading in zone A and selects the
+instance in the DST overlap.
+**Rationale:** „timestamp in zone A" describes a reading in a named zone, not
+a bare instant. Without an offset the text is explicitly interpreted in zone
+A; that is domain policy at the boundary, no preset of a parser (core/time
+rule 3). The offset is the only way to decide a DST overlap per input instead
+of per pipeline; an offset that does not match zone A (e.g. `Z` for Berlin in
+July) is rejected instead of reinterpreted.
 
-### E2 — Eigene Grammatik statt `datetime.fromisoformat`
+### E2 — Own grammar instead of `datetime.fromisoformat`
 
-**Entscheidung:** Genau eine Schreibweise: `JJJJ-MM-TTThh:mm[:ss[.ffffff]]`
-mit optionalem `Z` oder `±hh:mm`. Das Trennzeichen ist nur `T`, es gibt keine
-Basisform (`20261025T1000`), kein Wochendatum, kein Entfernen von Leerraum,
-nur ASCII-Ziffern (`re.ASCII`). Die Werte entstehen direkt über `date(...)`
-und `time(...)`.
-**Begründung:** Gemessen: `fromisoformat("2026-10-25T24:00")` wirft unter
-Python 3.11.13, 3.12.11 und 3.13.5 einen `ValueError`, unter 3.14.4 liefert es
-still den 26.10. 00:00. Die Aufgabe sagt ≥ 3.11 zu; dieselbe Eingabe muss auf
-allen zugesagten Versionen gleich behandelt werden (master-rules RULES.md
-§Versions-Voraussetzung: maßgeblich ist die zugesagte Mindestversion). Eine
-deklarierte Schreibweise je Grenze verlangt core/time Gebot 3; jede weitere
-Schreibweise wäre ein eigener input channel mit eigenen Tests (core/testing
-Gebot 1). Nebeneffekt: Ein naives `datetime` entsteht nirgends, auch nicht
-kurzzeitig (python/idioms Durchgang 7 Gebot 1). Prior Art (core/design
-Gebot 3) wurde in der vorgeschriebenen Reihenfolge geprüft: Die Plattform hat
-nur `fromisoformat` (verworfen, s. o.), eine Bibliothek ist ausgeschlossen
-(nur Standardbibliothek). Der Grund steht einzeilig am Docstring von
-`ParseStage`.
+**Decision:** exactly one notation: `JJJJ-MM-TTThh:mm[:ss[.ffffff]]` with
+optional `Z` or `±hh:mm`. The separator is only `T`, there is no basic form
+(`20261025T1000`), no week date, no whitespace removal, ASCII digits only
+(`re.ASCII`). The values are produced directly via `date(...)` and
+`time(...)`.
+**Rationale:** measured: `fromisoformat("2026-10-25T24:00")` throws a
+`ValueError` under Python 3.11.13, 3.12.11 and 3.13.5, while under 3.14.4 it
+silently returns 26.10. 00:00. The task says ≥ 3.11; the same input must be
+treated equally on all promised versions (master-rules RULES.md
+§version requirement: the promised minimum version is authoritative). A
+declared notation per boundary is required by core/time rule 3; every further
+notation would be an own input channel with own tests (core/testing rule 1).
+Side effect: a naive `datetime` is created nowhere, not even transiently
+(python/idioms pass 7 rule 1). Prior art (core/design rule 3) was checked in
+the prescribed order: the platform has only `fromisoformat` (rejected, see
+above), a library is ruled out (standard library only). The reason stands in
+one line at the `ParseStage` docstring.
 
-### E3 — Was die Grammatik bewusst abweist
+### E3 — What the grammar deliberately rejects
 
-| Eingabe | Grund |
+| Input | Reason |
 |---|---|
-| `2026-10-25` (ohne Uhrzeit) | Ein calendar date ist nicht Mitternacht eines instant (core/time Gebot 1). |
-| `…T24:00` | Bezeichnet eine Tagesgrenze, keine Ablesung; die Versionen behandeln es verschieden (E2). |
-| `…T23:59:60` | `datetime` kennt keine Schaltsekunde. |
-| `…-00:00` | RFC 3339 §4.3: „Offset unbekannt“. Raten verbietet core/time Gebot 7. |
-| `…+24:00`, `…+01:60` | Außerhalb des Offset-Bereichs von `tzinfo` (strikt unter 24 h). |
-| Leerraum-only | Gilt als leer (`EmptyInputError`), nicht als ungültiges Format. |
+| `2026-10-25` (without time) | A calendar date is not midnight of an instant (core/time rule 1). |
+| `…T24:00` | Denotes a day boundary, no reading; the versions treat it differently (E2). |
+| `…T23:59:60` | `datetime` knows no leap second. |
+| `…-00:00` | RFC 3339 §4.3: „offset unknown". Guessing is forbidden by core/time rule 7. |
+| `…+24:00`, `…+01:60` | Outside the offset range of `tzinfo` (strictly below 24 h). |
+| Whitespace only | Counts as empty (`EmptyInputError`), not as invalid format. |
 
-### E4 — Gültige Zonen
+### E4 — Valid zones
 
-**Entscheidung:** Erlaubt sind nur Namen aus `zoneinfo.available_timezones()`,
-mit exakter Groß-/Kleinschreibung. `localtime` und `Factory` sind
-ausdrücklich ausgeschlossen. Abkürzungen (`CEST`) und Offsets (`+01:00`) sind
-keine Zonen.
-**Begründung:** Gemessen: `ZoneInfo("localtime")` lädt die Systemzone des
-Rechners und steht in `available_timezones()`. Das würde die Rechnerzone über
-einen Namen in die Pipeline tragen, was core/time Gebot 4 ausschließt.
-`Factory` ist der IANA-Platzhalter für „keine Zone gesetzt“. `posixrules` lädt
-`ZoneInfo`, es steht aber nicht in `available_timezones()` und fällt deshalb
-heraus. Pfade (`../`, absolut) weist schon die Mitgliedschaftsprüfung ab. Die
-Prüfung ist LBYL mit fachlichem Inhalt („ist ein Ortsname“), ohne zusätzliches
-`except` für denselben Fehlschlag (python/idioms Durchgang 1 Gebot 3).
+**Decision:** only names from `zoneinfo.available_timezones()` are allowed,
+with exact case. `localtime` and `Factory` are explicitly excluded.
+Abbreviations (`CEST`) and offsets (`+01:00`) are not zones.
+**Rationale:** measured: `ZoneInfo("localtime")` loads the machine's system
+zone and appears in `available_timezones()`. That would carry the machine
+zone into the pipeline through a name, which core/time rule 4 rules out.
+`Factory` is the IANA placeholder for „no zone set". `posixrules` loads
+`ZoneInfo` but does not appear in `available_timezones()` and therefore falls
+out. Paths (`../`, absolute) are already rejected by the membership check.
+The check is LBYL with domain content („is a place name"), without an
+additional `except` for the same failure (python/idioms pass 1 rule 3).
 
-### E5 — DST gap und DST overlap: Voreinstellung „abweisen“
+### E5 — DST gap and DST overlap: default „reject"
 
-**Entscheidung:** `GapPolicy.REJECT | SHIFT_FORWARD` und
-`OverlapPolicy.REJECT | EARLIER | LATER`, Voreinstellung jeweils `REJECT`.
-Die Politik gilt je Pipeline (`build_pipeline(...)`), je Eingabe wählt der
-Offset (E1). Ein Offset hat Vorrang vor `OverlapPolicy`. Eine wall-clock time
-in der DST gap bleibt auch mit Offset ungültig, `SHIFT_FORWARD` greift dann
-nicht: Die Eingabe behauptet eine exakte Ablesung, die es nicht gibt.
-**Begründung:** core/time Gebot 7 verlangt, dass die Mehrdeutigkeit dort
-entschieden wird, wo sie entsteht, und nicht von der Voreinstellung des
-Parsers. Python nimmt `fold=0` an und akzeptiert die DST gap stillschweigend.
-`SHIFT_FORWARD` verschiebt um die Länge der Lücke (Berlin `02:30` →
-`03:30+02:00`, Lord Howe um 30 Minuten). Umgesetzt ist das über die
-dokumentierte PEP-495-Semantik (`fold=0` deutet in der Lücke mit dem Offset vor
-der Umstellung), getestet mit festen Erwartungswerten. Eine Rückwärts-Option
-gibt es nicht: Dafür fehlt ein Anwendungsfall.
+**Decision:** `GapPolicy.REJECT | SHIFT_FORWARD` and
+`OverlapPolicy.REJECT | EARLIER | LATER`, default `REJECT` each. The policy
+applies per pipeline (`build_pipeline(...)`), per input the offset decides
+(E1). An offset takes precedence over `OverlapPolicy`. A wall-clock time in
+the DST gap stays invalid even with an offset, `SHIFT_FORWARD` then does not
+apply: the input claims an exact reading that does not exist.
+**Rationale:** core/time rule 7 demands that the ambiguity be decided where
+it arises, not by the parser's preset. Python assumes `fold=0` and accepts
+the DST gap silently. `SHIFT_FORWARD` shifts by the length of the gap
+(Berlin `02:30` → `03:30+02:00`, Lord Howe by 30 minutes). It is implemented
+via the documented PEP 495 semantics (`fold=0` reads inside the gap with the
+offset before the transition), tested with fixed expected values. A backward
+option does not exist: there is no use case for it.
 
-### E6 — Lesarten bestimmen statt `fold` vertrauen
+### E6 — Determine readings instead of trusting `fold`
 
-**Entscheidung:** `LocalizeStage` bildet beide `fold`-Varianten, rechnet sie
-nach UTC und zurück und behält nur die Varianten, die dieselbe wall-clock time
-ergeben. Das Ergebnis sind 0 (DST gap), 1 oder 2 Lesarten (DST overlap),
-dedupliziert über den UTC-Wert und früheste zuerst.
-**Begründung:** Diese Rundreise funktioniert für jede Zone und jede
-Lückenlänge (getestet mit Berlin, Santiago ohne Mitternacht und Lord Howe mit
-30 Minuten). Die Deduplizierung läuft in UTC, weil `==` bei gleicher `tzinfo`
-`fold` ignoriert (python/idioms Durchgang 7 Gebot 3).
+**Decision:** `LocalizeStage` forms both `fold` variants, converts them to
+UTC and back, and keeps only the variants that yield the same wall-clock
+time. The result is 0 (DST gap), 1 or 2 readings (DST overlap), deduplicated
+over the UTC value and earliest first.
+**Rationale:** this round trip works for every zone and every gap length
+(tested with Berlin, Santiago without midnight and Lord Howe with 30
+minutes). Deduplication runs in UTC because `==` with the same `tzinfo`
+ignores `fold` (python/idioms pass 7 rule 3).
 
-### E7 — Fünf Stufen statt vier
+### E7 — Five stages instead of four
 
-**Entscheidung:** Parse → Localize → Convert → Verify → Format. Die Aufgabe
-nennt vier Schritte; „Eingabe validieren“ ist hier auf Parse (Vertrauensgrenze)
-und Localize (Verankerung in Zone A) verteilt.
-**Begründung:** Parse prüft Text ohne Zonenwissen. Localize trifft die
-DST-Entscheidung, hat eigene Politiken und eigene Fehlerklassen und braucht
-die geladene Zone. Zusammengelegt hätte eine Stufe zwei Gründe, sich zu
-ändern.
+**Decision:** parse → localize → convert → verify → format. The task names
+four steps; „validate input" is split here between parse (trust boundary)
+and localize (anchoring in zone A).
+**Rationale:** parse checks text without zone knowledge. Localize makes the
+DST decision, has own policies and own error classes and needs the loaded
+zone. Merged, one stage would have two reasons to change.
 
-### E8 — Stufenvertrag: `run` = `validate` + `_compute`, Typ je Übergang
+### E8 — Stage contract: `run` = `validate` + `_compute`, type per transition
 
-**Entscheidung:** Die abstrakte Basis `Stage[In, Out]` hat ein `@final run()`,
-das immer zuerst `validate()` und dann `_compute()` aufruft. `_compute` ist
-geschützt; einen öffentlichen Weg an der Prüfung vorbei gibt es nicht.
-`Pipeline.then()` nimmt nur eine Stufe an, deren Eingabetyp zum bisherigen
-Ausgangstyp passt; das prüft mypy. Jeder Übergang hat einen eigenen Typ. So
-nimmt `FormatStage` nur eine `VerifiedConversion` an: Ungeprüftes zu
-formatieren schlägt schon in der Typprüfung fehl.
-**Begründung:** Würde man die Basisklasse streichen (Deletion-Test,
-core/design Gebot 1), müsste jede Stufe die Reihenfolge selbst einhalten und
-könnte sie vergessen. Die Klasse bündelt also eine Regel und reicht nicht nur
-durch. Eine Komfortfunktion `convert(text, a, b)` gibt es bewusst nicht: Sie
-würde nur `RawInput` und `build_pipeline()` durchreichen (core/design
-Gebot 2).
+**Decision:** the abstract base `Stage[In, Out]` has a `@final run()` that
+always calls `validate()` first and then `_compute()`. `_compute` is
+protected; there is no public way past the check. `Pipeline.then()` accepts
+only a stage whose input type matches the output type so far; mypy checks
+this. Every transition has its own type. So `FormatStage` accepts only a
+`VerifiedConversion`: formatting something unverified fails already in type
+checking.
+**Rationale:** were the base class removed (deletion test, core/design
+rule 1), every stage would have to keep the order itself and could forget
+it. The class thus bundles one rule and does not merely pass through. A
+convenience function `convert(text, a, b)` deliberately does not exist: it
+would only forward `RawInput` and `build_pipeline()` (core/design rule 2).
 
-### E9 — Was jede Stufe validiert
+### E9 — What each stage validates
 
-| Stufe | `validate` | Begründung |
+| Stage | `validate` | Rationale |
 |---|---|---|
-| Parse | Pflichtfelder nicht leer | Die Inhaltsprüfung ist das Parsen selbst („Parse, don't validate“, core/design Gebot 4). Vorher zu prüfen und danach erneut zu dekodieren wäre „Prüfung vor der Dekodierung“. |
-| Localize | Wertebereich; gap, overlap und Offset auflösbar | `_resolve` läuft in `validate` und in `_compute`. Das ist bewusst doppelt, weil die Funktion rein und billig ist. Ließe man `validate` ein Ergebnis liefern, bräche das den Stufenvertrag. |
-| Convert | Quellwert und instant im umrechenbaren Bereich | Sonst entstünde in `astimezone` ein roher `OverflowError` statt eines typisierten Fehlers. |
-| Verify | Zielzone = angeforderte Zone; gleicher instant (in UTC); Lesart = Anzeige der Zone | Prüft das Ergebnis der Vorstufe und ist mit handgebauten `ConvertedTime` testbar. In der Kette nachgewiesen mit einer absichtlich falschen Convert-Stufe. |
-| Format | Zone hat einen IANA-Namen | Eine Ausgabe für Menschen nennt ihre Zone (core/time Gebot 3). `ZoneInfo.from_file` liefert `key = None`; typeshed führt `key` als `str`. |
+| Parse | required fields not empty | The content check is the parsing itself („Parse, don't validate", core/design rule 4). Checking beforehand and decoding again afterwards would be „checking before decoding". |
+| Localize | value range; gap, overlap and offset resolvable | `_resolve` runs in `validate` and in `_compute`. That is deliberately doubled because the function is pure and cheap. Letting `validate` deliver a result would break the stage contract. |
+| Convert | source value and instant inside the convertible range | Otherwise a raw `OverflowError` from `astimezone` would occur instead of a typed error. |
+| Verify | target zone = requested zone; same instant (in UTC); reading = display of the zone | Checks the result of the previous stage and is testable with hand-built `ConvertedTime`. Proven in the chain with a deliberately wrong convert stage. |
+| Format | zone has an IANA name | An output for humans names its zone (core/time rule 3). `ZoneInfo.from_file` returns `key = None`; typeshed types `key` as `str`. |
 
-### E10 — Wertebereich 0001-01-02 bis 9999-12-30
+### E10 — Value range 0001-01-02 to 9999-12-30
 
-**Entscheidung:** Werte mit Datum außerhalb dieses Bereichs weist Localize
-(wall-clock time) bzw. Convert (Quellwert und instant) mit `DateRangeError` ab.
-**Begründung:** Jeder Offset liegt strikt unter 24 h, also hält ein Tag
-Abstand zu `date.min`/`date.max` jede Umrechnung im darstellbaren Bereich.
-Exakt je Zone zu rechnen hieße, erst umzurechnen und dann den Überlauf zu
-fangen. Die Regel ist bewusst konservativ und für reale Daten ohne Belang.
+**Decision:** values with a date outside this range are rejected by Localize
+(wall-clock time) resp. Convert (source value and instant) with
+`DateRangeError`.
+**Rationale:** every offset is strictly below 24 h, so one day of distance to
+`date.min`/`date.max` keeps every conversion inside the representable range.
+Computing exactly per zone would mean converting first and then catching the
+overflow. The rule is deliberately conservative and irrelevant for real
+data.
 
-### E11 — Ausgabe: RFC 9557 für Menschen, RFC 3339 mit `Z` für den instant
+### E11 — Output: RFC 9557 for humans, RFC 3339 with `Z` for the instant
 
-**Entscheidung:** `source` und `target` werden als
-`2026-10-25T02:30:00+01:00[Europe/Berlin]` geschrieben (RFC 9557:
-RFC-3339-Zeitstempel plus IANA-Zone in Klammern), `instant_utc` als
-`2026-10-25T01:30:00Z`. Sekundenbruchteile erscheinen nur, wenn sie vorhanden
-sind (`isoformat`, RFC 3339 erlaubt das).
-**Begründung:** core/time Gebot 3: Eine Ausgabe für Menschen trägt den Offset
-einer benannten Zone und nennt die Zone, ein instant hat kanonisch `Z`. Die
-Zielangabe allein wäre doppeldeutig, weil `01:30` in New York am 01.11.
-zweimal vorkommt. Erst Offset und Zone zusammen machen sie eindeutig. Für die
-Kombination gibt es mit RFC 9557 einen Standard statt einer Hausnotation.
+**Decision:** `source` and `target` are written as
+`2026-10-25T02:30:00+01:00[Europe/Berlin]` (RFC 9557: RFC 3339 timestamp plus
+IANA zone in brackets), `instant_utc` as `2026-10-25T01:30:00Z`. Fractional
+seconds appear only when present (`isoformat`, RFC 3339 allows that).
+**Rationale:** core/time rule 3: an output for humans carries the offset of
+a named zone and names the zone; an instant has canonically `Z`. The target
+alone would be ambiguous because `01:30` occurs twice in New York on 01.11.
+Only offset and zone together make them unique. For the combination there is
+a standard, RFC 9557, instead of a house notation.
 
-### E12 — `day_shift` ist ein Abstand von calendar dates, keine duration
+### E12 — `day_shift` is a distance of calendar dates, no duration
 
-**Entscheidung:** `day_shift = target.date() - source.date()` aus den
-wall-clock-Daten in Zone A und Zone B. Werte von −2 bis +2 kommen vor
-(Pago Pago → Kiritimati: +2).
-**Begründung:** Ein calendar date aus einem instant entsteht nur in einer
-benannten Zone (core/time Gebot 5); hier sind es genau Quell- und Zielzone.
-Aus UTC-Daten berechnet wäre der Wert falsch; eine Mutationsprobe bestätigt,
-dass die Tests das fangen.
+**Decision:** `day_shift = target.date() - source.date()` from the
+wall-clock data in zone A and zone B. Values from −2 to +2 occur (Pago Pago →
+Kiritimati: +2).
+**Rationale:** a calendar date from an instant arises only in a named zone
+(core/time rule 5); here exactly source and target zone. Computed from UTC
+data the value would be wrong; a mutation probe confirms the tests catch
+that.
 
-### E13 — Keine Uhr
+### E13 — No clock
 
-**Entscheidung:** Die Pipeline fragt nie nach „jetzt“, nimmt keine Uhr an und
-liest die Prozesszone nicht.
-**Begründung:** Keine Stufe trifft eine Entscheidung, die von „jetzt“ abhängt.
-core/time Gebot 8 und python/idioms Durchgang 7 Gebot 4 kommen damit nicht zum
-Zug.
+**Decision:** the pipeline never asks for „now", takes no clock and does not
+read the process zone.
+**Rationale:** no stage makes a decision that depends on „now". core/time
+rule 8 and python/idioms pass 7 rule 4 therefore never come into play.
 
-### E14 — Fehlersignal: Exceptions mit Attributen, kein Result-Typ
+### E14 — Error signal: exceptions with attributes, no Result type
 
-**Entscheidung:** Die Aufgabe erlaubt Exception oder Result-Typ; gewählt ist
-die Hierarchie `PipelineError` → neun konkrete Klassen. Jede trägt `stage` und
-ihre fachlichen Werte als Attribute (`field`, `value`, `offsets`, `valid`,
-`check` …). Der Meldungstext ist deutsch.
-**Begründung:** python/idioms Durchgang 4 Gebot 1 (Exceptions sind das einzige
-Fehlersignal) und Gebot 2 (Kontext in Attributen, nicht nur im Text). Gefangen
-wird eng: in `ParseStage` nur der `ValueError` der Konstruktoren, übersetzt
-mit `raise … from err`. `demo.py` fängt am Rand der work unit nur
-`PipelineError`, zeigt die Abweisung an und endet mit Exit 1, wenn der Verlauf
-nicht der Erwartung entspricht (core/process Gebot 19). Ein `except Exception`
-gibt es nirgends.
+**Decision:** the task allows exception or Result type; chosen is the
+hierarchy `PipelineError` → nine concrete classes. Each carries `stage` and
+its domain values as attributes (`field`, `value`, `offsets`, `valid`,
+`check` …). The message text is German.
+**Rationale:** python/idioms pass 4 rule 1 (exceptions are the only error
+signal) and rule 2 (context in attributes, not only in the text). Caught
+tight: in `ParseStage` only the `ValueError` of the constructors, translated
+with `raise … from err`. `demo.py` catches only `PipelineError` at the edge
+of the work unit, shows the rejection and ends with exit 1 when the course
+does not match the expectation (core/process rule 19). There is no
+`except Exception` anywhere.
 
-## Regelwerk: angewandt, abgewichen, nicht anwendbar
+## Ruleset: applied, deviated, not applicable
 
 ### core/time.md
 
-| Gebot | Status | Umsetzung |
+| Rule | Status | Implementation |
 |---|---|---|
-| 1 Eine Art, eine Darstellung | angewandt | Je Übergang ein Typ; `WallClockTime` (calendar date + time of day ohne Zone), ab Localize aware `datetime` in IANA-Zone; ein calendar date wird nie zu Mitternacht (E3). |
-| 2 Speicherung eines instant | nicht anwendbar | `Gilt-wenn: persistente Daten`; es wird nichts gespeichert. |
-| 3 Grenze mit Offset | angewandt | Eingang ohne Offset wird ausdrücklich in Zone A gedeutet, mit Offset wird er geprüft (E1); Ausgang in einer deklarierten Schreibweise (E11). Vertragstests: `test_parse_stage`, `test_format_stage`. |
-| 4 Prozesszone UTC | **Abweichung, deklariert** | Ein Skript setzt die Prozesszone seines Aufrufers nicht um (`os.environ["TZ"]` in `demo.py` wäre eine Nebenwirkung). Das Ziel des Gebots („jeder Pfad deutet gleich“) ist stattdessen direkt belegt: `ProcessZoneIndependenceTest` rechnet unter vier Prozesszonen und verlangt identische Ergebnisse; eine Mutation, die die Prozesszone liest, macht genau diesen Test rot. Die Session-Zone einer Datenbank ist nicht anwendbar. |
-| 5 „Heute“, Tagesgrenzen | angewandt | Kein „heute“; `day_shift` aus den benannten Zonen (E12); Tag ohne Mitternacht (`America/Santiago`) getestet; intervals gibt es nicht. |
-| 6 duration ≠ calendar step | angewandt | Die Umformung ist reine Zeitachse (`astimezone`), es gibt keine `timedelta`-Arithmetik auf Zonenwerten. Wo Tests Abstände messen, laufen sie über UTC. |
-| 7 Mehrdeutige wall-clock time | angewandt | E5/E6; Tests für DST gap und DST overlap am Eingang und in der Zielzone. |
-| 8 Zeitquelle | nicht anwendbar | E13. |
+| 1 One kind, one representation | applied | One type per transition; `WallClockTime` (calendar date + time of day without zone), from Localize an aware `datetime` in an IANA zone; a calendar date never becomes midnight (E3). |
+| 2 Storing an instant | not applicable | `Applies when: persistent data`; nothing is stored. |
+| 3 Boundary with offset | applied | Input without offset is explicitly interpreted in zone A, with offset it is checked (E1); output in a declared notation (E11). Contract tests: `test_parse_stage`, `test_format_stage`. |
+| 4 Process zone UTC | **deviation, declared** | A script does not rewrite its caller's process zone (`os.environ["TZ"]` in `demo.py` would be a side effect). The goal of the rule („every path interprets alike") is instead proven directly: `ProcessZoneIndependenceTest` computes under four process zones and demands identical results; a mutation that reads the process zone turns exactly this test red. The session zone of a database does not apply. |
+| 5 „Today", day boundaries | applied | No „today"; `day_shift` from the named zones (E12); day without midnight (`America/Santiago`) tested; there are no intervals. |
+| 6 duration ≠ calendar step | applied | The reshape is pure time axis (`astimezone`), there is no `timedelta` arithmetic on zone values. Where tests measure distances, they run via UTC. |
+| 7 Ambiguous wall-clock time | applied | E5/E6; tests for DST gap and DST overlap at the input and in the target zone. |
+| 8 Time source | not applicable | E13. |
 
 ### core/time-storage.md
 
-Nicht anwendbar: eine Referenz zu Datenbank-Zeittypen, und das Programm hat
-keine Datenbank. Geprüft wurde, ob ihre Lehre ohne Datenbank trägt: Zone und
-Offset werden nie aus einem Text mit Offset „zurückgelesen“ (E1, E11).
+Not applicable: a reference to database time types, and the program has no
+database. It was checked whether their lesson holds without a database: zone
+and offset are never „read back" from a text with offset (E1, E11).
 
 ### python/idioms.md
 
-| Durchgang | Status | Umsetzung |
+| Pass | Status | Implementation |
 |---|---|---|
-| 1 EAFP/LBYL, `is None` | angewandt | `.get` für die Ausschlussliste (Fehlen ist dort der Normalfall); `0 if second is None else int(second)` statt `or`; die Zonenprüfung ist LBYL mit Fachinhalt (E4). |
-| 2 `match` | angewandt | `match` mit `assert_never` über `GapPolicy` und `OverlapPolicy`; die Anzahl der Lesarten (offenes `int`) per `if`. |
-| 3 Datenhaltung | teilweise | pydantic an der Grenze ist **nicht anwendbar**, weil nur die Standardbibliothek erlaubt ist; `ParseStage` übernimmt die Grenze von Hand. Kern: `dataclass(frozen=True, slots=True)`, `tuple` statt `list`, `__post_init__` nur prüfend. |
-| 4 Exceptions | angewandt | E14. |
-| 5 Comprehensions, 6 Guard Clauses | angewandt | Höchstens ein `for` und ein Filter; Vorbedingungen oben. |
-| 7 Zeit | angewandt | G1: kein naives `datetime` (E2); G2: kein `timedelta` auf `ZoneInfo`-Werten; G3: Vergleiche und Deduplizierung in UTC; G4: nicht anwendbar (E13); G5: ein Text ohne Offset wird ausdrücklich gedeutet; G6: nicht anwendbar (keine Datenbank). |
+| 1 EAFP/LBYL, `is None` | applied | `.get` for the exclusion list (absence is the normal case there); `0 if second is None else int(second)` instead of `or`; the zone check is LBYL with domain content (E4). |
+| 2 `match` | applied | `match` with `assert_never` over `GapPolicy` and `OverlapPolicy`; the number of readings (open `int`) via `if`. |
+| 3 Data handling | partially | pydantic at the boundary is **not applicable** because only the standard library is allowed; `ParseStage` takes over the boundary by hand. Core: `dataclass(frozen=True, slots=True)`, `tuple` instead of `list`, `__post_init__` checking only. |
+| 4 Exceptions | applied | E14. |
+| 5 Comprehensions, 6 Guard Clauses | applied | At most one `for` and one filter; preconditions up top. |
+| 7 Time | applied | G1: no naive `datetime` (E2); G2: no `timedelta` on `ZoneInfo` values; G3: comparisons and deduplication in UTC; G4: not applicable (E13); G5: a text without offset is explicitly interpreted; G6: not applicable (no database). |
 
 ### python/quality.md, python/stack.md, python/testing.md
 
-- **Ruff:** angewandt mit der Positivliste aus python/quality in
-  `pyproject.toml`; Ausnahmen mit Begründung am Eintrag. `ASYNC` fehlt
-  (`Gilt-wenn: Async-Fläche`), `PT` fehlt, weil die Aufgabe `unittest`
-  verlangt und `PT009` jedes `self.assertEqual` melden würde. `T201` ist nur
-  für `demo.py` ausgenommen. Gelaufen: Ruff 0.16.8, `ruff check` und
-  `ruff format --check` ohne Befund.
-- **mypy strict:** angewandt, `python_version = "3.11"`, plus die
-  `enable_error_code`-Liste des Kanons. Gelaufen: mypy 2.4.1
-  (`uvx --offline mypy .`), 18 Dateien ohne Befund.
-- **ty, deptry, import-linter, pip-audit:** nicht angewandt. ty ist lokal
-  nicht installiert. deptry und pip-audit setzen Abhängigkeiten voraus, die es
-  hier nicht gibt. import-linter hat `Gilt-wenn: mehrpaketige Schichtung`.
-- **Gate-Runner `check.sh` und `just`:** nicht angelegt. Die Aufgabe gibt die
-  Einstiegspunkte vor, und `verify.sh` ist der vorhandene Runner (darf nicht
-  verändert werden). Die statischen Befehle stehen im README.
-- **python/stack (uv, `[project]`, src-Layout, hatchling, `.python-version`):**
-  nicht anwendbar. Die Aufgabe verlangt `python3 demo.py` und
-  `python3 -m unittest discover` ohne Installation und ohne Abhängigkeiten;
-  `unittest discover` findet Tests nur im Ordner selbst. `pyproject.toml`
-  enthält deshalb nur Werkzeug-Konfiguration. Python ≥ 3.11 statt ≥ 3.12, weil
-  die Aufgabe vorgeht; gelaufen auf 3.11.13, 3.12.11, 3.13.5 und 3.14.4.
-- **python/testing (pytest, Marker, test intent, expected failure,
-  test-history-Gate, pytest-timeout, mutmut):** nicht anwendbar, denn die
-  Aufgabe schreibt `unittest` vor und ein One-Shot hat keinen
-  Test-Commit-Ablauf. Ersatzweise lief einmalig eine **Handmutation**:
-  21 gezielte Defekte in einer Kopie (Politik vertauscht, Prüfung entfernt,
-  Prozesszone gelesen, `re.ASCII` entfernt …), alle 21 von der Suite gefangen.
-  Ein Gate ist das nicht; die Messung gilt für diesen Stand.
+- **Ruff:** applied with the positive list from python/quality in
+  `pyproject.toml`; exceptions with rationale at the entry. `ASYNC` missing
+  (`Applies when: async surface`), `PT` missing because the task requires
+  `unittest` and `PT009` would flag every `self.assertEqual`. `T201` exempted
+  for `demo.py` only. Ran: Ruff 0.16.8, `ruff check` and `ruff format
+  --check` without findings.
+- **mypy strict:** applied, `python_version = "3.11"`, plus the
+  `enable_error_code` list of the canon. Ran: mypy 2.4.1 (`uvx --offline
+  mypy .`), 18 files without findings.
+- **ty, deptry, import-linter, pip-audit:** not applied. ty is not installed
+  locally. deptry and pip-audit presuppose dependencies, of which there are
+  none here. import-linter has `Applies when: multi-package layering`.
+- **Gate runner `check.sh` and `just`:** not created. The task prescribes the
+  entry points, and `verify.sh` is the existing runner (may not be changed).
+  The static commands stand in the README.
+- **python/stack (uv, `[project]`, src layout, hatchling, `.python-version`):**
+  not applicable. The task requires `python3 demo.py` and
+  `python3 -m unittest discover` without installation and without
+  dependencies; `unittest discover` finds tests only in the folder itself.
+  `pyproject.toml` therefore contains only tool configuration. Python ≥ 3.11
+  instead of ≥ 3.12 because the task prescribes it; ran on 3.11.13, 3.12.11,
+  3.13.5 and 3.14.4.
+- **python/testing (pytest, markers, test intent, expected failure,
+  test-history gate, pytest-timeout, mutmut):** not applicable, because the
+  task prescribes `unittest` and a one-shot has no test-commit workflow.
+  As a substitute, one **hand mutation** ran once: 21 targeted defects in a
+  copy (policy swapped, check removed, process zone read, `re.ASCII` removed
+  …), all 21 caught by the suite. That is not a gate; the measurement holds
+  for this state.
 
 ### core/testing.md
 
-| Gebot | Status | Umsetzung |
+| Rule | Status | Implementation |
 |---|---|---|
-| 1 green question | angewandt | Für jede Prüfung gefragt: „Was macht den Test grün, ohne dass die Anforderung erfüllt ist?“ Gefundene Lücken wurden geschlossen: (a) ein Test, der nur „wirft nicht“ prüfte, prüft jetzt das Datum; (b) der Prozesszonen-Test hat eine Gegenprobe, dass der Zonenwechsel wirkt; (c) Verify ist in der Kette mit einer falschen Convert-Stufe belegt, nicht nur einzeln; (d) die Bereichsprüfung in Convert ist getrennt für Quellwert und instant getestet. Input channels: Eingabe mit und ohne Offset haben je Positiv- und Negativfälle. |
-| 2 Akzeptanzkriterium ↔ Test | angewandt | Tabelle „Pflichtfälle → Tests“ im README. |
-| 3 Rot aus dem richtigen Grund | angewandt | Jeder Negativtest prüft Klasse **und** Attribute (`field`, `value`, `check`, `offsets` …), nicht nur, dass etwas geworfen wurde. |
-| 4, 5 test intent, expected failure | nicht anwendbar | Setzen den Test-Commit-Ablauf und das pytest-Plugin voraus. |
-| 6 Typ und Wert | angewandt | Ausgaben werden als exakte Strings verglichen, Rückgabetypen prüft mypy strict. |
-| 7 Langsames markieren | nicht anwendbar | Alle 61 Tests laufen in unter 0,1 s ohne Infrastruktur. |
-| 8 git in Tests | nicht anwendbar | Kein Test startet git. |
+| 1 Green question | applied | Asked for every check: „What makes the test green without the requirement being met?" Found gaps were closed: (a) a test that only checked „does not throw" now checks the date; (b) the process-zone test has a counter-check that the zone switch works; (c) verify is proven in the chain with a wrong convert stage, not only standalone; (d) the range check in convert is tested separately for source value and instant. Input channels: input with and without offset each have positive and negative cases. |
+| 2 Acceptance criterion ↔ test | applied | Table „required cases → tests" in the README. |
+| 3 Red for the right reason | applied | Every negative test checks class **and** attributes (`field`, `value`, `check`, `offsets` …), not only that something was thrown. |
+| 4, 5 test intent, expected failure | not applicable | Presuppose the test-commit workflow and the pytest plugin. |
+| 6 Type and value | applied | Outputs are compared as exact strings, return types are checked by mypy strict. |
+| 7 Mark slow tests | not applicable | All 61 tests run in under 0.1 s without infrastructure. |
+| 8 git in tests | not applicable | No test starts git. |
 
 ### core/design.md, core/process.md
 
-- **design Gebot 1/2 (Deletion-Test, kein pass-through):** angewandt, E8.
-- **design Gebot 3 (Prior Art):** angewandt, `zoneinfo` aus der Plattform,
-  RFC 3339/9557 als Notation; ein Eigenbau nur beim Parser (E2).
-- **design Gebot 4 (Vertrauensgrenze):** angewandt; `ParseStage` ist die
-  einzige Grenze, dahinter wird kein Rohtext mehr ausgelegt.
-- **process Gebote 12/13 (Kommentare):** angewandt, Kommentare nur dort, wo
-  sie eine falsche Änderung verhindern.
-- **process Gebote 18/19 (Fehler verwerfen, breiter Fang):** angewandt, E14.
-- **process Gebot 5 (keine Doku-Pfade im Code):** angewandt; Code und Tests
-  nennen den Grund selbst, die Zuordnung zum Kanon steht nur in dieser Datei.
-- **process Gebote 1–4, 6–11, 14–17, 20 (just, Commit-Gates, Git, CI,
-  Deployment, Env, UI, Pflichtänderungen, gefährliche Aktionen, Threat-Model):**
-  nicht anwendbar für ein Einzel-Skript ohne Repository-Workflow, Deployment
-  und UI. Ein Commit war nicht beauftragt.
+- **design rules 1/2 (deletion test, no pass-through):** applied, E8.
+- **design rule 3 (prior art):** applied, `zoneinfo` from the platform,
+  RFC 3339/9557 as notation; a custom build only for the parser (E2).
+- **design rule 4 (trust boundary):** applied; `ParseStage` is the only
+  boundary, behind it no raw text is interpreted anymore.
+- **process rules 12/13 (comments):** applied, comments only where they
+  prevent a wrong change.
+- **process rules 18/19 (discard errors, broad catch):** applied, E14.
+- **process rule 5 (no doc paths in code):** applied; code and tests name the
+  reason themselves, the mapping to the canon stands only in this file.
+- **process rules 1–4, 6–11, 14–17, 20 (just, commit gates, git, CI,
+  deployment, env, UI, mandatory changes, dangerous actions, threat model):**
+  not applicable for a single script without repository workflow, deployment
+  and UI. A commit was not commissioned.
 
-### Übrige Teile des Regelwerks
+### Remaining parts of the ruleset
 
-- **Non-Negotiable 1 (Tooling containerisiert):** Abweichung, deklariert. Die
-  Aufgabe schreibt `python3` auf dem Host vor. Ruff (Binary) und mypy (uv-Cache,
-  offline) liefen ebenfalls auf dem Host, nur als Entwicklungsprüfung.
-- **Non-Negotiable 7 (Sprachregel):** angewandt, englische Identifier, deutsche
-  Docstrings, Kommentare und Meldungen. Die Glossar-Begriffe sind als
-  Identifier übernommen (`instant`, `wall_clock`, `calendar_date`,
-  `time_of_day`); „timestamp“ allein wird vermieden.
-- **methods/strategic-ddd.md:** nicht anwendbar, ein einziger, kleiner Kontext.
-- **php/\*:** nicht anwendbar (Python).
+- **Non-negotiable 1 (containerised tooling):** deviation, declared. The task
+  prescribes `python3` on the host. Ruff (binary) and mypy (uv cache,
+  offline) also ran on the host, only as development checks.
+- **Non-negotiable 7 (language rule):** applied, English identifiers, German
+  docstrings, comments and messages. The glossary terms were taken over as
+  identifiers (`instant`, `wall_clock`, `calendar_date`, `time_of_day`);
+  „timestamp" alone is avoided.
+- **methods/strategic-ddd.md:** not applicable, a single small context.
+- **php/\*:** not applicable (Python).

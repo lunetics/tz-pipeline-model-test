@@ -1,4 +1,4 @@
-"""Stufe 4 — Verify: falsches Ergebnis abgewiesen, richtiges bekommt seinen Tagesversatz."""
+"""Stage 4 — verify: wrong result rejected, correct one gets its day shift."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ class RejectsWrongResultTest(unittest.TestCase):
 
     def test_result_that_is_a_different_instant(self) -> None:
         source = datetime(2026, 7, 14, 9, 30, tzinfo=BERLIN)
-        # Typischer Fehler: wall-clock time übernommen statt umgerechnet.
+        # Typical mistake: wall-clock time taken over instead of converted.
         same_wall_clock = source.replace(tzinfo=NEW_YORK)
         with self.assertRaises(ResultCheckError) as caught:
             VerifyStage().run(_converted(source, same_wall_clock, NEW_YORK))
@@ -42,7 +42,7 @@ class RejectsWrongResultTest(unittest.TestCase):
         self.assertEqual(caught.exception.actual, "2026-07-14T13:30:00+00:00")
 
     def test_result_reading_inside_a_dst_gap(self) -> None:
-        # 02:30 am 08.03.2026 gibt es in New York nicht; fold=0 deutet es als 07:30Z.
+        # 02:30 on 08.03.2026 does not exist in New York; fold=0 reads it as 07:30Z.
         gap_reading = datetime(2026, 3, 8, 2, 30, tzinfo=NEW_YORK)
         source = gap_reading.astimezone(UTC).astimezone(BERLIN)
         with self.assertRaises(ResultCheckError) as caught:

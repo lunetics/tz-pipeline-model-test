@@ -1,4 +1,4 @@
-"""Stufe 3 — Convert: derselbe instant in der Zielzone, über Mitternacht und Umstellungen hinweg."""
+"""Stage 3 — convert: the same instant in the target zone, across midnight and transitions."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class ConversionTest(unittest.TestCase):
         )
 
     def test_target_never_lands_in_the_dst_gap_of_the_target_zone(self) -> None:
-        # New York stellt am 08.03.2026 von 02:00 auf 03:00 vor; Berlin bleibt auf +01:00.
+        # New York springs forward from 02:00 to 03:00 on 08.03.2026; Berlin stays at +01:00.
         berlin = ZoneInfo("Europe/Berlin")
         before = ConvertStage().run(
             _localized(datetime(2026, 3, 8, 7, 30, tzinfo=berlin), "America/New_York")
@@ -58,13 +58,13 @@ class ConversionTest(unittest.TestCase):
         )
         self.assertEqual(before.target.isoformat(), "2026-03-08T01:30:00-05:00")
         self.assertEqual(after.target.isoformat(), "2026-03-08T03:30:00-04:00")
-        # Eine Stunde auf der Zeitachse, zwei Stunden auf der Uhr in New York.
+        # One hour on the time axis, two hours on the clock in New York.
         self.assertEqual(
             after.target.astimezone(UTC) - before.target.astimezone(UTC), timedelta(hours=1)
         )
 
     def test_both_instances_of_the_target_overlap_keep_their_offset(self) -> None:
-        # New York stellt am 01.11.2026 von 02:00 auf 01:00 zurück: 01:30 kommt zweimal vor.
+        # New York falls back from 02:00 to 01:00 on 01.11.2026: 01:30 occurs twice.
         berlin = ZoneInfo("Europe/Berlin")
         first = ConvertStage().run(
             _localized(datetime(2026, 11, 1, 6, 30, tzinfo=berlin), "America/New_York")
@@ -77,7 +77,7 @@ class ConversionTest(unittest.TestCase):
         self.assertNotEqual(first.target.astimezone(UTC), second.target.astimezone(UTC))
 
     def test_conversion_does_not_follow_the_source_zone_rules(self) -> None:
-        # Am Tag der Berliner Rückstellung: 00:30Z und 01:30Z zeigen in Berlin beide 02:30.
+        # On the day of the Berlin fall back: 00:30Z and 01:30Z both show 02:30 in Berlin.
         for hour, expected in ((0, "2026-10-25T09:30:00+09:00"), (1, "2026-10-25T10:30:00+09:00")):
             source = datetime(2026, 10, 25, hour, 30, tzinfo=UTC).astimezone(
                 ZoneInfo("Europe/Berlin")
@@ -92,7 +92,7 @@ class DateRangeTest(unittest.TestCase):
         cases = (
             datetime(9999, 12, 31, 10, 0, tzinfo=ZoneInfo("UTC")),
             datetime(1, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC")),
-            # Hier liefe schon der instant über: 23:00-08:00 ist 07:00Z im Jahr 10000.
+            # Here the instant would already overflow: 23:00-08:00 is 07:00Z in year 10000.
             datetime(9999, 12, 31, 23, 0, tzinfo=ZoneInfo("America/Los_Angeles")),
         )
         for source in cases:

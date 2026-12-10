@@ -1,4 +1,4 @@
-"""Stufe 2 — Localize: DST gap, DST overlap, Offset als Wahl, Wertebereich."""
+"""Stage 2 — localize: DST gap, DST overlap, offset as choice, value range."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _parsed(
     )
 
 
-# Berlin 2026: Vorstellung 29.03. 02:00 → 03:00, Rückstellung 25.10. 03:00 → 02:00.
+# Berlin 2026: spring forward 29.03. 02:00 → 03:00, fall back 25.10. 03:00 → 02:00.
 SPRING_GAP = _parsed(date(2026, 3, 29), time(2, 30))
 AUTUMN_OVERLAP = _parsed(date(2026, 10, 25), time(2, 30))
 
@@ -86,7 +86,7 @@ class DstGapTest(unittest.TestCase):
                 LocalizeStage(gap_policy=GapPolicy.SHIFT_FORWARD).run(parsed)
 
     def test_day_without_midnight(self) -> None:
-        # Santiago stellt am 06.09.2026 um 00:00 auf 01:00 vor: 00:00 gibt es an diesem Tag nicht.
+        # Santiago springs forward at 00:00 to 01:00 on 06.09.2026: 00:00 does not exist on that day.
         santiago = ZoneInfo("America/Santiago")
         parsed = _parsed(date(2026, 9, 6), time(0, 0), zone=santiago)
         with self.assertRaises(NonexistentWallClockError):
@@ -95,7 +95,7 @@ class DstGapTest(unittest.TestCase):
         self.assertEqual(shifted.source.isoformat(), "2026-09-06T01:00:00-03:00")
 
     def test_half_hour_gap(self) -> None:
-        # Lord Howe stellt nur um 30 Minuten um: 02:00 → 02:30.
+        # Lord Howe switches by only 30 minutes: 02:00 → 02:30.
         parsed = _parsed(date(2026, 10, 4), time(2, 15), zone=ZoneInfo("Australia/Lord_Howe"))
         shifted = LocalizeStage(gap_policy=GapPolicy.SHIFT_FORWARD).run(parsed)
         self.assertEqual(shifted.source.isoformat(), "2026-10-04T02:45:00+11:00")

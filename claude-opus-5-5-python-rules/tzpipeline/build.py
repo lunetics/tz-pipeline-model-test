@@ -1,4 +1,4 @@
-"""Baut die vollständige Kette: Parse → Localize → Convert → Verify → Format."""
+"""Builds the full chain: parse → localize → convert → verify → format."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def build_pipeline(
     gap_policy: GapPolicy = GapPolicy.REJECT,
     overlap_policy: OverlapPolicy = OverlapPolicy.REJECT,
 ) -> Pipeline[RawInput, FormattedResult]:
-    """Die Politik für DST gap und DST overlap wählt der Aufrufer; ohne Wahl wird abgewiesen."""
+    """The caller chooses the policy for DST gap and DST overlap; without a choice it is rejected."""
     return (
         Pipeline.start(ParseStage())
         .then(LocalizeStage(gap_policy=gap_policy, overlap_policy=overlap_policy))
