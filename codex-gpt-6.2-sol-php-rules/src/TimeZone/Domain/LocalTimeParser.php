@@ -24,7 +24,7 @@ final class LocalTimeParser
             throw new InvalidTimeInput('Erwartetes Uhrzeitformat ist JJJJ-MM-TT HH:MM:SS.');
         }
 
-        // UTC dient hier als Rechenbasis für die Uhrzeitfelder, bevor die Quellzone sie einem Zeitpunkt zuordnet.
+        // UTC serves here as the computation base for the time fields, before the source zone assigns them to an instant.
         $wallTime = DateTimeImmutable::createFromFormat('!' . self::FORMAT, $localTime, new DateTimeZone('UTC'));
         $errors = DateTimeImmutable::getLastErrors();
         if ($wallTime === false || $errors !== false || $wallTime->format(self::FORMAT) !== $localTime) {
@@ -43,8 +43,8 @@ final class LocalTimeParser
     /** @return list<DateTimeImmutable> */
     private function findInstants(DateTimeImmutable $wallTime, DateTimeZone $sourceZone): array
     {
-        // Jeder mögliche Zeitpunkt liegt höchstens einen Zonenoffset von der Rechenbasis entfernt.
-        // 48 Stunden je Seite decken auch historische Offsets ab.
+        // Every possible instant lies at most one zone offset away from the computation base.
+        // 48 hours per side also cover historical offsets.
         $searchRadius = new DateInterval('PT48H');
         try {
             $wallTimestamp = $wallTime->getTimestamp();

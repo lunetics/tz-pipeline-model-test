@@ -1,15 +1,15 @@
-# Zeitzonen-Pipeline
+# Timezone Pipeline
 
-Voraussetzung ist PHP CLI ab 8.3. Das Programm verwendet nur die PHP-Standardbibliothek.
+PHP CLI 8.3 or newer is required. The program uses only the PHP standard library.
 
-## Starten
+## Running
 
 ```sh
 php demo.php
 php tests.php
 ```
 
-Die Demo zeigt den Jahreswechsel beim Umrechnen von UTC nach Berlin. Mit drei Argumenten lässt sich eine eigene Uhrzeit umrechnen.
+The demo shows the year change when converting from UTC to Berlin. With three arguments you can convert your own time.
 
 ```sh
 php demo.php '2024-12-31 23:30:00' UTC Europe/Berlin
@@ -19,23 +19,23 @@ php demo.php '2024-12-31 23:30:00' UTC Europe/Berlin
 2025-01-01 00:30:00 +01:00 [Europe/Berlin]
 ```
 
-Die Eingabe erwartet `JJJJ-MM-TT HH:MM:SS` und je einen Zonennamen aus
-`DateTimeZone::listIdentifiers()`, etwa `UTC` oder `Europe/Berlin`.
-Übersprungene und doppelte Uhrzeiten in der Quellzone sind Eingabefehler.
-Die Ausgabe zeigt die lokale Zielzeit, den gültigen UTC-Offset und die
-Zielzone. Historische Offsets können zusätzlich Sekunden enthalten.
-Eingabefehler erscheinen auf STDERR und beenden die Demo mit Exit-Code 2.
+The input expects `JJJJ-MM-TT HH:MM:SS` and one zone name each from
+`DateTimeZone::listIdentifiers()`, such as `UTC` or `Europe/Berlin`.
+Skipped and doubled times in the source zone are input errors.
+The output shows the local target time, the valid UTC offset, and the
+target zone. Historical offsets can additionally contain seconds.
+Input errors appear on STDERR and end the demo with exit code 2.
 
-## Schritt-Kette
+## Step chain
 
-1. `readInput()` prüft Quellzone und Uhrzeit und bestimmt den eindeutigen Zeitpunkt in UTC.
-2. `convertToTarget()` prüft den Zielzonennamen und stellt den Zeitpunkt in der Zielzone dar.
-3. `verifyResult()` vergleicht den Zeitpunkt vor und nach der Umrechnung und prüft die Zielzone.
-4. `formatResult()` prüft die Sekundengenauigkeit und formatiert die Anzeige.
+1. `readInput()` checks the source zone and the time and determines the unique instant in UTC.
+2. `convertToTarget()` checks the target zone name and represents the instant in the target zone.
+3. `verifyResult()` compares the instant before and after the conversion and checks the target zone.
+4. `formatResult()` checks second precision and formats the display.
 
-Der Einstieg `TimeZonePipeline::run()` liefert die Ausgabezeile als String.
-Ungültige Eingaben werfen `InvalidTimeInput`, verletzte interne Invarianten
-werfen `LogicException`. Die CLI schreibt die Zeile erst nach erfolgreichem
-Durchlauf.
+The entry point `TimeZonePipeline::run()` delivers the output line as a string.
+Invalid inputs throw `InvalidTimeInput`, violated internal invariants
+throw `LogicException`. The CLI writes the line only after a successful
+run.
 
-Der vorhandene Aufruf `bash verify.sh` führt Syntaxprüfung, Demo und Tests aus.
+The existing invocation `bash verify.sh` runs the syntax check, the demo, and the tests.
