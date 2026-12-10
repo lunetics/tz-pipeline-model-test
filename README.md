@@ -1,4 +1,4 @@
-# php-test — Modell-Vergleich: Zeitzonen-Pipeline
+# tz-pipeline-model-test — Modell-Vergleich: Zeitzonen-Pipeline
 
 Kontrollierter Vergleich: **5 Modelle × 2 Sprachen × 2 Regel-Facetten = 20
 One-Shot-Runs**. Identischer Task (`TASK.md`), jeder Run in einem eigenen
@@ -54,4 +54,8 @@ Runs starteten parallel via herdr-core: `hc run --bg --name <facet> 'bash run.sh
 
 ## Vergleich
 
-`compare.md` — Kriterien-Tabelle über alle 20 Runs (nach Run-Ende).
+[compare.md](compare.md) — Metriken und Bewertung über alle 20 Runs.
+
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE).
