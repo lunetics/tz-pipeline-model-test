@@ -1,9 +1,9 @@
-# Zeitzonen-Pipeline
+# Timezone Pipeline
 
-Zeitstempel in Zone A → validieren → in Zone B umrechnen → prüfen → ausgeben.
-Python ≥ 3.11, nur Standardbibliothek.
+Timestamp in zone A → validate → convert to zone B → verify → output.
+Python ≥ 3.11, standard library only.
 
 - Demo: `python3 demo.py`
 - Tests: `python3 -m unittest discover`
 
-Code: `timezone_pipeline.py` · Entscheidungen: `DECISIONS.md`
+Code: `timezone_pipeline.py` · Decisions: `DECISIONS.md`

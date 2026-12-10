@@ -1,17 +1,17 @@
-# Entscheidungen
+# Decisions
 
-| Entscheidung | Begründung |
+| Decision | Rationale |
 |---|---|
-| Vier Stufen als eigene Klassen (`ValidateInput`, `ConvertZone`, `VerifyResult`, `Render`) mit je `run()`; `Pipeline` verkettet nur | Single Responsibility, jede Stufe einzeln testbar, keine God-Klasse |
-| Jede Stufe validiert ihre Eingabe selbst | Stufen bleiben auch isoliert sicher nutzbar |
-| Typisierte Exceptions unter `PipelineError` statt Result-Typ | Fehler sind sichtbar und nicht ignorierbar; Python-idiomatisch |
-| Unveränderliche `@dataclass(frozen=True, slots=True)` als Stufen-Übergabetypen | Starke Typen, keine versteckten Seiteneffekte |
-| Eingabe: ISO 8601 **ohne** Offset + separater Zonenname | Quellzone ist eindeutig; Offset in Text würde der Zonenangabe widersprechen können |
-| DST-Lücke (nicht existente Zeit) → `NonexistentLocalTimeError` | Stilles Raten wäre falsch; Fehler statt Verschiebung |
-| Mehrdeutige Zeit (Herbst) → erstes Auftreten (`fold=0`), dokumentiert | Deterministisch und konform zu `zoneinfo`-Standard |
-| Umrechnung über den absoluten Zeitpunkt (`astimezone`) | Korrekt bei DST in beiden Zonen |
-| Verifikation: gleicher UTC-Zeitpunkt, Rückumrechnung, Offset-Plausibilität | Unabhängige Kontrolle des Rechenschritts |
-| `OverflowError` bei `datetime.min/max` → `ConversionError` | Datumsüberlauf wird typisiert gemeldet |
-| Zonennamen werden getrimmt; leer/Pfad-Tricks (`../`) → `InvalidTimezoneError` | Robustheit gegen `ValueError`/`OSError` von `ZoneInfo` |
-| Nur Standardbibliothek, `unittest` | Vorgabe der Aufgabe |
-| `Render` prüft Tagesdifferenz (−2..+2) | Echte Zonen liegen max. ~26 h auseinander |
+| Four stages as separate classes (`ValidateInput`, `ConvertZone`, `VerifyResult`, `Render`), each with its own `run()`; `Pipeline` only chains them | Single responsibility, each stage testable in isolation, no god class |
+| Each stage validates its own input | Stages stay safe to use in isolation too |
+| Typed exceptions under `PipelineError` instead of a result type | Errors are visible and not ignorable; idiomatic Python |
+| Immutable `@dataclass(frozen=True, slots=True)` as stage handoff types | Strong types, no hidden side effects |
+| Input: ISO 8601 **without** offset + separate zone name | Source zone is unambiguous; an offset in the text could contradict the zone specification |
+| DST gap (non-existent time) → `NonexistentLocalTimeError` | Silent guessing would be wrong; an error instead of a shift |
+| Ambiguous time (autumn) → first occurrence (`fold=0`), documented | Deterministic and conformant to the `zoneinfo` standard |
+| Conversion via the absolute instant (`astimezone`) | Correct under DST in both zones |
+| Verification: same UTC instant, reverse conversion, offset plausibility | Independent control of the computation step |
+| `OverflowError` at `datetime.min/max` → `ConversionError` | Date overflow is reported as a type |
+| Zone names are trimmed; empty/path tricks (`../`) → `InvalidTimezoneError` | Robustness against `ValueError`/`OSError` from `ZoneInfo` |
+| Standard library only, `unittest` | Requirement of the task |
+| `Render` checks the day difference (−2..+2) | Real zones differ by at most ~26 h |
