@@ -1,0 +1,26 @@
+Working...
+Fertig — alle Gates grün. Zusammenfassung:
+
+## Artefakte (in `omp-qwen-3-32b-python-rules/`)
+
+| Datei | Inhalt |
+|---|---|
+| `timezone_pipeline.py` | Value-Types (`TimestampRequest`, `ZoneName`, `ParsedTimestamp`, `ConvertedTimestamp`, `RenderedTimestamp` — frozen dataclasses mit Prüf-Invarianten), 7 benannte Domänen-Exceptions mit Kontext-Attributen, die **vier Stufen** (`TimestampParserStage` → `ZoneConversionStage` → `ResultCheckStage` → `OutputRenderStage`), jede als eigene Klasse mit `validate()` (Eingabe) + `compute()` (Berechnung) über eine gemeinsame `PipelineStage`-Basis; `TimestampPipeline` verkettet sie |
+| `test_timezone_pipeline.py` | 26 Tests inkl. der gesamten Pflichtliste: leere Eingabe, ungültige Zeitzone, DST-Überlap/-Lücke (inkl. Santiago-Tag ohne Mitternacht), Datumsüberlauf (30. Februar + Mitternachts-Grenzfall Tokio→Berlin), Naivitäts-Politik, Stufen-Invarianten |
+| `demo.py` | Happy Path über mehrere Zonen + alle drei Fehlerfälle sichtbar |
+| `pyproject.toml` | nur Ruff-Positivliste + mypy-strict-Config (python/quality) |
+| `README.md`, `DECISIONS.md` | Einstiegspunkte · D1–D10 + nicht angewandte Regeln begründet |
+
+## Regelanwendung (Kern)
+
+- **core/time:** Zeitstempel = instant; Zonen als IANA-Namen (Offset ist keine Zone); Naiveingänge werden **ausdrücklich in Zone A gedeutet** (Gebot 3), DST-Politik an der Grenze entschieden: Überlap → frühere Instanz (fold=0), Lücke → vorwärts verschoben (Gebot 7); Prüfung über UTC (Gebot: Vergleich in UTC); Ausgabe doppelt — kanonisch `…Z` und Menschen-Form mit Zonen-Offset + Zonenname.
+- **python/idioms:** nur aware Werte; `fromisoformat` mit `tzinfo`-Prüfung; frozen dataclasses, Normalisierung in der Stufe; Exceptions als einziges Fehlersignal, Kontext in Attributen; Guard Clauses.
+- **Nicht angewandt** (begründet in DECISIONS.md): time-storage (keine Persistenz), uv/src-Layout/deptry/import-linter (flaches stdlib-Artefakt), pytest-Form (Prompt verordnet unittest), just/CI (fixiertes `verify.sh`), ty/mutmut.
+
+## Verifikation (nach letztem Edit)
+
+- `bash verify.sh` → `VERIFY_RC=0` (py_compile, Demo, **26 Tests OK**)
+- `ruff check .` → all checks passed · `ruff format --check .` → 6 files formatted
+- `mypy --strict` (via `uvx mypy@2.4.1`, Host-Binary defekt) → no issues in 3 files
+- Alle DST-Erwartungswerte vorab gegen die Instanzen gemessen (Berlin 2026-10-25 Überlap, 2026-03-29 Lücke, Santiago 2026-09-06) — deckungsgleich mit den `core/time`-Messungen.
+MODEL_EXIT=0

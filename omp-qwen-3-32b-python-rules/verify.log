@@ -1,0 +1,46 @@
+=== Zeitzonen-Pipeline: Demo ===
+
+Naiver Eingang wird in Zone A gedeutet (ausdrückliche Fachpolitik):
+  Eingang : '2026-06-15 12:00:00'  Zone A=Europe/Berlin  Zone B=UTC
+  canonical (maschinell): 2026-06-15T10:00:00Z
+  Anzeige (für Menschen): 2026-06-15 10:00:00+00:00 UTC
+
+Offset-Eingang behält seinen Offset; Zielzone trägt die Ausgabe:
+  Eingang : '2026-10-26T00:30:00+09:00'  Zone A=Asia/Tokyo  Zone B=Europe/Berlin
+  canonical (maschinell): 2026-10-25T15:30:00Z
+  Anzeige (für Menschen): 2026-10-25 16:30:00+01:00 Europe/Berlin
+
+DST-Überlap, expliziter Offset entscheidet — frühere Instanz:
+  Eingang : '2026-10-25T02:30:00+02:00'  Zone A=Europe/Berlin  Zone B=UTC
+  canonical (maschinell): 2026-10-25T00:30:00Z
+  Anzeige (für Menschen): 2026-10-25 00:30:00+00:00 UTC
+
+DST-Überlap, spätere Instanz:
+  Eingang : '2026-10-25T02:30:00+01:00'  Zone A=Europe/Berlin  Zone B=UTC
+  canonical (maschinell): 2026-10-25T01:30:00Z
+  Anzeige (für Menschen): 2026-10-25 01:30:00+00:00 UTC
+
+DST-Lücke (02:30 existiert nicht) — vorwärts verschoben:
+  Eingang : '2026-03-29 02:30:00'  Zone A=Europe/Berlin  Zone B=UTC
+  canonical (maschinell): 2026-03-29T01:30:00Z
+  Anzeige (für Menschen): 2026-03-29 01:30:00+00:00 UTC
+
+Leere Eingabe wird abgewiesen:
+  Eingang : ''  Zone A=Europe/Berlin  Zone B=UTC
+  Fehler  : EmptyInputError: Pflichtfeld ist leer: 'raw_timestamp'
+
+Unbekannte Zone wird abgewiesen:
+  Eingang : '2026-06-15T12:00:00Z'  Zone A=Mars/Olympus  Zone B=UTC
+  Fehler  : UnknownZoneError: Unbekannte Zeitzona: 'Mars/Olympus'
+
+Datumsüberlauf (30. Februar) wird abgewiesen:
+  Eingang : '2026-02-30T12:00:00Z'  Zone A=UTC  Zone B=UTC
+  Fehler  : InvalidTimestampError: Kein gültiger ISO-8601-Zeitstempel: '2026-02-30T12:00:00Z'
+
+..........................
+----------------------------------------------------------------------
+Ran 26 tests in 0.005s
+
+OK
+VERIFY_RC=0
+VERIFY_EXIT=0
