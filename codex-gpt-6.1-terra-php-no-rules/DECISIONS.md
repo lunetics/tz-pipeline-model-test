@@ -1,8 +1,8 @@
-# Entscheidungen
+# Decisions
 
-- **Festes Eingabeformat und IANA-Zeitzonen:** `YYYY-MM-DD HH:MM:SS` und benannte Zonen vermeiden uneindeutige Datumsformate und fest verdrahtete Sommerzeitregeln. `UTC` ist ebenfalls erlaubt.
-- **Nicht existierende und mehrdeutige Ortszeiten ablehnen:** Bei Sommerzeitwechseln kann eine lokale Zeit keinem oder zwei Zeitpunkten entsprechen. Eine implizite Auswahl wäre überraschend. Die verfügbaren Zeitzonenübergänge liefern die möglichen Offsets; ein Rundvergleich identifiziert gültige Zeitpunkte.
-- **Unveränderliche Werte:** `DateTimeImmutable` und `readonly`-Datenträger machen die Übergaben zwischen Stufen nachvollziehbar und unabhängig von späteren Mutationen.
-- **Typisierte Fehler:** `PipelineException` meldet fachliche Eingabe- und Prüfungsfehler sichtbar; die Demo gibt sie auf stderr aus.
-- **Vier kleine aufrufbare Stufen:** Eingabevalidierung, Konvertierung, Ergebnisprüfung und Ausgabe sind separat aufrufbar. Die Funktion `convertTimezone` verbindet sie ohne zusätzliche Infrastruktur.
-- **Eigenes Test-Harness:** Ein einzelner PHP-Aufruf prüft reguläre Umrechnungen, Grenzfälle und Fehler und liefert bei Fehlschlag einen Exit-Status ungleich null.
+- **Fixed input format and IANA timezones:** `YYYY-MM-DD HH:MM:SS` and named zones avoid ambiguous date formats and hardcoded daylight-saving rules. `UTC` is also allowed.
+- **Reject non-existent and ambiguous local times:** at daylight-saving transitions a local time can correspond to no instant or to two. An implicit choice would be surprising. The available zone transitions provide the possible offsets; a round-trip comparison identifies valid instants.
+- **Immutable values:** `DateTimeImmutable` and `readonly` carriers make the handoffs between stages traceable and independent of later mutations.
+- **Typed errors:** `PipelineException` makes domain input and check errors visible; the demo prints them on stderr.
+- **Four small invokable stages:** input validation, conversion, result check and output are separately invokable. The function `convertTimezone` chains them without additional infrastructure.
+- **Own test harness:** a single PHP invocation checks regular conversions, edge cases and errors and returns a non-zero exit status on failure.
