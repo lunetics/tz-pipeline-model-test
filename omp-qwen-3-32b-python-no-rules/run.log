@@ -1,0 +1,33 @@
+Working...
+Fertig — `VERIFY_RC=0`: py_compile auf allen `.py`-Dateien, Demo-Lauf und alle **40 Tests grün**.
+
+## Artefakte (alle daneben in `PROMPT.md`/`run.sh`/`verify.sh`)
+
+| Datei | Inhalt |
+|---|---|
+| `tz_pipeline.py` | Implementierung: 4 Stufen-Klassen, 5 typisierte Fehler, 3 Daten-Typen, Enum, Verkettung |
+| `demo.py` | Demo: 4 Erfolgs-Läufe + 4 Fehlerfälle |
+| `test_tz_pipeline.py` | 40 Tests in 9 `TestCase`-Klassen |
+| `README.md` | Einstiegspunkte + Verwendung |
+| `DECISIONS.md` | 12 Entscheidungen mit Begründung |
+
+## Die Schritt-Kette
+
+`TimestampPipeline.run(raw)` wendet der Reihe nach an — jede Stufe hat `validate()` (Eingabeprüfung) + `transform()` (Berechnung), `apply()` kombiniert beides:
+
+1. **`ParseStep`** — `str` → aware `datetime` in Zone A (leer/defekt/unbekannte Zone → typisierte Fehler)
+2. **`ConvertStep`** — `datetime` → `Conversion`: derselbe Instant in Zone B
+3. **`CheckStep`** — erzwingt die Instant-Invariante + erzeugt `TransitionReport` (Offset-Delta, Richtung als `OffsetDirection`-Enum, DST-Status, Tagesverschiebung)
+4. **`FormatStep`** — menschenlesbare Ausgabe mit beiden Zonen
+
+Fehler: `PipelineError`-Familie (`EmptyInputError`, `MalformedTimestampError`, `UnknownZoneError`, `NaiveTimestampError`, `InvariantError`) — nichts wird still geschluckt; Zonen werden beim Pipeline-Aufbau fail-fast aufgelöst.
+
+## Pflicht-Testabdeckung
+
+- **Ungültige Zeitzone:** `"Mars/Olympus"`/`"Gotham"`/`""` → `UnknownZoneError` (Resolver + fail-fast beim Aufbau)
+- **DST:** Lücken-Zeit (02:30 existiert nicht → fold=0, deterministisch), ambigе Zeit (erste Vorkommnis), gleicher Wanduhr-Zeit-Stempel vor/nach Umstellung → verschiedene Instants
+- **Mitternacht-Überlauf:** Berlin→New York Tag zurück (`-1 day`), Berlin→Tokyo Tag vor (`+1 day`), Plus Gleich-fall
+- **Leere Eingabe:** `None`, `""`, Whitespace → `EmptyInputError`, auch durch die ganze Kette
+
+Eine echte Entdeckung unterwegs (DECISIONS #7): Die Demo-Lücke-Zeit warf zunächst `InvariantError` — bei fold-sensiblen Operanden (Lücken/ambigue Zeiten) macht aware `==` nach PEP 495 strikter (verlangt tzinfo-Gleichheit). Der Stufen-Vergleich läuft jetzt über UTC-normalisierte Momente; zwei Regressionstests fixieren das.
+MODEL_EXIT=0

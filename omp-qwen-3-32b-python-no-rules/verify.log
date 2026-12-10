@@ -1,0 +1,37 @@
+
+=== Sommerzeit-Übergang EU (DST-Anfang 29.03.2026, 02:00 Uhr) ===
+Eingang: '2026-03-29T01:30:00'  ->  Ketten-Stufen: parse -> convert -> check -> format
+source: Europe/Berlin    2026-03-29 01:30:00+01:00 [CET, DST: no]
+target: America/New_York 2026-03-28 20:30:00-04:00 [EDT, DST: yes]
+offset: +01:00 -> -04:00 (delta -05:00, backward) | date shift: -1 day(s)
+
+=== Nicht existierende Zeit (Lücke 02:00-03:00, fold=0 => alter Offset) ===
+Eingang: '2026-03-29T02:30:00'  ->  Ketten-Stufen: parse -> convert -> check -> format
+source: Europe/Berlin    2026-03-29 02:30:00+01:00 [CET, DST: no]
+target: America/New_York 2026-03-28 21:30:00-04:00 [EDT, DST: yes]
+offset: +01:00 -> -04:00 (delta -05:00, backward) | date shift: -1 day(s)
+
+=== Mitternacht-Überlauf rückwärts (Berlin -> New York, Tag zurück) ===
+Eingang: '2026-01-10T00:30:00'  ->  Ketten-Stufen: parse -> convert -> check -> format
+source: Europe/Berlin    2026-01-10 00:30:00+01:00 [CET, DST: no]
+target: America/New_York 2026-01-09 18:30:00-05:00 [EST, DST: no]
+offset: +01:00 -> -05:00 (delta -06:00, backward) | date shift: -1 day(s)
+
+=== Mitternacht-Überlauf vorwärts (Berlin -> Tokyo, Tag vor) ===
+Eingang: '2026-06-15T23:30:00'  ->  Ketten-Stufen: parse -> convert -> check -> format
+source: Europe/Berlin    2026-06-15 23:30:00+02:00 [CEST, DST: yes]
+target: Asia/Tokyo       2026-06-16 06:30:00+09:00 [JST, DST: no]
+offset: +02:00 -> +09:00 (delta +07:00, forward) | date shift: +1 day(s)
+
+=== Fehler werden sichtbar ===
+leere Eingabe: EmptyInputError: empty input: expected a non-empty ISO-8601 timestamp string
+Whitespace-Eingabe: EmptyInputError: empty input: expected a non-empty ISO-8601 timestamp string
+defekter Zeitstempel: MalformedTimestampError: malformed timestamp 'morgen früh': Invalid isoformat string: 'morgen früh'
+unbekannte Zielzone: UnknownZoneError: unknown or invalid time zone: 'Gotham'
+........................................
+----------------------------------------------------------------------
+Ran 40 tests in 0.005s
+
+OK
+VERIFY_RC=0
+VERIFY_EXIT=0
