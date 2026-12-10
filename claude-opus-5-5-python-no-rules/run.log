@@ -1,0 +1,23 @@
+Die Zeitzonen-Pipeline ist fertig und läuft. `bash verify.sh` endet mit Exit 0: Compile, Demo und alle 119 Tests sind grün, auch unter Python 3.11.13 und 3.12. `mypy --strict` und `ruff` melden nichts, die Beispiele im README liefern genau die dort angegebenen Ausgaben. Committet habe ich nichts.
+
+**Aufbau:** Die Kette hat fünf Stufen: `parse → localize → convert → verify → format`. Jede Stufe ist eine eigene Klasse mit `validate()` und `compute()`, und `run()` ruft immer beide in dieser Reihenfolge auf. Zwischen den Stufen steht jeweils ein eigener, unveränderlicher Datentyp. Deshalb erkennt schon der Typchecker eine falsche Reihenfolge; das habe ich mit einer absichtlich falsch verketteten Pipeline geprüft.
+
+**Wichtigste Entscheidungen** (alle 23 mit Begründung in `DECISIONS.md`):
+- **Fünf statt vier Stufen:** „Eingabe validieren“ ist aufgeteilt in Syntax (`parse`) und die fachliche Prüfung auf Sommerzeit (`localize`).
+- **Typisierte Exceptions statt Result-Typ:** Ein Result, das niemand auspackt, würde den Fehler still verschlucken. Jeder Fehler trägt den Namen der Stufe, in der er auftrat (`error.stage`). Programmierfehler werden nicht abgefangen.
+- **Sommerzeit-Konflikte sind standardmäßig ein Fehler.** Auflösen lassen sie sich nur über eine ausdrückliche Einstellung (`EARLIER`/`LATER` bzw. `SHIFT_FORWARD`); das Ergebnis vermerkt dann, welche gegriffen hat.
+- **Offset im Zeitstempel erlaubt:** Ein Zeitstempel darf einen Offset enthalten (`…+01:00`), der muss aber zur Quellzone passen. So lässt sich die doppelte Stunde auch ohne Einstellung eindeutig angeben.
+- **Datumsüberlauf in zwei Bedeutungen:** Ein Datumswechsel über Mitternacht ist ein normales Ergebnis („+1 Tag“, bis ±2 Tage). Ein Ergebnis vor Jahr 1 oder nach 9999 ist dagegen ein eigener Fehler (`DateOverflowError`).
+
+**Was mir unterwegs aufgefallen ist:**
+- **macOS:** `ZoneInfo("europe/berlin")` scheitert unter Linux, würde auf macOS aber laden, weil das Dateisystem dort Groß-/Kleinschreibung ignoriert. Zonennamen werden deshalb jetzt exakt mit `available_timezones()` abgeglichen. Das kostet einmalig etwa 20 ms.
+- **Unerreichbare Prüfung entfernt:** Eine Plausibilitätsprüfung auf „mehr als 2 Tage Unterschied“ konnte nie anschlagen, weil Offsets immer unter 24 h liegen. Statt toten Code stehen zu lassen, ist das jetzt in einem Kommentar begründet.
+- **Vier fehlgeschlagene Tests:** Ursache waren falsche Annahmen in den Tests, nicht im Code. Für das Jahr 1 rechnet `zoneinfo` mit der historischen Ortszeit, Kiritimati hatte damals −10:29 statt +14. Außerdem rechnet Python bei Subtraktion innerhalb derselben Zone mit Wanduhrzeiten. Beides ist korrigiert und im Test kommentiert.
+
+Abgedeckt sind alle vier Pflicht-Testfälle, jeweils für die einzelne Stufe und durch die ganze Kette. Dazu kommen Sonderfälle: Lord Howe mit 30-Minuten-Lücke, Samoa 2011 mit übersprungenem Tag, Irlands „negative Sommerzeit“ und −2 Tage über die Datumsgrenze. Welcher Test welchen Pflichtfall abdeckt, steht in einer Tabelle im README.
+
+`mypy`, `ruff` und Python 3.11 habe ich nur lokal aus vorhandenen Caches zum Prüfen benutzt. Das Projekt selbst braucht nur die Standardbibliothek und hat keine Konfigurationsdateien dafür. `ruff format` hat nebenbei die Python-Beispiele im README umformatiert; inhaltlich hat sich nichts geändert.
+
+Einstiegspunkte: `python3 demo.py` (15 Szenarien, oder mit Argumenten eine einzelne Umrechnung) und `python3 -m unittest discover`.
+# Runner-Kette von earlyoom nach vollständigem Model-Output beendet
+MODEL_EXIT=0

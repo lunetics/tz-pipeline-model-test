@@ -1,0 +1,85 @@
+
+ 1. Normalfall: Sommerzeit Berlin → New York
+    Eingabe : '2026-07-15T14:00' [Europe/Berlin] → [America/New_York]
+    Ausgabe : 2026-07-15 08:00:00 EDT (UTC-04:00) [America/New_York]
+    ISO     : 2026-07-15T08:00:00-04:00
+
+ 2. Mitternacht vorwärts: Silvester Berlin → Tokio (Jahreswechsel)
+    Eingabe : '2026-12-31T23:30' [Europe/Berlin] → [Asia/Tokyo]
+    Ausgabe : 2027-01-01 07:30:00 JST (UTC+09:00) [Asia/Tokyo], +1 Tag
+    ISO     : 2027-01-01T07:30:00+09:00
+
+ 3. Mitternacht rückwärts: Neujahr Berlin → Los Angeles
+    Eingabe : '2026-01-01T00:30' [Europe/Berlin] → [America/Los_Angeles]
+    Ausgabe : 2025-12-31 15:30:00 PST (UTC-08:00) [America/Los_Angeles], -1 Tag
+    ISO     : 2025-12-31T15:30:00-08:00
+
+ 4. Datumsgrenze: Kiritimati (UTC+14) → Pago Pago (UTC−11), zwei Tage zurück
+    Eingabe : '2026-06-01T00:30' [Pacific/Kiritimati] → [Pacific/Pago_Pago]
+    Ausgabe : 2026-05-30 23:30:00 SST (UTC-11:00) [Pacific/Pago_Pago], -2 Tage
+    ISO     : 2026-05-30T23:30:00-11:00
+
+ 5. Sommerzeit-Lücke, strikt (Standard): 02:30 gibt es am 29.03. in Berlin nicht
+    Eingabe : '2026-03-29T02:30' [Europe/Berlin] → [UTC]
+    FEHLER  : NonexistentLocalTimeError in Stufe 'localize'
+              Ortszeit 2026-03-29 02:30:00 existiert in Europe/Berlin nicht (Zeitumstellung UTC+01:00 → UTC+02:00).
+
+ 6. Sommerzeit-Lücke mit Policy SHIFT_FORWARD
+    Eingabe : '2026-03-29T02:30' [Europe/Berlin] → [UTC]
+    Policy  : nonexistent=shift-forward
+    Ausgabe : 2026-03-29 01:30:00 UTC (UTC+00:00) [UTC] – Hinweis: Quellzeit in Zeitumstellungslücke, nach vorn verschoben (Policy SHIFT_FORWARD)
+    ISO     : 2026-03-29T01:30:00+00:00
+
+ 7. Doppelte Stunde, strikt (Standard): 02:30 gibt es am 25.10. in Berlin zweimal
+    Eingabe : '2026-10-25T02:30' [Europe/Berlin] → [UTC]
+    FEHLER  : AmbiguousLocalTimeError in Stufe 'localize'
+              Ortszeit 2026-10-25 02:30:00 ist in Europe/Berlin mehrdeutig (UTC+02:00 oder UTC+01:00). Offset im Zeitstempel angeben oder eine AmbiguousTimePolicy wählen.
+
+ 8. Doppelte Stunde mit Policy LATER
+    Eingabe : '2026-10-25T02:30' [Europe/Berlin] → [UTC]
+    Policy  : ambiguous=later
+    Ausgabe : 2026-10-25 01:30:00 UTC (UTC+00:00) [UTC] – Hinweis: Quellzeit mehrdeutig, zweites Vorkommen gewählt (Policy LATER)
+    ISO     : 2026-10-25T01:30:00+00:00
+
+ 9. Doppelte Stunde, durch Offset im Zeitstempel eindeutig
+    Eingabe : '2026-10-25T02:30+02:00' [Europe/Berlin] → [UTC]
+    Ausgabe : 2026-10-25 00:30:00 UTC (UTC+00:00) [UTC] – Hinweis: Quellzeit mehrdeutig, durch Offset im Zeitstempel aufgelöst
+    ISO     : 2026-10-25T00:30:00+00:00
+
+10. Ziel in doppelter Stunde: UTC → Sydney (05.04., zweites 02:30 = AEST)
+    Eingabe : '2026-04-04T16:30' [UTC] → [Australia/Sydney]
+    Ausgabe : 2026-04-05 02:30:00 AEST (UTC+10:00) [Australia/Sydney], +1 Tag
+    ISO     : 2026-04-05T02:30:00+10:00
+
+11. Fehler: unbekannte Zeitzone
+    Eingabe : '2026-07-15T14:00' [Europe/Berlin] → [Mars/Olympus_Mons]
+    FEHLER  : InvalidTimezoneError in Stufe 'parse'
+              Ungültige Zeitzone 'Mars/Olympus_Mons' in Feld 'target_zone': in der IANA-Zeitzonendatenbank nicht gefunden.
+
+12. Fehler: leere Eingabe
+    Eingabe : '   ' [Europe/Berlin] → [Asia/Tokyo]
+    FEHLER  : EmptyInputError in Stufe 'parse'
+              Pflichtfeld 'timestamp' ist leer.
+
+13. Fehler: kein ISO-8601-Format
+    Eingabe : '29.03.2026 14:00' [Europe/Berlin] → [Asia/Tokyo]
+    FEHLER  : InvalidTimestampError in Stufe 'parse'
+              Ungültiger Zeitstempel '29.03.2026 14:00': kein gültiges ISO-8601-Datum (Invalid isoformat string: '29.03.2026 14:00').
+
+14. Fehler: Offset passt nicht zur Quellzone
+    Eingabe : '2026-07-15T14:00+01:00' [Europe/Berlin] → [Asia/Tokyo]
+    FEHLER  : OffsetMismatchError in Stufe 'localize'
+              Offset UTC+01:00 passt nicht zu Europe/Berlin: Für diesen Zeitpunkt gilt dort UTC+02:00 (Ortszeit 2026-07-15 14:00:00).
+
+15. Fehler: Ergebnis jenseits von Jahr 9999
+    Eingabe : '9999-12-31T23:00' [UTC] → [Pacific/Kiritimati]
+    FEHLER  : DateOverflowError in Stufe 'convert'
+              Datumsbereich überschritten: 9999-12-31 23:00:00+00:00 ergibt in Pacific/Kiritimati ein Datum außerhalb des darstellbaren Bereichs (erlaubt: Jahr 1 bis 9999).
+
+.......................................................................................................................
+----------------------------------------------------------------------
+Ran 119 tests in 0.014s
+
+OK
+VERIFY_RC=0
+VERIFY_EXIT=0
