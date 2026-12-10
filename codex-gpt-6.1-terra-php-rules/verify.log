@@ -1,0 +1,14 @@
+2026-03-28 20:30:00 -04:00 [America/New_York]
+OK: Umrechnung und Anzeige
+OK: Mitternacht und Jahreswechsel
+OK: DST Frühjahr: vor und nach dem Sprung
+OK: DST Lücke abgewiesen
+OK: DST Überlappung: beide Offsets
+OK: Ungültige Zeitzonen
+OK: Leere Eingaben
+OK: Ungültiges Datum und fehlender Offset
+OK: Stufen schützen ihre Eingaben
+OK: Prozesszone UTC
+10 Tests, 0 fehlgeschlagen.
+VERIFY_RC=0
+VERIFY_EXIT=0
