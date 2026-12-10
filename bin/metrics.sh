@@ -19,7 +19,7 @@ for f in */; do
   # Testfälle = Laufzeit-Zahl aus verify.log (deckt data-driven + verschachtelte Harnesses)
   tests=$(grep -hoE 'Ran [0-9]+ tests|[0-9]+ Tests|[0-9]+ bestanden' "$f/verify.log" 2>/dev/null | grep -oE '[0-9]+' | tail -1)
   [ -n "$tests" ] || tests=0
-  loc_tests=$(cat "$f/tests.php" "$f"/tests/*.php "$f"/test_*.py "$f"/tests/test_*.py 2>/dev/null | wc -l)
+  loc_tests=$( { cat "$f/tests.php" 2>/dev/null; find "$f/tests" -name '*.php' -exec cat {} + 2>/dev/null; cat "$f"/test_*.py "$f"/tests/test_*.py 2>/dev/null; } | wc -l)
   vrc=$(grep -hoE 'VERIFY_RC=[0-9]+' "$f/verify.log" 2>/dev/null | tail -1 | cut -d= -f2)
   [ -n "$vrc" ] || vrc=$(grep -hoE 'VERIFY_EXIT=[0-9]+' "$f/verify.log" 2>/dev/null | tail -1 | cut -d= -f2)
   # Regelwerk-Referenzen in ARTEFAKTEN (PROMPT.md zählt nicht — der nennt master-rules in beiden Facetten)
