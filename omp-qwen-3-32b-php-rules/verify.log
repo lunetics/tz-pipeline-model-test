@@ -1,0 +1,22 @@
+2026-10-25 14:30  [Europe/Berlin]          → 2026-10-25 13:30:00+00:00 UTC                  (Normalfall: Umformen nach UTC)
+2026-10-25 02:30  [Europe/Berlin]          → 2026-10-25 00:30:00+00:00 UTC                  (DST-Doppelung: die frühere Instanz gewinnt)
+2026-03-29 02:30  [Europe/Berlin]          → 2026-03-29 01:30:00+00:00 UTC                  (DST-Lücke: nach vorn verschoben)
+2026-10-25 23:30  [Europe/Berlin]          → 2026-10-26 07:30:00+09:00 Asia/Tokyo           (Datumsüberlauf: Mitternacht gekreuzt)
+''                                         → Eingabe „Zeitstempel" ist leer.
+'kaputt'                                   → Zeitstempel „kaputt" ist ungültig. Erwartet wird JJJJ-MM-TT HH:MM[:SS], optional mit Offset.
+  ok   leere Eingabe wird abgewiesen
+  ok   ungültige Zeitzone wird abgewiesen
+  ok   DST-Doppelung wählt die frühere Instanz
+  ok   DST-Lücke wird nach vorn verschoben
+  ok   Datumsüberlauf an der Mitternacht
+  ok   malformed Eingabe wird abgewiesen
+  ok   Offset-Eingabe sticht die Quellzone
+  ok   Normalfall Ende-zu-Ende
+  ok   Umformstufe erhält den instant und setzt die Zielzone
+  ok   Prüfstufe weist verschobenen instant und falsche Zone ab
+  ok   Value Objects validieren und vergleichen
+  ok   Prozesszone ist UTC
+
+12 von 12 Tests bestanden
+VERIFY_RC=0
+VERIFY_EXIT=0

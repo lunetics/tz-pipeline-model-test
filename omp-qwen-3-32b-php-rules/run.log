@@ -1,0 +1,26 @@
+Working...
+Fertig — alles grün. **`verify.sh`: Lint (15 Dateien) ✓ · Demo ✓ · Tests 12/12 ✓ · `VERIFY_RC=0`.**
+
+## Was gebaut wurde
+
+**Schritt-Kette** (`TimestampPipeline::run()` wendet in dieser Reihenfolge an):
+
+| Stufe | Klasse | Berechnung | Validierung |
+|---|---|---|---|
+| 1 — Eingabe validieren | `ValidateInputStage` | Parsing mit Offset-/DST-Politik → `Timestamp` | leer, Form, Kalendertag |
+| 2 — Umformen | `ConvertToTargetZoneStage` | `setTimezone` in Zone B | Zielzonen-Vertrag |
+| 3 — Ergebnis prüfen | `VerifyResultStage` | — | instant erhalten **und** Ergebnis in Zielzone |
+| 4 — Ausgeben | `FormatOutputStage` | `Y-m-d H:i:sP` + Zonenname | Ergebnis benennbar |
+
+Dazu: VOs `Timestamp` (instant) und `ZoneName` (geprüft, `final readonly`, privater Konstruktor + Named Constructors), vier typisierte Exceptions unter `PipelineException` (`\DateException` eng gefangen, Ursache via `previous` erhalten), handgeschriebener PSR-4-Autoloader mit Prozesszone UTC (core/time Gebot 4).
+
+**Kernentscheidungen** (alle in `DECISIONS.md` mit Begründung, vorab an PHP 8.5.4 gemessen):
+- **DST-Doppelung → frühere Instanz**: der Konstruktor wählt gemessen die *spätere* (`02:30` Berlin → `01:30Z`); die Stufe erkennt die Doppelung und nimmt die frühere (`00:30Z`). Die Suche rechnet per `DateInterval` (duration, nicht Kalenderschritt — php/idioms Gebot 23).
+- **DST-Lücke → nach vorn verschieben**, Datumsüberlauf (30.02.) → Plattform-Rollover; beides explizit deklariert und getestet.
+- **Offset sticht Zone A**; ohne Offset wird in Zone A gedeutet (Gebot 27/3).
+- **Nicht anwendbar** mit Begründung: php/symfony, Composer-Tooling (phphat/PHPStan/Mago → Gate ist `verify.sh`), time-storage (keine DB), Clock-Injektion (kein „jetzt"-Code), Tagesgrenzen, PHPUnit-Regeln.
+
+**Tests decken ab** (Pflichtfälle + mehr): leere Eingabe, ungültige Zeitzone (`Mars/Olympus Mons`, `Gotham`), DST-Doppelung, DST-Lücke, Mitternachtsüberlauf (Berlin→Tokyo, Folgetag) sowie Tag ohne Mitternacht (Santiago), malformed-Eingaben, Offset-Vorrang, Stufen-Unit-Tests (Umformer erhält instant, Prüfer weist Abweichung ab), VO-Verhalten, Prozesszone-UTC-Pin.
+
+**Artefakte im Ordner:** `src/` (13 Klassen), `demo.php`, `tests.php`, `README.md` (Einstiegspunkte: `php demo.php` · `php tests.php`), `DECISIONS.md` — daneben, nicht in `run.sh`/`verify.sh`.
+MODEL_EXIT=0
