@@ -1,0 +1,25 @@
+Die Zeitzonen-Pipeline ist fertig. `bash verify.sh` läuft grün durch: Kompilieren, Demo und alle 18 Tests bestehen.
+
+**Aufbau:** `timezone_pipeline.py` enthält vier Stufen, jeweils als eigene Klasse mit `run()`:
+- `ValidateInput` prüft den Zeitstempel und die Zonen.
+- `ConvertZone` rechnet über den absoluten Zeitpunkt um.
+- `VerifyResult` prüft den UTC-Zeitpunkt und die Rückumrechnung.
+- `Render` formatiert die Ausgabe.
+
+`Pipeline` verkettet nur und enthält selbst keine Fachlogik. Jede Stufe validiert ihre Eingabe selbst. Fehler sind typisierte Exceptions unter `PipelineError`, nichts wird still geschluckt.
+
+**Tests** (`test_timezone_pipeline.py`) decken ab:
+- ungültige Zeitzone
+- DST-Übergang
+- Datumsüberlauf (Mitternacht, Jahreswechsel, Schalttag, `datetime.max`)
+- leere Eingabe
+
+Dazu kommen Einzeltests der Stufen.
+
+**Entscheidungen** (alle in `DECISIONS.md` begründet):
+- Der Zeitstempel kommt als ISO 8601 ohne Offset, die Zone separat.
+- Eine Zeit in der DST-Lücke wird mit `NonexistentLocalTimeError` abgelehnt.
+- Eine mehrdeutige Zeit im Herbst wird als erstes Auftreten gelesen (`fold=0`).
+
+`README.md` dokumentiert die Einstiegspunkte (`python3 demo.py`, `python3 -m unittest discover`). Alle Dateien liegen im Ordner.
+MODEL_EXIT=0
