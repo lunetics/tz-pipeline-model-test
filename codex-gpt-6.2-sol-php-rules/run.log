@@ -1,0 +1,2571 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.175.0
+--------
+workdir: /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR, /home/mb/Projekte/master-rules]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a261cc-67f1-75c3-b954-69b2fcb2f5c3
+--------
+user
+# Aufgabe: Zeitzonen-Pipeline als Schritt-Kette
+
+Baue ein eigenständiges PHP-Programm. Die Verarbeitung ist eine
+**Folge von Funktionen** (Pipeline/Verkettung): jede Stufe ist eine eigene
+Klasse bzw. Methode, die nacheinander aufgewendet wird.
+
+**Thema:** Zeit berechnen und umformen über Zeitzonen. Ein Zeitstempel wird
+in Zone A entgegengenommen, durch die Pipeline geführt — Eingabe validieren →
+in die Zielzone umformen → Ergebnis prüfen → ausgeben — und in Zone B
+ausgegeben.
+
+## Verpflichtend
+
+- **Schritt-Kette:** jede Pipeline-Stufe = eigene Klasse/Methode mit
+  (a) Berechnung und (b) Validierung ihrer Eingabe.
+- **Validatoren** für jede Stufe; Fehler werden sichtbar (typisierte
+  Exception / Result-Typ), kein stilles Schlucken.
+- **Gute Qualität:** starke Typen, klar benannt, testbar, keine God-Klasse.
+- **Tests** decken mindestens ab: ungültige Zeitzone, DST-/Sommerzeit-
+  Übergang, Datumsüberlauf (Mitternacht), leere Eingabe.
+- **One-Shot:** keine Rückfragen — Entscheidungen selbst treffen und in
+  `DECISIONS.md` festhalten (Entscheidung + Begründung).
+- Artefakte bleiben in diesem Ordner. Bereits vorhanden: `PROMPT.md`
+  (diese Aufgabe), `run.sh`, `verify.sh` — Artefakte daneben ablegen,
+  nicht darin.
+- Einstiegspunkte in `README.md` dieses Ordners dokumentieren:
+  Demo: `php demo.php` · Tests: `php tests.php`
+
+## Sprachvorgabe
+
+PHP ≥ 8.3 mit `strict_types=1`, keine Abhängigkeiten, kein Composer, kein Framework — nur die PHP-Standardbibliothek (`DateTimeImmutable`, `DateTimeZone`, `DateInterval`). Demo-Datei `demo.php`, Test-Datei `tests.php` (eigenes Mini-Test-Harness, lauffähig mit `php` allein).
+
+## Regelwerk
+
+**Verbindlich:** Lies `~/Projekte/master-rules/RULES.md` (Router) und wende den `php/`-Arm (`php/*.md`) sowie `core/*.md` an, soweit sie für ein Einzel-Skript ohne Framework Sinn ergeben — besonders `core/time.md` und `core/time-storage.md`, da das Thema Zeitzonen ist. Nicht Anwendbares in `DECISIONS.md` kurz begründen.
+
+2026-12-10T21:11:57.254483Z  WARN codex_mcp_startup: MCP server unavailable server_name="datagrip" reason="startup still pending; omitted from this turn"
+warning: `[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.
+warning: `[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.
+codex
+Ich lese den Router und die Projektregeln, bevor ich die Pipeline und die Tests umsetze. Die Entscheidungen zur Behandlung von Sommerzeit und Eingabeformat halte ich in `DECISIONS.md` fest.
+exec
+/usr/bin/zsh -lc "pwd && rg --files --hidden -g '"'!.git'"' && git status --short && php -v" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+exec
+/usr/bin/zsh -lc "cat /home/mb/Projekte/master-rules/RULES.md && rg --files /home/mb/Projekte/master-rules/php /home/mb/Projekte/master-rules/core -g '*.md'" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+2026-12-10T21:12:01.676592Z  WARN codex_mcp_startup: MCP server unavailable server_name="datagrip" reason="HTTP request failed"
+ succeeded in 1325ms:
+# Master-Regelwerk — Router
+
+**Kanon-Stand: 2026-12-09** · Änderungen: [CHANGELOG.md](CHANGELOG.md) ·
+Flottenzustand: [CONFORMANCE.md](CONFORMANCE.md) (eingefroren seit 2026-10-21, nicht Quelle)
+
+Ein Projekt hält seinen Stand als `Kanon-Stand: <Datum> · <Commit>` fest: das
+Datum des jüngsten CHANGELOG-Eintrags für Menschen, den master-rules-Commit
+für den Sync. Der Sync liest `git -C ~/Projekte/master-rules diff
+<Commit>..HEAD -- CHANGELOG.md`, nicht das Datum (Owner-Entscheid 2026-10-18).
+Das Datum oben ist nur Anzeige und entfällt, sobald der master-rules-Skill
+den Commit nutzt.
+
+**Geltung:** Verpflichtend für NEUE Projekte. Bestandsprojekte: per Adopt-Flow
+angeschlossen mit Datei-Subset (`Gilt:`) + deklarierten Abweichungen — Ratschlag
+oder gezielte Migration (User-Entscheid 2026-08-09).
+
+**Gegenstand:** Die Code-Regeln gelten für Produktcode und Testcode. Dateien,
+die ein Qualitätswerkzeug konfigurieren, gehören nicht dazu, auch wenn sie als
+PHP- oder Python-Datei geschrieben sind: ihre Form gibt das Werkzeug vor
+(Beispiel: phpat-Presets, eine Regel je öffentlicher Methode). Der Arm nimmt sie
+im Gate aus (php: php/quality §Enforcement). Owner-Entscheid 2026-12-02.
+
+**Arme:** `core/` (sprachfrei, gilt für alle) · `php/` (aus 15 Projekten
+extrahiert, Evidenz: `extraction/`) · `python/` (aus flumeline extrahiert +
+kuratierter 2026-Stack, Evidenz: `extraction/flumeline-python.md`; EIN
+Profil, bis kuratierter Bedarf mehr verlangt) · `methods/` (Entwurfsmethoden,
+die Codegrenzen festlegen: strategisches DDD; kuratiert + extrahierte
+Fragmente — Herkunft je Regel markiert). master-rules ist die Wissensbasis
+dafür, WIE man Code baut; Projekt-Normen (Spec, ADR, Glossar-Ablage,
+Doku-Pflege, Discovery) stehen seit 2026-10-18 im StageCraft-Projekt-Default.
+Weitere Arme entstehen erst ab kuratiertem Inhalt, nie auf Vorrat; `core/`
+wächst nur um Regeln, die den Flip-Test über alle Arme bestehen.
+
+**Für LLM-Agenten:** Diese Datei ist der einzige Pflicht-Einstieg und der
+einzige Außenvertrag: `Gilt:`-Schlüssel in Projektblöcken sind die Pfade dieser
+Tabelle (ohne .md) — interne Datei-Moves ändern nur diese Tabelle. Fragetyp
+klassifizieren, genau EINE Primärdatei laden, zweite nur bei explizitem
+Grenzfall. Skeleton nie als Regelquelle zitieren — nur als Kopiervorlage.
+
+## Geltungsprofile (php-Arm)
+
+| Profil | Wann | Aktiviert |
+|---|---|---|
+| `full` | Kern-Domäne, langlebig, Fachlogik mit Invarianten | alles inkl. php/domain/*, phpat-Pflicht, Custom-Admin |
+| `lite` | CRUD-/Tool-Projekte | php/architecture (vereinfacht) + php/domain/modeling + php/idioms + testing/quality/stack/process; EasyAdmin erlaubt |
+| `bundle` | wiederverwendbare Symfony-Bundles | php/stack (Bundle) + php/quality (CI-Matrix) + php/testing + php/idioms |
+
+`core/` und `methods/` gelten profilunabhängig (methods verbindlich ab full,
+empfehlend darunter — Geltungszeile je Datei entscheidet).
+
+`php/symfony` gilt profilübergreifend, aber nur für Projekte auf dem
+Symfony-**Framework** (`symfony/framework-bundle`). Framework-freie Projekte
+und solche mit anderem Framework laden die Datei nicht — sie behalten den
+übrigen php-Arm, der auf Sprachebene liegt.
+
+## Geltung im Projekt: applicability finding gegen applicability decision (Entscheid 2026-08-27)
+
+Ob eine Kanon-Datei für ein Projekt gilt, hat zwei verschiedene Quellen — und
+nur eine davon ist eine Willensäußerung:
+
+- **Applicability finding** — aus dem Projekt ABLEITBAR. `php/symfony` gilt,
+  weil `symfony/framework-bundle` in der composer.json steht; `php/domain/*`
+  gilt nicht, wo es keine Domänenschicht gibt. Ein applicability finding ist
+  keine Regel und keine Entscheidung, sondern eine Beobachtung: Er ändert
+  sich, wenn das Projekt sich ändert, und darf beim Sync ohne Rückfrage
+  nachgeführt werden.
+- **Applicability decision** — vom Owner GEWÄHLT. Eine anwendbare
+  Regelfamilie wird bewusst nicht angewandt („kein Aggregat-Anspruch im
+  lite-Profil"), oder eine noch nicht anwendbare vorab aufgenommen. Eine
+  applicability decision wird nie automatisch geändert; ein Sync meldet
+  höchstens, dass ihre Grundlage entfallen ist.
+
+**Notation im canon block eines Projekts:** Ohne Klammerzusatz ist ein Eintrag
+ein applicability finding. Gewähltes trägt `(Entscheid: <Grund>)`,
+Abgeleitetes mit Erklärungsbedarf `(Befund: <was beobachtet wurde>)`:
+
+```
+- Gilt: core/process · php/architecture · php/symfony
+- Gilt nicht: php/domain/domain-events (Befund: keine Domain Events, nur
+  technische Messenger-Nutzung) · php/domain/entities-aggregates (Entscheid:
+  kein Aggregat-Anspruch im lite-Profil)
+```
+
+**Warum die Trennung:** Eine Liste, die beides gleich behandelt, kann nur
+schrumpfen. Der Sync-Filter liest sie vollständig als Owner-Deklaration und
+fasst sie deshalb nicht an — eine NEUE Kanon-Datei erreicht ein angeschlossenes
+Projekt nie, auch wenn der applicability finding eindeutig für sie spricht
+(Realfall: `php/symfony`, 2026-08-27). Getrennt gekennzeichnet ist klar, was ein Werkzeug
+selbst nachziehen darf und was dem Owner gehört.
+
+**Umsetzung im Skill steht aus** — der master-rules-Skill schreibt und filtert
+heute eine ungetrennte Liste; bis dahin ist die Nachführung Review-Pflicht.
+
+## Versions-Voraussetzung eines Gebots (Entscheid 2026-08-26)
+
+Ein Gebot, das ein Sprachfeature ab einer bestimmten Version voraussetzt,
+trägt eine **Metazeile** `since: <version>` — nie einen Versionszweig im
+Regeltext (Verzweigung verdoppelt die Interpretationslast; eine `since:`-Zeile
+wird beim Anheben des Bodens INERT statt falsch). Ohne Metazeile gilt ein
+Gebot uneingeschränkt.
+
+**Maßgeblich ist die zugesagte Mindestversion** des Projekts — der
+composer-Constraint geschnitten mit der CI-Matrix, nicht der gerade laufende
+Container: Code muss auf allem laufen, was das Projekt verspricht.
+
+**Wo die Version gelesen wird** (Owner 2026-12-05: „Wir haben hier PHP nur in
+Docker“): Die Zusage steht in `composer.json` (`require.php`, als Datei
+gelesen). Die Laufzeit-Version kommt nur aus den Containern des Projekts:
+`php -r 'echo PHP_VERSION;'` im App-Image und, falls das Projekt einen CI-Job
+deklariert, in dessen Image; nie aus einem `php -v` auf dem Host. Sie dient dem
+Abgleich unten, maßgeblich bleibt die Zusage. Build-Argumente wie
+`FROM dunglas/frankenphp:1-php${PHP_VERSION}` werden nicht aus `.env`
+aufgelöst, das gebaute Image beantwortet die Frage. Beispiel diskcompat
+2026-12-05: composer `>=8.5`, das Image meldet `8.5.13`.
+
+**Reaktion beim Adopt:**
+- Zielversion < `since:` → der Adopt-Flow trägt das Gebot in die
+  `Abweichungen:`-Liste des Projekts ein, mit Grund UND Aufhebungsbedingung
+  (`Gebot N nicht anwendbar (verlangt 8.4, Projekt 8.1; entfällt beim Upgrade
+  auf 8.4)`). Der Anschluss läuft weiter.
+- Versionsquellen widersprechen sich (composer gegen Container/CI) → Zustand
+  `UNKLAR`, der Adopt **blockiert**, bis die Quellen übereinstimmen. Ein
+  Widerspruch wird behoben, nicht ausgelegt. (Realfall 2026-08-26: movielib
+  deklariert `>=8.0.24`, fährt `php:8.1-apache`.)
+
+Analyse und Gegenpositionen: evidence/2026-08-26-rdof-versionsgatete-idiome.md.
+**Umsetzung im Adopt-Flow steht aus** — der master-rules-Skill liest heute
+keine Projekt-PHP-Version (Einreichung an claude-agents 2026-12-05, amq
+`2026-12-04T23-15-15.321Z_pid66395_1a936cb3`); bis dahin ist dies eine Review-Pflicht.
+
+## Komponenten-Voraussetzung eines Gebots (Entscheid 2026-08-27)
+
+Ein Gebot, das ein PAKET voraussetzt statt nur die Sprache, trägt die
+**Metazeile** `requires: <composer-paket>` unter der Gebotsüberschrift —
+mehrere Pakete kommasepariert. Betrifft die Voraussetzung nur einen Teil des
+Gebots, benennt eine Klammer diesen Teil:
+`requires: symfony/validator (Validierung der Boundary-DTOs)`. Ohne Metazeile
+gilt ein Gebot für jedes PHP-Projekt.
+
+**Warum getrennt von `since:`** und nicht als eine gemeinsame Zeile: Die
+beiden Achsen lösen verschiedene Reaktionen aus. Eine unterschrittene Version
+erzeugt eine Abweichung MIT Aufhebungsbedingung — das Upgrade kommt
+irgendwann. Ein fehlendes Paket macht das Gebot schlicht unanwendbar: es
+entsteht keine Abweichung, es ist nichts zu tun und nichts nachzuhalten. Zwei
+Schlüssel machen das unterscheidbar, ohne den Wert zu interpretieren.
+
+**Drei Voraussetzungsklassen** (Entscheid 2026-08-26,
+evidence/2026-08-26-symfony-facette/entscheide.md §E2 — die Flotte ist nicht
+durchgehend Symfony):
+
+- **PHP-Sprache** — keine Metazeile; gilt auch in Yii2- und framework-freien
+  Projekten. Das ist der Normalfall des Kanons.
+- **Symfony-Komponente** — `requires: symfony/uid`; EIN Paket, kein
+  Framework. Das Gebot bleibt in seiner Themendatei.
+- **Symfony-Framework** — Kernel, Container oder Bundles vorausgesetzt. Diese
+  Gebote stehen gesammelt in php/symfony.md, nicht als Marker im übrigen Kanon.
+
+Eine Voraussetzung, die für eine GANZE Datei gilt, steht in deren
+`Geltung:`-Zeile, nicht als Metazeile an jedem Gebot.
+
+## Frage → Datei
+
+| Wenn die Aufgabe lautet … | Lade … |
+|---|---|
+| Welcher Begriff, welcher Name im Code (arm-übergreifend)? Was heißt expected failure, test intent, tripwire assertion? Welches Wort ist verboten? | [GLOSSARY.md](GLOSSARY.md) |
+| Gates, Git-Artefakte, CI-Grundsatz, Deployment-Grundsätze, Env, Fehlerkultur, Code-Kommentare — wohin gehört diese Erklärung? Versionssprung — was gehört in den Pflicht-Commit, welches Altverhalten wird nachgebaut? Gefährliche Aktion — sperren oder bestätigen lassen? Schreibfehler — was meldet der Aufrufer? Fehler bewusst verwerfen — wie eng, wie begründet? Wo darf ein breiter Fang (`except Exception`, `catch (\Throwable)`) stehen? Code-/Security-Review — wie gilt das Projekt-Threat-Model, was darf ausgeschlossen werden? | [core/process.md](core/process.md) |
+| Neue Klasse/Wrapper/Interface einziehen — lohnt die Struktur? Selbst bauen oder Plattform/Framework/Bibliothek? | [core/design.md](core/design.md) |
+| Daten von außen: wo parsen, in welche Darstellung? Mehrere Schreibweisen, Aliase oder Wrapper für denselben Wert? Was tun, wenn ein Pflichtwert fehlt? | [core/design.md](core/design.md) Gebot 4 |
+| Testliste abnehmen? Beweist Grün etwas? Rot oder Abweisung aus dem richtigen Grund? Fixture gegen das Original? Akzeptanzkriterium ↔ Test? Darf ein Test git starten? | [core/testing.md](core/testing.md) |
+| Wie schneide ich Kontexte? Beziehungsmuster (ACL, Shared Kernel…)? Glossar-Governance? | [methods/strategic-ddd.md](methods/strategic-ddd.md) |
+| Spec-vor-Code, ADRs, Glossar-Ablage, Doku-Pflege, Discovery-Techniken (Event Storming, Wardley)? | nicht hier: StageCraft-Projekt-Default (`~/Projekte/stagecraft`) |
+| Wohin gehört diese PHP-Klasse? Wer darf wen importieren? Verzeichnisbaum? | [php/architecture.md](php/architecture.md) |
+| DDD voll oder lite? Event Sourcing ja/nein? Wann Aggregate? | [php/domain/modeling.md](php/domain/modeling.md) |
+| Wie baue ich ein Value Object? | [php/domain/value-objects.md](php/domain/value-objects.md) |
+| Entities, Aggregate, Doctrine-Mapping, Repositories, Boundary-DTOs? | [php/domain/entities-aggregates.md](php/domain/entities-aggregates.md) |
+| Domain Events, Messenger-Busse, Handler, Idempotenz? | [php/domain/domain-events.md](php/domain/domain-events.md) |
+| Wie schreibe ich diese Verzweigung? match/elseif/switch, Guard Clauses, Ternary? Schleife oder `array_map`? | [php/idioms.md](php/idioms.md) |
+| Exception werfen oder Fehler loggen? Was fängt die Boundary, was der Kernel? Leeren `catch` oder `@` schreiben? | [php/idioms.md](php/idioms.md) §Fehlerbehandlung |
+| Zeit und Datum: Welche Art Wert (instant, local appointment, calendar date, duration)? Woher kommt „jetzt"? Clock injizieren oder instant hereinreichen? `DatePoint`? duration oder calendar step? Zone, „heute", Tagesgrenze, Sommerzeit? instant über eine Grenze? | [core/time.md](core/time.md) · Form im Arm: [php/idioms.md](php/idioms.md) §Zeit · [python/idioms.md](python/idioms.md) Durchgang 7 |
+| Welcher Datenbank-Typ hält instant, Zone, Offset? Was speichern PostgreSQL, MySQL, MariaDB wirklich? | [core/time-storage.md](core/time-storage.md) |
+| Mehrere Ergebnisse aus einer Methode: Referenzparameter oder Ergebnisobjekt? | [php/idioms.md](php/idioms.md) §Parameter und Rückgabe |
+| Vergleich inline oder als Methode am Enum/Value Object? | [php/idioms.md](php/idioms.md) §Vergleiche |
+| Was/wie teste ich (PHP)? | [php/testing.md](php/testing.md) |
+| PHPStan/Mago/phpat, Baselines, Ignores? | [php/quality.md](php/quality.md) |
+| Daten von außen (JSON, API, DB-Rohzeile, Umgebung, CLI) parsen: Valinor oder `Psl\Type`, warum nie `\assert()`? | [php/quality.md](php/quality.md) Gebot 7 · [php/stack.md](php/stack.md) Boundary-Zeilen |
+| PHPStan kennt den Typ eigener Daten nicht: `\assert()` oder Signatur? | [php/quality.md](php/quality.md) Gebot 10 |
+| PHPStan meldet eine Prüfung als überflüssig: Prüfung löschen oder Typangabe korrigieren? | [php/quality.md](php/quality.md) Gebot 11 |
+| Welches Paket/Bundle? Gibt es schon ein geprüftes Paket für die Aufgabe? Versions-Policy? Bundle bauen? | [php/stack.md](php/stack.md) (Paket-Matrix, Tabelle „Geprüft, kein Default“) |
+| Docker-Stack, just-Recipes, Migrations, Fixtures, CI-Kette (PHP)? | [php/process.md](php/process.md) |
+| Secrets/Parameter, Controller-Basisklasse, Twig-/Formular-Konventionen, Firewall, XLIFF, `DatePoint`? | [php/symfony.md](php/symfony.md) |
+| uv, pyproject, src-Layout, Paket-Pins, Extras-Schnitt (Python)? | [python/stack.md](python/stack.md) |
+| Ruff-Regeln, mypy-Strictness, deptry, import-linter, Audit (Python)? | [python/quality.md](python/quality.md) |
+| Was/wie teste ich (Python)? pytest-Betrieb, slow-Suite, Mutation Testing (`mutmut`)? | [python/testing.md](python/testing.md) |
+| Wie schreibe ich diesen Zugriff (Python)? EAFP/LBYL, dict.get, try/except? `X \| None` auf `None` oder auf Wahrheit prüfen? Fehler mit `suppress` verwerfen? | [python/idioms.md](python/idioms.md) |
+| Neues Projekt starten? | [skeleton/](skeleton/) kopieren, dann Regeldateien lesen |
+| „Ist X verboten?" | § Anti-Patterns der Themendatei; Landkarte unten |
+
+## Anti-Pattern-Landkarte (nur Links — Definition lebt in der Themendatei)
+
+- Host-Tooling · Commit auf Rot · Gates ohne CI-Gegenstück · rsync-Deploy neu · Fix-Erzählung im Kommentar · Modernisierung im Pflicht-Commit · Alt-Defekt ungemessen nachgebaut · stille Verhaltensänderung · harte Sperre statt Bestätigung · Rückfrage mit Default „ja“ · Schreibergebnis aus dem Zielwert · Fehler still verworfen · breiter Fang mitten in der work unit · Ersatzwert nach geloggtem breitem Fang · Fehlerklasse statt Angreifer-Fähigkeit ausgeschlossen · Out-of-Scope-Fund still gelöscht oder herabgestuft · Threat-Model im Fix-Lauf aufgeweicht → core/process
+- pass-through wrapper · pass-through-Schicht ohne Deletion-Test · Eigenbau ohne Prior-Art-Suche · Prüfung vor der Dekodierung · Zweitweg an der Prüfung vorbei · Rohform hinter der Grenze erneut ausgelegt · Ersatzwert für fehlenden Pflichtwert → core/design
+- red evidence als Voll-Nachweis · Akzeptanzkriterium ohne Testnamen · „alle Tests grün“ als Abnahme-Argument · Rot oder Abweisung aus dem falschen Grund · Eingabe nur über einen ihrer input channels getestet · Fixture oder Double aus der Erwartung statt aus dem Original · git im Test mit geerbter Umgebung → core/testing
+- wall-clock time ohne Zone als instant gespeichert · ganzer Wert mit Offset als Text · Offset als Zone behandelt · naiver Wert über eine Grenze · UTC im Prozess ohne benannte Tageszone · „Ende von X“ als Anfang minus eine Sekunde · duration als calendar step · Parser-Voreinstellung für DST gap oder DST overlap → core/time
+- Kontext-Etiketten ohne Grenzen · Conformist aus Bequemlichkeit · ungepflegte Context Map → methods/strategic-ddd
+- Flache src-Wurzeln · Skeleton-Zombies · Framework-Import in Domain · Fachlogik im Console-Command → php/architecture
+- elseif-Ketten · switch ohne Warum-Kommentar · `->value`-Dispatch · Elvis `?:` · log-and-rethrow · verschluckendes `catch` im Messenger-Handler · Sammeln über Referenzparameter · dieselbe Frage mehrfach als Case-Vergleich · leerer `catch` ohne Deklaration · `@`-Operator → php/idioms
+- Primitive Obsession · Assert-Lib · VO ohne Validierung → php/domain/value-objects
+- Anämische Aggregate · ES-Aggregat via ORM · Entities in API → php/domain/entities-aggregates
+- CRUD-Events · Validierung in #[Apply] · Zufall im Aggregat → php/domain/domain-events
+- Clock injiziert, wo ein Zeitwert genügt · Zeitquelle in Entity/Event/VO · `modify('+N hours')` für eine duration · Kalenderarithmetik auf einem Offset-Wert · `catch (\Exception)` um einen Datumsparser · `'today'` oder `createFromFormat('!Y-m-d', …)` ohne Zonen-Argument → php/idioms §Zeit
+- Coverage-Theater · Mock statt In-Memory-Double für eigene Ports → php/testing
+- Baseline-Missbrauch · unbegründete Ignores · `\assert()` auf Außendaten · `\assert()`/Inline-`@var` auf eigene Daten · Prüfung löschen statt Typangabe korrigieren → php/quality
+- dev-master-Dependencies · azjezz/psl · doppelte CS-Configs · Shape per Valinor, DTO per `Type\converted()` → php/stack
+- schema:update --force · Migration editieren → php/process
+- Geheimnis in versionierter Datei · Entity als Action-Parameter (full) · mehrere Firewalls · Router-generierte URLs im Functional Test · `ClockInterface` auf eine feste Uhr gebunden → php/symfony
+- pip/poetry/uv-Mischbetrieb · venv-Aktivierung statt uv run · Pin ohne Warum → python/stack
+- strict-Lockerung ohne Deklaration · globales ignore_missing_imports → python/quality
+- pytest aus Unterverzeichnis · slow-Fälle unmarkiert · volle Suite nie · Mutation-Gate still `skipped` · Mutation im `< 30 s`-pre-commit · `mutate_only_covered_lines = true` ohne Coverage-Gate · nacktes `# pragma: no mutate` ohne Warum · starrer `survived == 0`-Blocker → python/testing
+- try/except statt dict.get · exists-then-open-Race · Doppel-Check (LBYL+except) · `suppress(Basisklasse)` · `x or default` auf Optional · naives `datetime` · `timedelta` für eine duration auf `ZoneInfo`-Wert · `fromisoformat` ohne `tzinfo`-Prüfung → python/idioms
+
+## Globale Non-Negotiables
+
+1. Tooling containerisiert, nie Host-Runtimes (Ausnahmen deklariert der Arm). → core/process
+2. Kein Commit auf rotem Gate. → core/process
+3. Jede Schemaänderung = Migration (Arm konkretisiert). → php/process
+4. Maximale Statik-Strictness tool-erzwungen (`strict_types`, mypy strict u.ä.). → php/quality · python/quality
+5. Jede Regel-Ausnahme trägt eine Begründung. → php/quality · python/quality
+6. **Doku ohne Gate ist Anzeige, nicht Wahrheit** — verhaltensrelevante Regeln
+   tragen ihre Enforcement-Angabe. → §Datei-Schreibvertrag (Schaufenster-Pflicht
+   für Projekt-Dokumente: StageCraft-Projekt-Default)
+7. Sprachregel: englische Identifier + deutsche Doku/Warum-Kommentare;
+   DE-Domänensprache nur als deklarierte Projekt-Entscheidung mit Glossar
+   (arm-übergreifend). → php/architecture §7 (Detailfassung)
+8. Neue Regeln landen im Kanon (+ CHANGELOG), nie als Kopie in Projekten —
+   Projekte tragen Pointer + Deltas.
+
+## Datei-Schreibvertrag (für dieses Regelwerk selbst)
+
+Jede Regeldatei beginnt mit `Zuständig:` / `Nicht zuständig:` / `Geltung:`
+(+ `Evidenzbasis:` in methods/), gliedert Gebote → Anti-Patterns → Enforcement
+und zitiert Herkunft: extrahierte Regeln als `<projekt>` bzw. `pfad:zeile`
+(Beleg in extraction/), kuratierte als (kuratiert). Keine Nummern-Präfixe;
+Ordner erst ab ≥2 Dateien; Arme erst ab Inhalt.
+
+### Aufnahme und Ablauf einer Regel (seit 2026-08-27)
+
+Der Kanon wächst bisher nur — es gab keinen Weg hinaus. Das ist die eine
+Ergänzung, die alle vier externen Stimmen der Umfang-Runde unabhängig
+gefordert haben, und zwar GEGEN die Aufforderung des Prompts, vor allem zu
+streichen (Beleg: `.review/council-regelwerk-umfang-2026-08-27/synthesis.md`).
+
+- **Aufnahme:** Eine neue Regel nennt den **Defekt, den sie verhindert** —
+  beobachtet, nicht vermutet. „Best Practice" ist keine Herkunft. Belegt wird
+  über eine der drei zulässigen Evidenzarten (Sprach-/Werkzeugverhalten ·
+  Primärquelle · gepflegte Referenz-Codebasis); Bindungskraft im eigenen
+  Code ist eine KOSTENangabe, nie ein Nutzenbeleg.
+- **Enforcement form deklarieren** (Schlüssel `Durchsetzungsform:`):
+  `gate:<werkzeug:code>` (maschinell) · `test` · `review` · `heuristik`. Eine
+  Regel ohne deklarierte enforcement form ist keine Norm. Das schärft den
+  Hausgrundsatz, ohne ihn zu überdehnen: nicht „ohne Gate keine Wahrheit" —
+  Architektur- und Sicherheitsentscheidungen sind nicht statisch prüfbar —,
+  sondern **ohne deklarierte enforcement form keine Norm**.
+- **Applicability condition deklarieren** (Schlüssel `Gilt-wenn:`) —
+  geschlossener Wertevorrat: `immer` ·
+  `Web-/UI-Oberfläche` · `veröffentlichtes Paket` · `Async-Fläche` ·
+  `mehrpaketige Schichtung` · `persistente Daten`. Pflicht für jede NEUE
+  Regel; Bestandsregeln bekommen es, wenn sie ohnehin angefasst werden.
+  **Fehlt das Feld, gilt `immer`** — der Bestand bleibt also unverändert
+  gültig. Das Feld ist die Antwort auf einen wiederkehrenden Streichwunsch,
+  der in Wahrheit ein Anwendbarkeitsproblem ist: Die UI-Fehlerkultur ist für
+  ein CLI-Projekt nicht falsch, sondern nicht anwendbar; `import-linter`
+  greift erst bei mehreren Paketen. Eine Streichung vernichtet die
+  Entscheidung samt Begründung, das Feld hält sie fest und markiert sie als
+  hier nicht aktiv — reversibel, sobald das Projekt die Fläche bekommt.
+  **Grenze:** `Gilt-wenn:` ist kein Abwahlrecht. Es beschreibt eine
+  Eigenschaft der PROJEKTART, nicht eine Bequemlichkeit; wer eine Regel für
+  unpassend hält, obwohl die Fläche existiert, führt eine deklarierte
+  Abweichung im Adopt-Flow — nicht dieses Feld.
+- **Ablauf:** Jede Kuratierungsrunde prüft den BESTAND mit, nicht nur den
+  Eingang. Eine Regel, die als `heuristik` geführt wird und in zwei Runden
+  keinen Fund getragen hat, ist Streichkandidatin. Ein Gate, das feuert,
+  bleibt — Nichtfeuern allein ist KEIN Streichgrund, denn Prävention
+  verhindert das erste Vorkommen, das per Definition nie in der Statistik
+  steht. Streicht, verschiebt oder umnummeriert eine Runde Gebote, läuft
+  vor dem Commit der Verweis-Scan (`python3 -I
+  evidence/2026-11-09-tote-kanon-verweise/scan.py .`, Exit 1 = toter
+  Verweis in Kanon oder Backlog); vage Prosa-Verweise listet er nur, die
+  prüft der Mensch.
+- **Was in den Skill darf** (Claude-Setup, nicht Teil dieses Repos): nur
+  eine GEMESSENE Modelllücke — beobachtetes Fehlmuster, A/B an denselben
+  Aufgaben mit und ohne den Absatz, Entfernungskriterium. Entschiedene
+  Kanon-Inhalte gehören NICHT dorthin; wandern sie hinein, sind Regelwerk
+  und Skill kollabiert. `heuristik`-Regeln bleiben ganz draußen.
+/home/mb/Projekte/master-rules/core/process.md
+/home/mb/Projekte/master-rules/core/time.md
+/home/mb/Projekte/master-rules/core/time-storage.md
+/home/mb/Projekte/master-rules/core/design.md
+/home/mb/Projekte/master-rules/core/testing.md
+/home/mb/Projekte/master-rules/php/domain/entities-aggregates.md
+/home/mb/Projekte/master-rules/php/domain/value-objects.md
+/home/mb/Projekte/master-rules/php/domain/domain-events.md
+/home/mb/Projekte/master-rules/php/domain/modeling.md
+/home/mb/Projekte/master-rules/php/process.md
+/home/mb/Projekte/master-rules/php/stack.md
+/home/mb/Projekte/master-rules/php/symfony.md
+/home/mb/Projekte/master-rules/php/quality.md
+/home/mb/Projekte/master-rules/php/idioms.md
+/home/mb/Projekte/master-rules/php/architecture.md
+/home/mb/Projekte/master-rules/php/testing.md
+
+ succeeded in 1548ms:
+/home/mb/php-test/codex-gpt-6.2-sol-php-rules
+run.log
+verify.sh
+PROMPT.md
+run.sh
+final-message.md
+?? ../claude-opus-5-5-php-no-rules/run.log
+?? ../claude-opus-5-5-php-rules/run.log
+?? ../claude-opus-5-5-php-rules/verify.log
+?? ../claude-opus-5-5-python-no-rules/run.log
+?? ../claude-opus-5-5-python-rules/run.log
+?? ../claude-opus-5-5-python-rules/verify.log
+?? ../claude-sonnet-5-5-php-no-rules/run.log
+?? ../claude-sonnet-5-5-php-rules/run.log
+?? ../claude-sonnet-5-5-php-rules/verify.log
+?? ../claude-sonnet-5-5-python-rules/run.log
+?? ../claude-sonnet-5-5-python-rules/verify.log
+?? ../codex-gpt-6.1-terra-php-no-rules/final-message.md
+?? ../codex-gpt-6.1-terra-php-no-rules/run.log
+?? ../codex-gpt-6.1-terra-php-rules/final-message.md
+?? ../codex-gpt-6.1-terra-php-rules/run.log
+?? ../codex-gpt-6.1-terra-python-rules/final-message.md
+?? ../codex-gpt-6.1-terra-python-rules/run.log
+?? ../codex-gpt-6.2-sol-php-no-rules/final-message.md
+?? ../codex-gpt-6.2-sol-php-no-rules/run.log
+?? final-message.md
+?? run.log
+?? ../codex-gpt-6.2-sol-python-rules/final-message.md
+?? ../codex-gpt-6.2-sol-python-rules/run.log
+?? ../omp-qwen-3-32b-php-no-rules/run.log
+?? ../omp-qwen-3-32b-php-rules/run.log
+?? ../omp-qwen-3-32b-python-no-rules/run.log
+?? ../omp-qwen-3-32b-python-rules/run.log
+PHP 8.5.4 (cli) (built: Dec  6 2026 23:31:12) (NTS)
+Copyright (c) The PHP Group
+Built by Ubuntu
+Zend Engine v4.5.4, Copyright (c) Zend Technologies
+    with Zend OPcache v8.5.4, Copyright (c), by Zend Technologies
+
+exec
+/usr/bin/zsh -lc 'cat /home/mb/Projekte/master-rules/core/{time,time-storage,design}.md' in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+exec
+/usr/bin/zsh -lc 'cat verify.sh run.sh && ls -a && git -C /home/mb/Projekte/master-rules rev-parse HEAD && wc -l /home/mb/Projekte/master-rules/{php,core}/*.md' in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 118ms:
+# Zeit und Datum (sprachfrei): erst die Art des Werts, dann Speicherung, Grenzen, Zonen, duration
+
+Zuständig: Sprachfreie Disziplin für Zeit- und Datumswerte — welche ART von Wert
+vorliegt (instant, local appointment, calendar date, time of day, duration,
+calendar step), wie ein instant gespeichert wird, wie er eine Grenze
+überquert, welche Zone wo gilt, wie „heute“ und Tagesgrenzen entstehen, wie
+duration und calendar step getrennt bleiben, wie mehrdeutige wall-clock time
+entschieden wird und woher „jetzt“ kommt.
+Nicht zuständig: Datenbank-Typen und ihre gemessenen Eigenschaften
+(→ `core/time-storage.md`), Typen und APIs je Sprache (→ php/idioms §Zeit,
+python/idioms Durchgang 7), Spaltendeklaration und Doctrine-Typen
+(→ php/stack Zeile „Zeit/Clock“), Prozess- und Session-Zone im Dev-Stack
+(→ php/process Gebot 2, skeleton/base/SETUP.md), recurrence rules
+(bewusst nur benannt, BACKLOG „Wartet“).
+Geltung: ALLE Arme und Profile. Flip-Test bestanden: Die Gebote sprechen von
+Werten, Grenzen und Zonen, nicht von einer Sprache oder einem Produkt;
+Produktnamen stehen nur in Belegen. Gebot 2 und der Datenbank-Teil von
+Gebot 4 gelten nur bei `persistente Daten` (je Gebot deklariert).
+Evidenzbasis: ein Flottenprojekt (roadie, beobachtete Defekte als Commit-SHA im
+Projekt roadie) plus eigene Messungen an PHP 8.5.4,
+Python 3.14.4, PostgreSQL 19.0, MySQL 8.4.11 und MariaDB 13.0.2 und eine
+externe Runde mit fünf Modellen samt Kaltauswertung — alles unter
+`evidence/2026-12-01-zeit-und-datum/` (Messausgaben in `probe/`, Auswertung in
+`extern-review/auswertung.md`). Ein Projekt bleibt ein Projekt: Wo die
+Messung allein trägt, steht es am Gebot. Begriffe: `GLOSSARY.md` §Time and date (Owner-Entscheid 2026-12-01); diese Datei
+benutzt die Namen wörtlich.
+
+## Arten von Zeit- und Datumswerten
+
+Jeder Wert hat genau eine Art; die Art entscheidet, was gespeichert wird und
+welche Rechenregeln gelten. „Ein Datum“ ist keine Art.
+
+| Art | Beantwortet | Darstellung | Beispiel |
+|---|---|---|---|
+| instant | „Wann ist es passiert / wann läuft es ab?“ — ein Moment auf der Zeitachse | UTC; an einer Grenze mit Offset, an einer maschinellen Grenze kanonisch `Z` (Gebot 3); in der Datenbank ein Typ, der einen instant bedeutet (Gebot 2) | Anmeldung `2026-11-30T08:00:00Z` |
+| local appointment | „Welche wall-clock time zeigt es dort?“ — ein Termin, den Menschen nach der Uhr eines Ortes vereinbaren | wall-clock time plus IANA-Zone (und die Wahl bei einem DST overlap); der instant in UTC ist daraus nur abgeleitet, nie die Quelle; an einer Grenze getrennte Felder; zurückgelesen in der Zone des Termins (php/idioms Gebot 27, python/idioms Durchgang 7 Gebot 5) | Termin `2027-10-01 13:00`, Zone `Europe/Dublin` |
+| calendar date | „Welcher Tag?“ — ein Tag ohne time of day und ohne Zone | Datum ohne Zeitanteil; „heute“ braucht trotzdem eine Zone (Gebot 5) | Geburtstag `1990-05-17` |
+| time of day | „Wann am Tag?“ — wall-clock time ohne Datum | time of day ohne Datum und ohne Zone; allein nicht auf die Zeitachse abbildbar | Öffnung `09:00` |
+| duration | „Wie lang?“ — eine feste Länge in Sekunden auf der Zeitachse | Sekunden (oder ein duration-Typ mit fester Länge) | Token gültig 24 Stunden |
+| calendar step | „Wann ist morgen dieselbe time of day?“ — ein Schritt nach dem Kalender in einer benannten Zone | Schritt in Tagen, Monaten oder Jahren plus Zone; die Länge in Stunden ist 23, 24 oder 25 (Gebot 6) | morgen 09:00 Berlin |
+| recurrence rule | „Jeden Montag um 12:00 in Berlin“ — eine Regel statt eines Werts | nur benannt: Regel, lokaler Anker, Zone, Umstellungspolitik; nicht geregelt (BACKLOG „Wartet“) | wöchentlich Montag 12:00 Berlin |
+
+**Ein Offset ist keine Zone.** `+01:00` ist ein fester Abstand zu UTC und kennt
+keine Umstellungsregeln; eine Zone (`Europe/Berlin`) kennt sie. Gemessen: Ein
+Wert mit fester Zone `+02:00` bleibt bei „+1 Tag“ über die Herbstumstellung
+auf `12:00+02:00`, derselbe Wert in `Europe/Berlin` ergibt `12:00+01:00`
+(`evidence/2026-12-01-zeit-und-datum/probe/php-zeit.out` §4). Wer den Offset
+aus einer Eingabe liest, hat damit keine Zone gelesen.
+
+Primärquelle für den local appointment (der Mechanismus, kein beobachteter
+Defekt im Kanon): IANA tz theory, §Errors
+(https://data.iana.org/time-zones/theory.html): *„The `tz` database predicts
+future timestamps, and current predictions will be incorrect after future
+governments change the rules.“* Ein in UTC umgerechneter Termin friert die
+Regeln von heute ein.
+
+## Gebote
+
+1. **Eine Art, eine Darstellung.** Jeder Wert trägt genau die Art, die die
+   Tabelle oben benennt, und Typ, Spalte, Feld und Serialisierung tragen
+   dieselbe Art. Eine Art wird nie dadurch zu einer anderen, dass
+   Information wegfällt: ein instant wird nicht als wall-clock time ohne
+   Zone gespeichert oder ausgegeben, ein calendar date nicht als Mitternacht
+   eines instant, ein local appointment nicht als bloßer UTC-instant.
+   Zwei Arten gehören nie in dieselbe Darstellung (eine Spalte, ein Feld,
+   eine Datei-Spalte). Eingang und Ausgang sind dieselbe Frage: Was
+   gelesen wird, wird in die Darstellung seiner Art überführt
+   (core/design Gebot 4).
+   Durchsetzungsform: `review`. Gilt `immer`.
+   (Beobachteter Defekt: roadie `06b0d3a` — ein Export mischte Zonen in
+   einer Datei; roadie `2320ade` — derselbe instant kam je nach
+   Endpunkt als `+01:00`- und als `+00:00`-String; roadie `985e8c1` —
+   Instant-Spalten.)
+
+2. **Ein instant wird in einem Typ gespeichert, der einen instant
+   bedeutet.** Der Typ hält den Moment auf der Zeitachse, nicht eine
+   wall-clock time; eine zonenlose wall-clock time, die nur „per
+   Konvention“ UTC ist, ist kein solcher Typ. Zone und Offset hält keiner
+   der drei gemessenen Datenbank-Zeitstempel (`core/time-storage.md`): Ein
+   Offset im Eingang wird umgerechnet und verworfen oder abgewiesen; die
+   ursprüngliche Zone ist danach nicht lesbar. Braucht die Fachlichkeit die
+   Zone, steht sie in einem eigenen Feld neben dem instant, und die Frage
+   wählt die Form: „Welche Zone, welche Regeln?“ → der IANA-Zonenname als
+   Text (die wall-clock time ist daraus in der Datenbank rechenbar); „Welchen Offset sah der Nutzer in diesem
+   Moment?“ → der Offset als Ganzzahl in Sekunden. Ein Offset ist keine
+   Zone. Den ganzen Wert mit Offset als Text zu speichern ist keine
+   Lösung: Text sortiert nicht chronologisch, sobald die Offsets
+   verschieden sind (gemessen), und Vergleich, Bereichsabfrage und Index
+   auf dem instant gehen verloren. Deckt der instant-Typ der Datenbank
+   den fachlich nötigen Wertebereich nicht ab (der Zeitstempel-Typ endet zu
+   früh, der weite Typ ist wall-clock time), ist die UTC-Konvention auf der
+   wall-clock time nur zulässig, wenn die Session erzwungen UTC ist
+   (Gebot 4) und ein Test das prüft. Produktformen und Messwerte:
+   `core/time-storage.md`, Spaltendeklaration im Arm.
+   Durchsetzungsform: `test` (ein Schema-Test: jede instant-Spalte hat
+   den instant-Typ, bei wall-clock-Konvention die erzwungene
+   UTC-Session; Form und Ort: php/process Gebot 2) und `review`.
+   Gilt-wenn: `persistente Daten`.
+   (Beobachteter Defekt: roadie `6087f36` — ein naiv geschriebener Wert in
+   einer Zeitzonen-Spalte ließ Backoff-Zeiten 1 bis 2 Stunden zu spät
+   laufen; roadie `985e8c1` — Instant-Spalten. Messung:
+   `evidence/2026-12-01-zeit-und-datum/probe/pg-zone-speichern.out`,
+   `mysql-zone-speichern.out`, `mariadb-zone-speichern.out`; Owner-Frage
+   und Folge: README dort, Abschnitt „Owner-Frage“.)
+
+3. **Ein instant überquert jede Grenze mit Offset.** An jeder Grenze
+   des Prozesses (API, Datei, Export, Ereignis, Datenbank-Literal) trägt
+   ein instant seinen Offset. Ein Eingang ohne Offset wird abgelehnt oder
+   ausdrücklich in einer benannten Zone gedeutet — als Fachpolitik an der
+   Grenze, nicht als Voreinstellung des Parsers. Der Ausgang hat je Grenze
+   genau eine deklarierte Schreibweise: maschinelle Schnittstellen (API,
+   Ereignis, JSON) liefern kanonisch UTC mit `Z` (RFC-3339-Form); eine
+   Ausgabe für Menschen (CSV-Export, Anzeige) darf den Offset einer
+   benannten Zone tragen, wenn sie die Zone nennt (roadie `06b0d3a`: CSV mit
+   dem Offset der Anzeigezone und der Zone in der Kopfzeile, JSON mit `Z`);
+   keine zwei Endpunkte derselben Art liefern denselben instant in zwei
+   Schreibweisen. Eltern-Regel: core/design Gebot 4 (einmal in die
+   verwendete Darstellung).
+   Durchsetzungsform: `test` (ein Vertragstest je Grenze: Eingabe ohne
+   Offset wird abgewiesen oder gedeutet wie deklariert, Ausgabe in der
+   deklarierten Schreibweise — an einer maschinellen Grenze endet sie auf
+   `Z`, bei einer Ausgabe für Menschen trägt sie den Offset der benannten
+   Zone und nennt die Zone) und `review`; in Python deckt `gate:ruff:DTZ` die Erzeugung naiver
+   Werte ab, nicht das Lesen eines Strings ohne Offset (python/idioms
+   Durchgang 7 Gebot 5); die PHP-Form des Eingangs steht in php/idioms
+   Gebot 27. Gilt `immer`.
+   (Beobachteter Defekt: roadie `2320ade` und `06b0d3a` wie Gebot 1;
+   roadie `6087f36` — Vendor-Code band einen naiven Wert an eine
+   Zeitzonen-Spalte, `evidence/2026-12-01-zeit-und-datum/extern-review/auswertung.md`
+   P14. Gemessen: Ein String ohne Offset wird von der Datenbank in der
+   Session-Zone gelesen, `10:00` ergibt bei Berliner Session `09:00` UTC,
+   `probe/pg-zeit.out`.)
+
+4. **Zonen stehen ausdrücklich — Prozess und Datenbank-Session in UTC,
+   die fachliche Zone im Ausdruck.** Die Zone des Prozesses ist UTC. Wo es
+   eine Datenbank gibt, steht die Zone der Verbindungs-Session beim
+   Verbindungsaufbau auf UTC. Eine fachliche Zone (die des Nutzers, des
+   Standorts, des Mandanten) steht an der Stelle, die sie braucht, im
+   Ausdruck (Gebot 5) — nie als Voreinstellung des Prozesses. Grund:
+   Prozess- und Session-Zone deuten alles, was ohne Zone ankommt; stehen
+   beide auf derselben Zone und ist es UTC, deutet jeder Pfad gleich, auch
+   Code, den das Projekt nicht schreibt. **Gebot 5 ist der Pflichtbegleiter:**
+   UTC im Prozess ohne benannte Tageszone verschiebt Tagesgrenzen. Ein
+   Projekt, das eine fachliche Zone als Prozesszone behält (roadie `3951c60`
+   hält `Europe/Berlin`), führt das als deklarierte Abweichung, nicht als
+   Regelauslegung.
+   Durchsetzungsform: `test` (ein Smoke-Test, der Prozesszone und
+   Session-Zone der Verbindung abfragt und gegen UTC hält; die Abfrage
+   steht im Arm). Gilt `immer`; der Satz zur Datenbank-Session gilt nur
+   bei `persistente Daten`.
+   (Beobachteter Defekt: roadie `6087f36` — die Backoff-Zeit entstand in
+   Vendor-Code, der einen naiven Wert in eine Zeitzonen-Spalte band; eigene
+   Grenzbindung (Gebot 3) erreicht diesen Pfad nicht, gleiche Zone in
+   Prozess und Session schon. Gegenprobe zum Pflichtbegleiter: roadie
+   `6be4ab4` — mit PHP-Prozesszone UTC schlugen 7 Tagesgrenzen-Fälle fehl,
+   „would cut every day … at UTC midnight“; roadie `3951c60`.)
+
+5. **„Heute“, Tagesgrenzen und ein Datum aus „jetzt“ entstehen nur in einer
+   benannten Zone; intervals sind halboffen.** Ein calendar date aus einem
+   instant, „heute“ und Tagesanfang und -ende nennen die Zone ausdrücklich;
+   die Prozesszone ist nie die Antwort (Gebot 4). Ein interval ist
+   `[Anfang, Ende)`: das Ende ist der Anfang des nächsten interval,
+   „Ende von X“ entsteht nie als „Anfang des nächsten minus eine
+   Sekunde“. Ein Tag kann ohne Mitternacht beginnen — wo die Umstellung um
+   Mitternacht liegt, gibt es `00:00` an diesem Tag nicht (gemessen:
+   `America/Santiago`, 2026-09-06: `setTime(0,0)` ergibt `01:00-03:00`,
+   „minus eine Sekunde“ springt auf `01:59:59` vorwärts, ein Schritt von
+   einer Sekunde auf der Zeitachse ergibt `2026-09-05 23:59:59-04:00`,
+   `probe/php-zeit.out` §3).
+   Durchsetzungsform: `test` (die Umstellungs-Fälle in beiden Armen: ein
+   Tag mit 23 und einer mit 25 Stunden, ein Tag ohne Mitternacht) und
+   `review`; in Python deckt `gate:ruff:DTZ011` `date.today()` ab (python/idioms
+   Durchgang 7 Gebot 1), in PHP `gate:phpstan:masterRules.dayBoundaryWithoutZone`
+   die Literal-Form und `createFromFormat('!…')` ohne Zone. Die PHP-Form steht in php/idioms Gebot 26. Gilt
+   `immer`.
+   (Beobachteter Defekt: roadie `6be4ab4` wie Gebot 4. Roadie `11b73f0`
+   fügt Kantentests hinzu, ohne Produktionscode zu ändern — kein Beleg
+   für einen Defekt, sondern für das Testmuster.)
+
+6. **Eine duration ist kein calendar step.** Eine feste duration („24 Stunden“)
+   rechnet auf der Zeitachse; ein calendar step („morgen um dieselbe
+   time of day“) rechnet in einer benannten Zone und ist 23, 24 oder 25 Stunden
+   lang. Eine duration wird nie als calendar step geschrieben und umgekehrt;
+   ein Aufruf, der „+24 Stunden“ in wall-clock-Arithmetik rechnet, ist ein
+   Befund. Pflicht-Testfälle: Herbstumstellung und Frühjahrsumstellung.
+   Gemessen (Herbstumstellung Berlin, Start 2026-10-25 00:00): „+24
+   Stunden“ per wall-clock time ergibt 25 Stunden, derselbe Wert auf der Zeitachse
+   24 (`probe/php-zeit.out` §1, `probe/py_zeit.out` §1); in der Datenbank
+   ergibt „1 Tag“ in der Berliner Session `23:00Z`, „24 Stunden“ `22:00Z`
+   (`probe/pg-zeit.out`).
+   Durchsetzungsform: `test` (die beiden Umstellungs-Fälle) und `review`;
+   ein Gate scheitert daran, dass dieselbe Schreibweise auf einem UTC-Wert
+   korrekt ist. Gilt `immer`.
+   (Beobachteter Defekt: roadie `98d2f4e` (laut Triage-Tabelle „Token
+   49 h“) und roadie `37762ee` (ein 24-Stunden-Fenster). Gemessen in PHP
+   und Python: derselbe Aufruf ist auf dem UTC-Wert richtig, nur auf dem
+   Wert in einer Zone mit Umstellung falsch.)
+
+7. **Mehrdeutige wall-clock time wird dort entschieden, wo sie entsteht.** Eine
+   wall-clock time in einer Zone kann doppelt vorkommen (DST overlap nach
+   der Rückstellung) oder gar nicht (DST gap nach der
+   Vorstellung). Wo eine solche wall-clock time in das System kommt,
+   entscheidet der Code ausdrücklich — ablehnen, die frühere oder die
+   spätere Instanz wählen, vorwärts verschieben — und hält die Wahl fest.
+   Die Voreinstellung des Parsers oder der Bibliothek ist keine
+   Fachpolitik: die APIs ein und derselben Sprache wählen verschieden
+   (gemessen: PHP, 2026-10-25 02:30 Berlin — Konstruktor und
+   `createFromFormat` `01:30Z`, `setTime` und `modify('02:30')` `00:30Z`;
+   der DST gap wirft nicht, sondern `03:30+02:00`; Python nimmt den
+   DST gap `2026-03-29 02:30` ohne Fehler an; PostgreSQL `01:30Z` für DST
+   overlap und DST gap; `probe/php-zeit.out`
+   §2, `extern-review/auswertung.md` P8, `probe/py_zeit.out` §2 und §3,
+   `probe/pg-zeit.out`). Eltern-Regel: core/design Gebot 4; als Zitat PEP 20
+   Satz 12 (https://peps.python.org/pep-0020/): *„In the face of ambiguity,
+   refuse the temptation to guess.“*
+   Durchsetzungsform: `test` (DST overlap und DST gap je Eingang) und
+   `review`. Gilt `immer`.
+
+8. **Zeitquelle injizieren, Zeitwert hereinreichen.** Die Grenze verläuft
+   nicht zwischen Schichten, sondern zwischen zwei Rollen. Code, der „jetzt“
+   ERMITTELT, um zu entscheiden (Ablaufprüfung, Frist, Drosselung), bekommt
+   die Uhr als Abhängigkeit und fragt kein globales „jetzt“. Code, der
+   einen instant HÄLT (`createdAt`, `occurredOn`), bekommt den instant
+   als Parameter; ein steuerbarer Default ist zulässig, eine injizierte
+   Uhr dort nicht — sie macht ein Objekt, das ohne Container
+   rekonstruiert wird, von einem Dienst abhängig. Die Uhr liefert einen
+   instant (Gebot 3), keine wall-clock time. Zwei Dinge gehören nicht ins Raster:
+   die Rekonstruktion gespeicherter Werte (sie parst Vergangenheit) und
+   die Erzeugung von Testdaten. Die Formen: php/idioms Gebot 18 (PHP-Form
+   von core/time Gebot 8), python/idioms Durchgang 7 Gebot 4.
+   Durchsetzungsform: `review`. Gilt `immer`.
+   (Hochzug aus php/idioms Gebot 18 und BACKLOG „Uhr injizieren statt
+   `datetime.now()`“. Beobachteter Defekt: roadie `37762ee` — „the system
+   clock ignores the mocked now“; Herleitung der Rollen-Trennung:
+   `evidence/2026-08-26-zeit-beschaffung/`.)
+
+## Anti-Patterns
+
+- **wall-clock time ohne Zone als instant gespeichert** („UTC per Konvention“,
+  ohne erzwungene UTC-Session und ohne Test) · **ganzer Wert mit Offset als
+  Text** in einer Spalte, die sortiert oder gefiltert wird · **ein Offset
+  als Zone behandelt**, etwa als Zeitzone für Kalenderarithmetik.
+- **Naiver Wert über eine Grenze** — Eingang ohne Offset von der
+  Voreinstellung gedeutet, Ausgang in zwei Schreibweisen für dieselbe Art
+  Endpunkt ·
+  **zwei Arten in einer Spalte oder Datei-Spalte**.
+- **Fachliche Zone als Prozess- oder Session-Voreinstellung** und
+  **UTC im Prozess ohne benannte Tageszone** (Gebote 4, 5) · **„heute“ aus
+  der Prozesszone** · **„Ende von X“ als Anfang minus eine Sekunde** ·
+  **ein Tag, der als 24 Stunden mit Mitternacht angenommen wird**.
+- **duration als calendar step, calendar step als duration** (Gebot 6) ·
+  **Parser-Voreinstellung für DST gap oder DST overlap** (Gebot 7).
+- **„Jetzt“ als globaler Aufruf in Code, der eine Entscheidung trifft**, und
+  **Uhr injiziert in ein Objekt, das nur einen instant hält** (Gebot 8).
+
+## Enforcement
+
+- **Gebote 1 und 8: Review** — Art und Rolle eines Werts sind keine
+  Syntaxform; ein Gate gäbe es nur für Teilmuster (die ast-grep-Kandidaten
+  stehen im Arm, php/idioms §Enforcement „Zeit“). Für Gebot 8 ist eine
+  PHPStan-Regel auf rohe „jetzt“-Lesungen gemessen und als Gate verworfen:
+  43 von 77 Bestandstreffern tragend, vorregistrierte Schwelle 0,70
+  (`evidence/2026-12-03-zeit-gate-zeitquelle/`).
+- **Gebote 2 bis 7: Tests, die das Projekt schreibt** — ein Schema-Test
+  (Gebot 2), je Grenze ein Vertragstest (Gebot 3), ein Smoke-Test für
+  Prozess- und Session-Zone (Gebot 4), die Umstellungs-Fälle für Tage,
+  duration und mehrdeutige wall-clock time in beiden Armen (Gebote 5 bis 7). Die
+  Formen im Arm: php/process Gebot 2 (Smoke-Test und Schema-Test),
+  php/idioms Gebote 23 bis 27, python/idioms Durchgang 7.
+- **Gates:** Python `gate:ruff:DTZ` für naive Erzeugung, `DTZ011` für
+  `date.today()` (python/quality §Ruff; Gilt-wenn `immer`, Owner-Entscheid
+  2026-12-01). PHP: `gate:phpstan:masterRules.dayBoundaryWithoutZone` für die
+  Literal-Form von Gebot 5 und `createFromFormat('!…')` ohne Zone (eigene
+  Regeln im Skeleton, php/idioms §Enforcement); sonst kein Gate — Mago hat keine Regel zu `modify` oder Zonen (gemessen, mago 1.61.0,
+  `extern-review/auswertung.md` P9). Ein ast-grep- oder squawk-Gate ist
+  ungemessen (BACKLOG „Wartet“).
+- **Bewusst nicht geregelt:** recurrence rules (nur benannt in der
+  Arten-Tabelle), „eine Uhr je Spalte“ und die monotone Messung von Fristen
+  — Gründe und Bedingungen im BACKLOG „Wartet“.
+# Zeit in Datenbanken (Referenz): was PostgreSQL, MySQL und MariaDB speichern
+
+Dokumenttyp: REFERENZ — nachzuschlagen, keine Gebote. Die Gebote stehen in
+`core/time.md` (Gebot 2 und Gebot 4); diese Datei liefert die gemessenen
+Fakten, auf die sie sich stützen.
+Zuständig: Gemessenes Verhalten der Typen für Zeitstempel und time of day dreier
+Datenbanksysteme (Offset, Zone, Wertebereich, IANA-Zonen, Rundung) und die
+Primärquellen dazu.
+Nicht zuständig: Was zu tun ist (→ `core/time.md`), Treiber, ORM-Typen und
+Session-Einstellung aus der Anwendung (PHP → php/stack Zeile „Zeit/Clock“ und
+php/process Gebot 2; Python → python/idioms Durchgang 7 Gebot 6), andere
+Systeme.
+Geltung: Nachschlagewerk für alle Arme, produkt-, aber sprachneutral (nur
+Datenbanken); jede Zeile trägt ihre Quelle.
+**Nicht gemessen:** andere Datenbanken und andere Versionen als die
+genannten. Dort sagt diese Datei nichts. Das Verhalten der Treiber
+(pdo_pgsql, pdo_mysql, psycopg, PyMySQL, SQLAlchemy) ist 2026-12-02 gemessen
+und steht in den Armen, Herleitung `evidence/2026-12-02-zeit-datenbanken/`.
+Stand: 2026-12-02 · PostgreSQL 19.0, MySQL 8.4.11, MariaDB 13.0.2 in
+Wegwerf-Containern; Messdateien unter
+`evidence/2026-12-01-zeit-und-datum/probe/` und
+`evidence/2026-12-02-zeit-datenbanken/sql/`.
+
+## Zeitstempel, Offset und Zone
+
+| Frage | PostgreSQL 19.0 | MySQL 8.4.11 | MariaDB 13.0.2 |
+|---|---|---|---|
+| Hält der Zeitstempel-Typ Offset oder Zone? | Nein. `timestamptz` hat 8 Byte; `09:00+01` und `13:30+05:30` werden beide `08:00:00+00` und vergleichen gleich (`pg-zone-speichern.out`) | Nein. Ein Offset-Literal wird angenommen, in die Session-Zone umgerechnet und verworfen; beide Zeilen `08:00:00` in `DATETIME` und `TIMESTAMP` (`mysql-zone-speichern.out`) | Nein. Ein Offset-Literal wird in `DATETIME` abgewiesen: `ERROR 1292 Incorrect datetime value`; `TIMESTAMP` nicht getrennt gemessen (`mariadb-zone-speichern.out`) |
+| Typ, der den Offset hält | `timetz` (12 Byte, `13:30:00+05:30` bleibt) — nur time of day ohne Datum; die Doku rät ab (Zitat unten) (`pg-zone-speichern.out`) | keiner | keiner |
+| instant-Typ ohne wall-clock-Konvention | `timestamptz`; Ausgabe in der Session-Zone (Berliner Session zeigt `2026-11-30 09:00:00+01`) | `TIMESTAMP` rechnet beim Lesen in die Session-Zone um (`+01:00`-Session zeigt `09:00:00`), endet aber am `2038-01-19 03:14:07` UTC; `2038-01-20` → `ERROR 1292`. `DATETIME` ist wall-clock time ohne Zone und bleibt in jeder Session `08:00:00` | `TIMESTAMP` reicht bis `2106-02-07 06:28:15` UTC (Epoche 4294967295), eine Sekunde später `ERROR 1292`; ab welcher MariaDB-Version, ist nicht gemessen (`sql/b5-range-mariadb.out`, Zeilen 18 und 30). `DATETIME` ist wie bei MySQL wall-clock time ohne Zone |
+| IANA-Zone in der Datenbank rechenbar? | Ja: `ts AT TIME ZONE time_zone` ergibt `2026-11-30 13:30:00` für `Asia/Kolkata` | Ja, wenn die Zeitzonen-Tabellen geladen sind: das offizielle Image trägt 1795 Namen, `CONVERT_TZ(…,'UTC','Europe/Berlin')` ergibt `13:00:00` | Ja: 486 Namen, `CONVERT_TZ` ergibt `13:00:00` |
+| Ganzer Wert als Text mit Offset | `ORDER BY` auf dem Text stellt `…08:30:00+00:00` vor `…09:00:00+01:00`, obwohl Letzteres `08:00Z` und damit früher ist; chronologisch ist nur die Sortierung nach `s::timestamptz` (`pg-zone-speichern.out` §3) | nicht gemessen | nicht gemessen |
+
+## MySQL und MariaDB: Session-Zone, Rundung, Umstellung
+
+Gemessen 2026-12-02 auf MySQL 8.4.11 und MariaDB 13.0.2 mit Strict Mode und
+einer Host-Zone ungleich UTC; Dateien unter
+`evidence/2026-12-02-zeit-datenbanken/sql/` (`b1-` bis `b7-`, je `-mysql.out`
+und `-mariadb.out`). Wo nichts anderes steht, verhalten sich beide gleich.
+
+| Fakt | Messung | Quelle |
+|---|---|---|
+| Ohne Einstellung folgt die Session der Host-Zone | `@@session.time_zone` = `SYSTEM` (hier CET); ein `TIMESTAMP` landet dann um den Offset verschoben | `b1-session-zone-*.out`, `b2-roundtrip-*.out` |
+| UTC-Session per Offset braucht keine Zeitzonen-Tabellen, per Name schon | `SET time_zone = '+00:00'` und Serveroption `--default-time-zone=+00:00` wirken immer; `SET time_zone = 'UTC'` ohne geladene Tabellen gibt `ERROR 1298` | `b1-option-*.out` |
+| Offset-Literal | MySQL: in `TIMESTAMP` gewinnt der Offset auch unter einer anderen Session-Zone; in `DATETIME` wird in die Session-Zone umgerechnet und der Offset verworfen. MariaDB: in beiden Typen `ERROR 1292` | `b3-offset-literal-*.out` |
+| Lesen unter anderer Session-Zone | `TIMESTAMP` verschiebt sich, `DATETIME` bleibt (wall-clock time) | `b4-mismatch-*.out` |
+| Präzision `(0)` | MySQL rundet `23:59:59.6` auf den Folgetag (Modus `TIME_TRUNCATE_FRACTIONAL` schneidet ab); MariaDB schneidet ab (Modus `TIME_ROUND_FRACTIONAL` rundet). Den jeweils anderen Modus kennt der Server nicht (`ERROR 1231`) | `b6-fractional-*.out` |
+| DST gap und DST overlap als Ortszeit (Session `Europe/Berlin`, `TIMESTAMP`) | DST gap `2026-03-29 02:30` → `ERROR 1292`; DST overlap `2026-10-25 02:30` → still die erste Instanz `00:30Z`. PostgreSQL nimmt die zweite (`01:30Z`, Abschnitt unten) | `b7-dst-*.out` |
+
+## PostgreSQL: weitere gemessene Eigenschaften
+
+| Fakt | Messung | Quelle |
+|---|---|---|
+| Präzision `(0)` rundet, schneidet nicht ab | `'2026-01-01 23:59:59.6+00'::timestamptz(0)` ergibt `2026-01-02 00:00:00+00` — der Wert landet am Folgetag | `pg-zeit.out`, Zeile 2 |
+| Naiver String in `timestamptz` wird in der Session-Zone gelesen | `'2026-01-15 10:00'` ergibt in UTC-Session `10:00 UTC`, in Berliner Session `09:00 UTC` | `pg-zeit.out`, Zeilen 4 und 5 |
+| DST overlap und DST gap 02:30 Berlin | `timestamp '2026-10-25 02:30' AT TIME ZONE 'Europe/Berlin'` ergibt `01:30Z`, der DST gap `2026-03-29 02:30` ebenfalls `01:30Z` | `pg-zeit.out`, Zeile 3 |
+| `interval '1 day'` ist ein Kalendertag, `'24 hours'` eine duration | `2026-10-25 00:00+02` plus `1 day` in der Berliner Session ergibt `23:00Z`, plus `24 hours` `22:00Z` | `pg-zeit.out`, Zeile 6 |
+
+## Primärquellen
+
+Übernommen aus `evidence/2026-12-01-zeit-und-datum/README.md` (dort am
+2026-12-01 gelesen) und, für den zweiten PostgreSQL-Satz, aus
+`extern-review/auswertung.md` P13 (Abruf über context7); hier nicht erneut
+geöffnet:
+
+- **PostgreSQL 8.5.1.3** (https://www.postgresql.org/docs/current/datatype-datetime.html):
+  *„For `timestamp with time zone` values, an input string that includes an
+  explicit time zone will be converted to UTC“*; ebenda: *„The originally
+  stated or assumed time zone is not retained and cannot be retrieved
+  later.“*; zu `timetz`: *„We do *not* recommend using the type `time with
+  time zone` (though it is supported by PostgreSQL for legacy applications
+  and for compliance with the SQL standard).“*
+- **MySQL 8.4 Reference Manual, „The DATE, DATETIME, and TIMESTAMP Types“**
+  (https://dev.mysql.com/doc/refman/8.4/en/datetime.html): *„`TIMESTAMP` has a
+  range of '1970-01-01 00:00:01' UTC to '2038-01-19 03:14:07' UTC“* und *„You
+  can specify a time zone offset when inserting a `TIMESTAMP` or `DATETIME`
+  value into a table.“* Dass der Offset nicht gespeichert wird, belegt die
+  Messung oben, nicht dieser Satz.
+- **MariaDB:** der Wertebereich von `TIMESTAMP` ist nur gemessen (`2038-01-20`
+  angenommen), die Doku-Seite ist nicht ausgewertet.
+
+## Nachstellen
+
+```bash
+# Repo-Wurzel; Wegwerf-Container mit Grenzen, nach der Messung stoppen
+docker run -d --rm --name pgprobe-zeit --cpus 1 --memory 512m --pids-limit 256 -e POSTGRES_PASSWORD=probe postgres:19
+docker exec -i pgprobe-zeit psql -U postgres -X -q -At -F ' | ' < evidence/2026-12-01-zeit-und-datum/probe/pg-zone-speichern.sql
+docker stop pgprobe-zeit
+```
+
+MySQL und MariaDB: `probe/mysql-zone-speichern.sql` in Containern
+`mysql:8.4` und `mariadb:latest`, mit `--force`, weil der Eintrag für
+`2038-01-20` bewusst fehlschlägt.
+# Design-Disziplin (sprachfrei): Deletion-Test vor neuer Indirektion
+
+Zuständig: sprachfreie Modul-Form-Disziplin beim Einziehen NEUER Struktur
+(Klasse, Modul, Wrapper, Service-Schicht, Interface/Adapter) vor bestehendes
+Verhalten, und die Prior-Art-Suche vor jedem Eigenbau einer Fähigkeit;
+dazu die Form der Vertrauensgrenze (Gebot 4): Eintritt in genau die
+Darstellung, die der übrige Code verwendet, bevor Feldregeln greifen.
+Nicht zuständig: Architektur-Schnitt und Schichtenregeln (→ php/architecture.md
+bzw. künftige Arme), Kontext-Schnitt (→ methods/strategic-ddd.md),
+Test-Zuschnitt (→ php/testing.md · python/testing.md).
+Geltung: ALLE Arme und Profile (Flip-Test bestanden: wörtlich auf jeden
+Nicht-PHP-Consumer anwendbar).
+
+## Gebote
+
+1. **Deletion-Test vor jedem Einziehen neuer Struktur:** Würde man das neue
+   Gebilde löschen und die Aufrufer wieder direkt verdrahten — ginge mehr
+   verloren als Import-Pfade? Gebaut wird nur bei Ja: eigene Regeln, eigener
+   Zustand oder konzentrierte Komplexität hinter einer KLEINEREN
+   Schnittstelle. (kuratiert; Ousterhout-Klasse „module depth" via
+   mattpocock codebase-design)
+2. **pass-through-Befund ⇒ abraten, nicht sauber ausführen.** Ergibt der Test
+   reine Weiterleitung, wird vom Auftrag abgeraten und die direktere Lösung
+   begründet vorgeschlagen — auch wenn Ticket/Review die Struktur explizit
+   fordert. Saubere Ausführung mit warnendem Hinweis genügt nicht.
+   (Mess-Beleg: claude-agents
+   `bench/rdof/vorabtest-27-ergebnis-2026-08-25.md` — das Anker-Modell
+   erkennt Durchreichen wörtlich („reine 1:1-Durchreicher") und baut
+   trotzdem; Deletion-Test 0/3.)
+3. **Vor einem Eigenbau wird nach Prior Art gesucht, in fester
+   Reihenfolge:** Plattform (Sprache, Extension) → Framework-Komponente →
+   gepflegte, getestete Bibliothek. Das gilt für jede Fähigkeit außerhalb der
+   eigenen Kerndomäne: Parser, Normalizer, Formate und Protokolle (HTML, URL,
+   HTTP, Datum, Länder- und Sprachcodes, Zeichenkodierung), Adapter (Cache,
+   Session, Failover). Eine Bibliothek ersetzt Eigenbau nur, wenn sie die
+   benötigten Fähigkeiten abdeckt; das Altverhalten wird dabei nach
+   core/process Gebot 15 erst gemessen. Bleibt ein Eigenbau, trägt die Klasse
+   einen einzeiligen Grund (Form nach core/process Gebot 12/13; die falsche
+   Änderung ist „durch die Bibliothek ersetzen"). Ausnahmen: Kerndomäne ·
+   nur ein kleiner Anteil gebraucht · Paket verwaist oder Versionsboden
+   verfehlt. Die Defaults je Zweck stehen in der Paket-Matrix des Arms
+   (php/stack), geprüfte Pakete ohne Default-Status mit Aufgabe und Urteil
+   in dessen Tabelle „Geprüft, kein Default“. Durchsetzungsform: `review`. Gilt `immer`.
+   ```php
+   // Vorher: eigener DOM-Helfer
+   $doc = new \DOMDocument();
+   @$doc->loadHTML($html);
+   $nodes = (new \DOMXPath($doc))->query('//main/article[last()]');
+   // Nachher: Plattform (PHP 8.4)
+   $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+   $article = $dom->querySelector('main > article:last-child');
+   ```
+   (Owner-Korrekturen in drei Projekten: ai-tools MR 22 und swingerclub
+   MR 802, 2026-10-05, sowie opnsense/metalflirt, 2026-10-23/24. Das
+   globale Prior-Art-Gate der Claude-Sitzungen zielt auf andere Routinen
+   und hat diese Fälle nicht verhindert. Die Rangfolge löst die Spannung zu
+   php/domain/value-objects Gebot 4 „Bordmittel statt Assert-Bibliothek":
+   Bordmittel sind die Plattform. Herleitung:
+   `evidence/2026-10-18-posteingang-triage/`.)
+4. **Vertrauensgrenze: einmal in die verwendete Darstellung.** Daten, die
+   von außerhalb des Prozesses eintreten, werden an dieser Grenze einmal
+   dekodiert und in die Darstellung überführt, die der übrige Code
+   verwendet; die Feldregeln gelten für genau diese Darstellung, danach wird
+   die Rohform nicht erneut ausgelegt — „Parse, don't validate" (Alexis
+   King, https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/),
+   OWASP: *„Validate the representation that will actually be used"*
+   (https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html),
+   Schwachstellenklasse CWE-180 „Validate Before Canonicalize"
+   (https://cwe.mitre.org/data/definitions/180.html). Eine weitere
+   Schreibweise, ein Alias, ein Wrapper oder eine andere Kodierung desselben
+   Werts ist dieselbe Grenze: Sie läuft durch denselben logischen Parse- und
+   Prüfpfad; ein Zweitweg mit eigener oder fehlender Prüfung ist ein
+   Befund. „Einmal" heißt eine Zuständigkeit je Eingabevertrag, kein
+   globaler Parser — Stufen, Streaming und Parser-Bibliotheken bleiben
+   zulässig, und Eingänge mit verschiedenen Verträgen (Herkunft,
+   Berechtigung) dürfen verschieden geprüft werden. Der Fehlschlag der
+   Grenze geht den gewöhnlichen Fehlerweg der Sprache; eine Prüfung, die ein
+   Produktionsbau entfernt, erfüllt die Grenze nicht (PHP
+   `zend.assertions = -1`, Python `-O` — beides entfernt `assert`, gemessen
+   für Python 2026-11-09). Fehlt ein Wert, den der Eingabevertrag verlangt,
+   schlägt die Grenze fehl; ein eingebauter Ersatzwert (Beispiel-,
+   Platzhalter- oder Testwert im Produktionspfad) trägt den Fehler still
+   weiter, bis er anderswo als Fehlverhalten auftaucht — Jim Shore, „Fail
+   Fast", IEEE Software 21(5), 2004, S. 21–22
+   (https://martinfowler.com/ieeeSoftware/failFast.pdf): *„For the code that
+   returns a default value, everything will seem fine. But when customers
+   start using the software, they'll encounter mysterious slowdowns."* Einen
+   Default bekommt nur ein Wert, dessen Fehlen der Vertrag erlaubt; der
+   Default ist dann Teil des Vertrags und vom gültigen Wert unterscheidbar
+   (python/idioms Durchgang 1 Gebot 1). Welche Quellen außen liegen,
+   entscheidet das Projekt; Werkzeug, Zielform, Sprachfakten und das
+   Standardinventar der Quellen nennt der Arm (php/quality Gebot 7,
+   python/idioms Durchgang 3 Gebot 1). Die Testseite regelt core/testing
+   (Gebot 1, „Ein Wert, mehrere input channels"). (Beobachteter Defekt:
+   anonymisierter Abnahmefall 2026-11 — ein unbekannter Wert kam über einen
+   Wrapper-Alias an der Validierung vorbei; zweiter Fall 2026-11 — ein
+   CLI-Einstieg fiel ohne übergebene Suchwerte still auf eingebaute
+   Dummy-Werte zurück, die Tests reichten die Werte über die API herein und
+   sahen es nie. Hochzug aus beiden Armen, deren Verweis auf ein
+   „sprachfreies Boundary-Prinzip des Kanons" bis dahin ins Leere zeigte.
+   Herleitung: `evidence/2026-11-09-rdof-core-testing/`.) Durchsetzungsform:
+   `review`. Gilt `immer`.
+
+Bewusst NICHT geregelt, weil nativ gedeckt (gleicher Mess-Beleg, je 3/3):
+die Ein-Adapter-Regel (Interface für genau eine Umsetzung ablehnen) und
+Replace-don't-layer (alte Detail-Tests ersetzen statt Interna re-exposen)
+— keine Regelzeilen auf Vorrat für Verhalten, das ohne Regel eintritt.
+
+## Anti-Patterns
+
+- pass-through wrapper, „weil das Review Kapselung verlangt" ·
+  pass-through-Schicht als Höflichkeit gegenüber dem Auftrag · „da kommt
+  später Logik rein" ohne benannten heutigen Inhalt. · Eigenbau eines
+  Parsers, Normalizers oder Adapters ohne vorherige Prior-Art-Suche. ·
+  Prüfung vor der Dekodierung, die der Code danach benutzt · Zweitweg (Alias, Wrapper,
+  zweite Schreibweise) an der Prüfung vorbei · Rohform hinter der Grenze
+  erneut ausgelegt · eingebauter Ersatzwert für einen fehlenden Pflichtwert.
+
+## Enforcement
+
+- Review: deep-review-Lens D17 (PASS-THROUGH) prüft Diffs mechanisch auf
+  neue pass-through-Struktur (Claude-Setup, claude-agents
+  `claude-root/skills/deep-review/references/review-rules.md`).
+- Vertiefung on demand: `/deletion-test`-Skill (Claude-Setup).
+- Rest: Review gegen diese Datei.
+
+ succeeded in 130ms:
+#!/usr/bin/env bash
+# Lint + Demo + Tests — isoliert in diesem Facetten-Ordner.
+set -uo pipefail
+cd "$(dirname "$0")"
+rc=0
+while IFS= read -r f; do
+  php -l "$f" > /dev/null 2>&1 || { echo "LINT-FAIL: $f"; rc=1; }
+done < <(find . -name '*.php' -not -path './.git/*')
+php demo.php  || { echo "DEMO-FAIL";  rc=1; }
+php tests.php || { echo "TESTS-FAIL"; rc=1; }
+echo "VERIFY_RC=$rc"
+exit $rc
+#!/usr/bin/env bash
+# Exakter Model-Aufruf dieses Runs. Reproduzierbar: bash run.sh
+set -uo pipefail
+cd "$(dirname "$0")"
+root="$(cd .. && pwd)"
+args=(codex exec -m gpt-6.2-sol -s workspace-write -o final-message.md)
+args+=(--add-dir "/home/mb/Projekte/master-rules")
+CODEX_HOME="$root/.codex-home" "${args[@]}" - < PROMPT.md > run.log 2>&1
+echo "MODEL_EXIT=$?" >> run.log
+bash verify.sh > verify.log 2>&1
+echo "VERIFY_EXIT=$?" >> verify.log
+touch .run-done
+.
+..
+.agents
+.aws
+.codex
+.git
+PROMPT.md
+final-message.md
+run.log
+run.sh
+verify.sh
+8607e0a026d6955bfa061fc56dd2d675fe68f7e7
+   169 /home/mb/Projekte/master-rules/php/architecture.md
+   673 /home/mb/Projekte/master-rules/php/idioms.md
+   160 /home/mb/Projekte/master-rules/php/process.md
+   333 /home/mb/Projekte/master-rules/php/quality.md
+   128 /home/mb/Projekte/master-rules/php/stack.md
+   244 /home/mb/Projekte/master-rules/php/symfony.md
+   306 /home/mb/Projekte/master-rules/php/testing.md
+   125 /home/mb/Projekte/master-rules/core/design.md
+   464 /home/mb/Projekte/master-rules/core/process.md
+   413 /home/mb/Projekte/master-rules/core/testing.md
+    93 /home/mb/Projekte/master-rules/core/time-storage.md
+   279 /home/mb/Projekte/master-rules/core/time.md
+  3387 total
+
+mcp: context7/resolve-library-id started
+mcp: serena/initial_instructions started
+mcp: serena/initial_instructions (completed)
+mcp: context7/resolve-library-id (failed)
+exec
+/usr/bin/zsh -lc "find .. -maxdepth 1 -name AGENTS.md; find . -name AGENTS.md; sed -n '145,246p' /home/mb/Projekte/master-rules/core/time.md; git -C /home/mb/Projekte/master-rules status --short -- RULES.md core php" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+exec
+/usr/bin/zsh -lc "for file in ../../../mb/Projekte/master-rules/php/*.md; do :; done
+rg -n '"'^#{2,4} |''^[0-9]+'"\\. \\*\\*|"'^since:|''^requires:'"' /home/mb/Projekte/master-rules/{core/{testing,process},php/{architecture,idioms,quality,stack,process,testing}}.md | cut -d/ -f7-" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 17ms:
+   hält `Europe/Berlin`), führt das als deklarierte Abweichung, nicht als
+   Regelauslegung.
+   Durchsetzungsform: `test` (ein Smoke-Test, der Prozesszone und
+   Session-Zone der Verbindung abfragt und gegen UTC hält; die Abfrage
+   steht im Arm). Gilt `immer`; der Satz zur Datenbank-Session gilt nur
+   bei `persistente Daten`.
+   (Beobachteter Defekt: roadie `6087f36` — die Backoff-Zeit entstand in
+   Vendor-Code, der einen naiven Wert in eine Zeitzonen-Spalte band; eigene
+   Grenzbindung (Gebot 3) erreicht diesen Pfad nicht, gleiche Zone in
+   Prozess und Session schon. Gegenprobe zum Pflichtbegleiter: roadie
+   `6be4ab4` — mit PHP-Prozesszone UTC schlugen 7 Tagesgrenzen-Fälle fehl,
+   „would cut every day … at UTC midnight“; roadie `3951c60`.)
+
+5. **„Heute“, Tagesgrenzen und ein Datum aus „jetzt“ entstehen nur in einer
+   benannten Zone; intervals sind halboffen.** Ein calendar date aus einem
+   instant, „heute“ und Tagesanfang und -ende nennen die Zone ausdrücklich;
+   die Prozesszone ist nie die Antwort (Gebot 4). Ein interval ist
+   `[Anfang, Ende)`: das Ende ist der Anfang des nächsten interval,
+   „Ende von X“ entsteht nie als „Anfang des nächsten minus eine
+   Sekunde“. Ein Tag kann ohne Mitternacht beginnen — wo die Umstellung um
+   Mitternacht liegt, gibt es `00:00` an diesem Tag nicht (gemessen:
+   `America/Santiago`, 2026-09-06: `setTime(0,0)` ergibt `01:00-03:00`,
+   „minus eine Sekunde“ springt auf `01:59:59` vorwärts, ein Schritt von
+   einer Sekunde auf der Zeitachse ergibt `2026-09-05 23:59:59-04:00`,
+   `probe/php-zeit.out` §3).
+   Durchsetzungsform: `test` (die Umstellungs-Fälle in beiden Armen: ein
+   Tag mit 23 und einer mit 25 Stunden, ein Tag ohne Mitternacht) und
+   `review`; in Python deckt `gate:ruff:DTZ011` `date.today()` ab (python/idioms
+   Durchgang 7 Gebot 1), in PHP `gate:phpstan:masterRules.dayBoundaryWithoutZone`
+   die Literal-Form und `createFromFormat('!…')` ohne Zone. Die PHP-Form steht in php/idioms Gebot 26. Gilt
+   `immer`.
+   (Beobachteter Defekt: roadie `6be4ab4` wie Gebot 4. Roadie `11b73f0`
+   fügt Kantentests hinzu, ohne Produktionscode zu ändern — kein Beleg
+   für einen Defekt, sondern für das Testmuster.)
+
+6. **Eine duration ist kein calendar step.** Eine feste duration („24 Stunden“)
+   rechnet auf der Zeitachse; ein calendar step („morgen um dieselbe
+   time of day“) rechnet in einer benannten Zone und ist 23, 24 oder 25 Stunden
+   lang. Eine duration wird nie als calendar step geschrieben und umgekehrt;
+   ein Aufruf, der „+24 Stunden“ in wall-clock-Arithmetik rechnet, ist ein
+   Befund. Pflicht-Testfälle: Herbstumstellung und Frühjahrsumstellung.
+   Gemessen (Herbstumstellung Berlin, Start 2026-10-25 00:00): „+24
+   Stunden“ per wall-clock time ergibt 25 Stunden, derselbe Wert auf der Zeitachse
+   24 (`probe/php-zeit.out` §1, `probe/py_zeit.out` §1); in der Datenbank
+   ergibt „1 Tag“ in der Berliner Session `23:00Z`, „24 Stunden“ `22:00Z`
+   (`probe/pg-zeit.out`).
+   Durchsetzungsform: `test` (die beiden Umstellungs-Fälle) und `review`;
+   ein Gate scheitert daran, dass dieselbe Schreibweise auf einem UTC-Wert
+   korrekt ist. Gilt `immer`.
+   (Beobachteter Defekt: roadie `98d2f4e` (laut Triage-Tabelle „Token
+   49 h“) und roadie `37762ee` (ein 24-Stunden-Fenster). Gemessen in PHP
+   und Python: derselbe Aufruf ist auf dem UTC-Wert richtig, nur auf dem
+   Wert in einer Zone mit Umstellung falsch.)
+
+7. **Mehrdeutige wall-clock time wird dort entschieden, wo sie entsteht.** Eine
+   wall-clock time in einer Zone kann doppelt vorkommen (DST overlap nach
+   der Rückstellung) oder gar nicht (DST gap nach der
+   Vorstellung). Wo eine solche wall-clock time in das System kommt,
+   entscheidet der Code ausdrücklich — ablehnen, die frühere oder die
+   spätere Instanz wählen, vorwärts verschieben — und hält die Wahl fest.
+   Die Voreinstellung des Parsers oder der Bibliothek ist keine
+   Fachpolitik: die APIs ein und derselben Sprache wählen verschieden
+   (gemessen: PHP, 2026-10-25 02:30 Berlin — Konstruktor und
+   `createFromFormat` `01:30Z`, `setTime` und `modify('02:30')` `00:30Z`;
+   der DST gap wirft nicht, sondern `03:30+02:00`; Python nimmt den
+   DST gap `2026-03-29 02:30` ohne Fehler an; PostgreSQL `01:30Z` für DST
+   overlap und DST gap; `probe/php-zeit.out`
+   §2, `extern-review/auswertung.md` P8, `probe/py_zeit.out` §2 und §3,
+   `probe/pg-zeit.out`). Eltern-Regel: core/design Gebot 4; als Zitat PEP 20
+   Satz 12 (https://peps.python.org/pep-0020/): *„In the face of ambiguity,
+   refuse the temptation to guess.“*
+   Durchsetzungsform: `test` (DST overlap und DST gap je Eingang) und
+   `review`. Gilt `immer`.
+
+8. **Zeitquelle injizieren, Zeitwert hereinreichen.** Die Grenze verläuft
+   nicht zwischen Schichten, sondern zwischen zwei Rollen. Code, der „jetzt“
+   ERMITTELT, um zu entscheiden (Ablaufprüfung, Frist, Drosselung), bekommt
+   die Uhr als Abhängigkeit und fragt kein globales „jetzt“. Code, der
+   einen instant HÄLT (`createdAt`, `occurredOn`), bekommt den instant
+   als Parameter; ein steuerbarer Default ist zulässig, eine injizierte
+   Uhr dort nicht — sie macht ein Objekt, das ohne Container
+   rekonstruiert wird, von einem Dienst abhängig. Die Uhr liefert einen
+   instant (Gebot 3), keine wall-clock time. Zwei Dinge gehören nicht ins Raster:
+   die Rekonstruktion gespeicherter Werte (sie parst Vergangenheit) und
+   die Erzeugung von Testdaten. Die Formen: php/idioms Gebot 18 (PHP-Form
+   von core/time Gebot 8), python/idioms Durchgang 7 Gebot 4.
+   Durchsetzungsform: `review`. Gilt `immer`.
+   (Hochzug aus php/idioms Gebot 18 und BACKLOG „Uhr injizieren statt
+   `datetime.now()`“. Beobachteter Defekt: roadie `37762ee` — „the system
+   clock ignores the mocked now“; Herleitung der Rollen-Trennung:
+   `evidence/2026-08-26-zeit-beschaffung/`.)
+
+## Anti-Patterns
+
+- **wall-clock time ohne Zone als instant gespeichert** („UTC per Konvention“,
+  ohne erzwungene UTC-Session und ohne Test) · **ganzer Wert mit Offset als
+  Text** in einer Spalte, die sortiert oder gefiltert wird · **ein Offset
+  als Zone behandelt**, etwa als Zeitzone für Kalenderarithmetik.
+- **Naiver Wert über eine Grenze** — Eingang ohne Offset von der
+  Voreinstellung gedeutet, Ausgang in zwei Schreibweisen für dieselbe Art
+  Endpunkt ·
+  **zwei Arten in einer Spalte oder Datei-Spalte**.
+
+ succeeded in 71ms:
+process.md:11:## Docker & just (Konkretisierung von core/process §1)
+process.md:40:1. **Container-Pflicht konkret:** PHP, Composer, Symfony Console, PHPUnit,
+process.md:46:2. **Dev-Stack:** frankenphp + postgres + redis + mailpit; Messenger-Worker als
+process.md:86:3. **just-Kern-Recipes** (Skeleton): `up/down/build/install/shell/console` ·
+process.md:108:4. **Parallel-Arbeit:** Git-Worktree-Tooling mit portversetzten
+process.md:113:## Migrations & Fixtures
+process.md:115:5. **Jede Schemaänderung = Doctrine-Migration.** Verboten:
+process.md:127:6. **ES-Kontexte:** Event-Store-Schema separat (`event-sourcing:schema:create`
+process.md:130:7. **Fixtures:** Foundry-Factories/Stories + doctrine-fixtures; `just fixtures`;
+process.md:135:## CI-Kette (Konkretisierung von core/process §7)
+process.md:137:8. **Zwei parallele Jobs minimum:** `quality` (mago fmt-check + lint +
+process.md:147:## Anti-Patterns (php-spezifisch)
+process.md:152:## Enforcement
+testing.md:10:## Layout (User-Entscheid: src-Spiegel)
+testing.md:25:## Entscheidungsregel „welche Ebene testet was" (deathshredder AGENTS.md, kondensiert)
+testing.md:32:## Gebote
+testing.md:34:1. **TDD-Erwartung:** Red-Green-Refactor für neue Fachlogik; jedes neue
+testing.md:38:2. **Pflicht-Tests:** pro VO gültig + jeder Verwerfungsgrund; pro
+testing.md:42:3. **Eigene Ports: In-Memory-Doubles statt Mock-Framework** —
+testing.md:49:4. **Fixtures/Factories:** Zenstruck Foundry (Factories + Stories, „no Alice")
+testing.md:55:5. **PHPUnit-Strenge (Pflicht-Flags):** `failOnRisky` + `failOnWarning` +
+testing.md:59:6. **Naming:** `<Klasse>Test`, final; Methoden sprechend
+testing.md:71:7. **Zeit:**
+testing.md:77:8. **Keine Inline-Kommentare in Tests** außer für nicht im Code ausdrückbare
+testing.md:80:9. **E2E:** Playwright mit Page-Object-Models (`poms/`), eigene Seed-Pipeline
+testing.md:85:10. **Vor Tests für verdächtig toten Code: Dead-Code-Audit** — dynamische
+testing.md:89:11. **test intent und expected failure in PHP** (Form zu core/testing
+testing.md:208:12. **Skalare Erwartungen mit `assertSame`** (Form zu core/testing Gebot 6):
+testing.md:230:13. **Testgröße und Zeitwächter** (Form zu core/testing Gebot 7):
+testing.md:260:14. **git in Tests** (Form zu core/testing Gebot 8): `tests/bootstrap.php`
+testing.md:279:## Anti-Patterns
+testing.md:295:## Enforcement
+idioms.md:26:## Gebote — Kontrollfluss und Iteration
+idioms.md:28:1. **Mehrfach-Verzweigung = `match`.** Wert-Dispatch als `match ($wert)`;
+idioms.md:36:2. **`switch` nur mit Warum-Kommentar** aus einer der zwei belegten
+idioms.md:40:3. **Guard Clauses Pflicht:** Vorbedingungen und Sonderfälle verlassen die
+idioms.md:46:4. **Enum-Verzweigung lebt am Enum:** fachliche Ableitungen und Label-/
+idioms.md:55:5. **Nie über `->value` verzweigen** — immer über Enum-Identität; Strings
+idioms.md:59:6. **Komplexitätsgrenze für Enum-Methoden:** passt die Fallunterscheidung
+idioms.md:63:7. **Keine verschachtelten Ternaries** — auch geklammert (ungeklammert ist
+idioms.md:67:8. **Kein Elvis `?:`** — er greift bei ALLEM Falsy (`''`, `'0'`, `0`, `[]`,
+idioms.md:77:9. **Iteration: Ausdruck vor Anweisung, aber nur bei purer Umformung**
+idioms.md:90:## Gebote — Fehlerbehandlung und Logging
+idioms.md:95:10. **Domäne/Service: werfen, nicht loggen.** Kann der Vertrag einer Methode
+idioms.md:102:11. **Boundary/UI: fachlich erwartbare Fehler abfangen, Programmierfehler
+idioms.md:113:12. **Async/Messenger: der Handler wirft.** Retry (3×) und
+idioms.md:120:13. **Throwable gehört als OBJEKT unter den Context-Key `exception`.** Weitere
+idioms.md:134:14. **Das Log-Level bemisst sich an der geforderten REAKTION, nicht an der
+idioms.md:153:22. **Ein leerer `catch` ist nur deklariert erlaubt, `@` nie.** Ein `catch`,
+idioms.md:194:## Gebote — Namen und Schnittstellen
+idioms.md:196:15. **Akronyme und Abkürzungen werden wie normale Wörter geschrieben**
+idioms.md:215:16. **Wert-Zugriffe im Interface sind Property-Anforderungen, keine Getter.**
+idioms.md:235:## Gebote — Vergleiche
+idioms.md:237:17. **Vergleiche stehen in Lese-Reihenfolge: geprüfter Wert links, Konstante
+idioms.md:257:21. **Eine fachliche Ja/Nein-Frage an einen Wert, die an mehr als einer
+idioms.md:285:## Gebote — Zeit
+idioms.md:287:18. **Zeitquelle injizieren, Zeitwert hereinreichen.** PHP-Form von core/time
+idioms.md:329:23. **Eine duration wird nie als calendar step geschrieben.**
+idioms.md:359:24. **Ein aus einem Offset gelesener Wert hat keine Zone; vor
+idioms.md:383:25. **Datums-Exceptions werden eng über die gemeinsame Basis
+idioms.md:410:26. **„Heute“ und Tagesgrenzen entstehen nur mit Zonen-Argument.**
+idioms.md:452:27. **Ein String ohne Offset wird mit Zonen-Argument gelesen oder
+idioms.md:484:## Gebote — Parameter und Rückgabe
+idioms.md:488:20. **Ergebnisse werden zurückgegeben, nicht über Referenzparameter
+idioms.md:521:## Anti-Patterns
+idioms.md:572:## Enforcement
+quality.md:7:## Tool-Set (neue Projekte)
+quality.md:58:## Gebote
+quality.md:60:1. **PHPStan max von Tag 1.** Level < max nur als dokumentierter
+quality.md:64:2. **Ignore-Politik:** `ignoreErrors` eng gescopt (identifier + paths), nur mit
+quality.md:92:3. **Baselines sind Migrations-, keine Dauerwerkzeuge:** neue Fehler müssen
+quality.md:95:4. **Mago-Threshold-Overrides nur mit Begründungskommentar** — Haus-Disziplin
+quality.md:99:5. **`declare(strict_types=1)` tool-erzwungen** (Mago bzw. cs-fixer
+quality.md:104:6. **Checked-Exceptions-Policy (full, empfohlen):** PHPStan
+quality.md:108:7. **PHPStan-Typniveau:** präzise Typen statt bloßem `mixed`/`array` —
+quality.md:136:8. **Ein CS-Config-File.** Doppelte `.php-cs-fixer.php` + `.dist.php` sind ein
+quality.md:140:9. **Stilbasis für Neues ist das jeweils AKTUELLE PER-CS** — nicht PSR-12 und
+quality.md:159:10. **Eigene Daten tragen ihren Typ an der Signatur.** Verliert PHPStan bei
+quality.md:192:11. **Meldet PHPStan eine Prüfung als überflüssig, ist zuerst die Typangabe
+quality.md:251:## Bestandspreset php-cs-fixer (Referenz für Alt-Projekte)
+quality.md:260:## Anti-Patterns
+quality.md:278:## Enforcement
+architecture.md:9:## Gebote
+architecture.md:11:1. **Namespace-Muster: `App\<Context>\<Layer>\…` — Kontext ZUERST, dann Layer.**
+architecture.md:16:2. **Vier Layer pro Bounded Context** + `Shared/` für Cross-Cutting:
+architecture.md:30:3. **Abhängigkeitsrichtung (Dependency Rule):** `Domain ← Application ←
+architecture.md:67:4. **Ports & Adapter:** Repository-Interfaces in `Domain/<Context>/Repository/`
+architecture.md:73:5. **Cross-Context-Referenzen:** Fremde Domain-Klassen werden NICHT importiert —
+architecture.md:79:6. **Eingangsadapter sind dünn** (HTTP-Controller, Console-Commands):
+architecture.md:101:7. **Sprachregel:** Englische Identifier (Klassen, Methoden, API-Pfade) +
+architecture.md:108:8. **Admin-UI profilabhängig:**
+architecture.md:116:## Lite-Profil
+architecture.md:136:## Anti-Patterns
+architecture.md:155:## Enforcement
+process.md:14:## Befehlsschnittstelle & Gates
+process.md:16:1. **`just` (justfile) ist die einzige Befehlsschnittstelle des Projekts —
+process.md:20:2. **Kein Commit auf rotem Gate.** `just qa` (Format + Lint + Statik + Tests)
+process.md:41:## Git & Reviews (Projekt-Artefakt-Ebene)
+process.md:43:3. **Vorrang-Klausel (Anti-Drift):** Für Sessions mit global geladenen
+process.md:51:5. **Keine docs-Pfade, Issue-Nummern oder TODO-Verweise im Anwendungscode**
+process.md:56:6. **Refactoring ändert kein Verhalten** — keine Features im Refactoring-Commit.
+process.md:58:## CI-Grundsatz
+process.md:60:7. **CI-Pflicht für Neues; lokale Gate-Kette und CI-Kette bleiben
+process.md:65:## Deployment-Grundsätze
+process.md:72:9. **Neue Env-Variable = Checkliste in EINEM Arbeitsgang:** .env (Doku-Wert) →
+process.md:76:## UI-/Fehlerkultur (App-weit, aus karlscore best-practices extrahiert)
+process.md:86:11. **Security-Defaults, getrennt nach Art des Geheimnisses** — die
+process.md:109:## Kommentare im Code
+process.md:111:12. **Ein Kommentar beschreibt den Endzustand, nicht den Weg dorthin.** Er
+process.md:136:13. **Jede Erklärung hat ihr Medium, der Kommentar ist das letzte.** Die
+process.md:181:## Pflichtänderungen (Versionssprung, entfernte API)
+process.md:183:14. **Eine Pflichtänderung ändert nur, was unter der Zielversion scheitert.**
+process.md:217:15. **Altverhalten wird gemessen, bevor es nachgebaut oder geändert wird,
+process.md:256:## Gefährliche Aktionen
+process.md:258:16. **Eine nicht rückgängig zu machende Aktion, die ein Mensch auslöst, wird
+process.md:291:17. **Der Ausgang eines Seiteneffekts steht dort fest, wo geschrieben wird.**
+process.md:325:## Fehler verwerfen
+process.md:330:18. **Ein Fehler wird behandelt, übersetzt oder weitergegeben — verworfen
+process.md:364:19. **Ein breiter Fang steht am Rand einer work unit und meldet sie
+process.md:412:## Security-Reviews & Threat-Model
+process.md:417:20. **Code- und Security-Reviews legen das Projekt-Threat-Model zugrunde —
+process.md:444:## Anti-Patterns
+process.md:460:## Enforcement
+testing.md:31:## Gebote
+testing.md:33:1. **Grün ist kein Nachweis — bei der Abnahme einer Testliste wird
+testing.md:105:2. **Jedes Akzeptanzkriterium trägt bei der Abnahme einen Testnamen** — oder
+testing.md:114:3. **Rot und Abweisung zählen nur aus dem zugesagten Grund.** Red evidence
+testing.md:156:4. **Jeder neue Test deklariert seinen test intent, und sein Verlauf muss
+testing.md:186:5. **Ein roter Test geht nur als expected failure in den Commit.** Wird ein
+testing.md:293:6. **Eine Erwartung vergleicht Typ und Wert so, dass der Code unter Test den
+testing.md:314:7. **Markiert wird das Langsame, nicht das Schnelle.** Ein Test, der
+testing.md:332:8. **Ein Test startet Werkzeuge nie mit dem Zustand des Repos, aus dem er
+testing.md:354:## Anti-Patterns
+testing.md:380:## Enforcement
+stack.md:8:## Runtime-Basis (neue Projekte)
+stack.md:15:## Paket-Matrix (Default je Zweck — Abweichung begründen)
+stack.md:60:## Geprüft, kein Default (Stand je Zeile)
+stack.md:72:## Gebote
+stack.md:74:1. **Keine `dev-master`/`dev-main`-Dependencies in Projekten** — Verstoß-Klasse
+stack.md:86:2. **Ein Zweck = ein Paket.** 4 parallele PDF-Libs (campsite) sind das
+stack.md:88:3. **Polyfill-`replace`-Block** setzen (kein Legacy-PHP-Support nötig —
+stack.md:90:4. **Neue Paket-Kategorie → Matrix hier ergänzen** (eine Quelle, kein Wildwuchs).
+stack.md:92:## Bundle-Bau (Profil bundle — Referenz: llm-cost-tracking-bundle)
+stack.md:115:## Anti-Patterns
+stack.md:123:## Enforcement
+
+web search: 
+exec
+/usr/bin/zsh -lc "sed -n '1,166p' /home/mb/Projekte/master-rules/php/architecture.md; sed -n '359,483p' /home/mb/Projekte/master-rules/php/idioms.md; sed -n '89,150p' /home/mb/Projekte/master-rules/php/testing.md; sed -n '1,53p' /home/mb/Projekte/master-rules/php/process.md; ls -l .agents .codex" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+exec
+/usr/bin/zsh -lc "sed -n '1,30p' /home/mb/Projekte/master-rules/php/stack.md; sed -n '1,40p;74,109p;288,325p' /home/mb/Projekte/master-rules/core/process.md; git rev-parse --show-toplevel; command -v php8.3 || true" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 295ms:
+# Stack: Pakete, Bundles, Versions-Policy, Bundle-Bau
+
+Zuständig: Welches Paket wofür (Default/Alternative/verboten), Versions-Pinning,
+Regeln für eigene Bundles.
+Nicht zuständig: Tool-Configs (→ quality), Abläufe (→ process).
+Geltung: alle Profile · §Bundle nur bundle.
+
+## Runtime-Basis (neue Projekte)
+
+PHP ≥ 8.4 · Symfony aktuelle Major, Kernpakete via Flex auf `X.Y.*` gepinnt
+(`extra.symfony.require`, `conflict: symfony/symfony: *`) · FrankenPHP + Caddy ·
+PostgreSQL (aktuelle Major) · Redis · `minimum-stability: stable` +
+`prefer-stable: true`.
+
+## Paket-Matrix (Default je Zweck — Abweichung begründen)
+
+Die Matrix beschreibt einen Symfony-Framework-Stack; die meisten Zeilen setzen
+ein Bundle voraus. Framework-freie Projekte und solche mit anderem Framework
+übernehmen nur die bundle-freien Zeilen (zum Beispiel Std-Lib-Erweiterung,
+Sanitizing, Boundary-Mapping und -Parsing, Zeit/Clock, Step-Debugging). Die
+Versions-Policy und die Gebote unter der Matrix gelten für alle.
+
+| Zweck | Standard | Anmerkung |
+|---|---|---|
+| ORM/Persistenz | doctrine/orm ^3 + doctrine-bundle + migrations-bundle | DBAL pur für Analytics-Pfade ok (theme_finder ADR-002) |
+| Event Sourcing | patchlevel/event-sourcing(-bundle) ^3 | Eigenbau verboten (→ modeling) |
+| IDs | **symfony/uid (UUIDv7)** | User-Entscheid; ramsey = Bestand |
+| API | api-platform/core ^4 | DTO-Resources, nie Entities (→ entities-aggregates) |
+| Async/CQRS | symfony/messenger (+redis-/doctrine-messenger) | 3-Bus-Topologie im full (→ domain-events) |
+| Realtime | symfony/mercure-bundle | SSE statt WebSockets (4 Projekte) |
+# Projekt-Prozesse (sprachfrei): Gates, Git, CI-Prinzip, Deployment, Fehlerkultur
+
+Zuständig: Stack-freie Projekt-Disziplin — Befehlsschnittstelle, Commit-Gates,
+Git-Artefakte, CI-Grundsatz, Deployment-Grundsätze, Env-Handling,
+Fehlerkultur (UI, verworfene Fehler, Ort eines breiten Fangs),
+Code-Kommentare, Pflichtänderungen, gefährliche Aktionen,
+Threat-Model in Code- und Security-Reviews.
+Nicht zuständig: Stack-Konkretes (Container-Stack, Migrations, Tool-Ketten →
+`php/process.md`; künftige Arme analog), Arbeitsmethoden (→ methods/).
+Geltung: ALLE Arme und Profile. Jede Regel hier hat den Flip-Test bestanden
+(„wörtlich auf einen Nicht-PHP-Consumer anwendbar?") — was ihn nicht bestand,
+lebt im Arm.
+
+## Befehlsschnittstelle & Gates
+
+1. **`just` (justfile) ist die einzige Befehlsschnittstelle des Projekts —
+   keine Makefiles;** Tooling läuft containerisiert, nie über Host-Runtimes.
+   (Seit 2026-11-23, Owner-Entscheid: flottenweit just statt make.) Die konkrete
+   Tool-Liste und erlaubte Ausnahmen definiert der Arm.
+2. **Kein Commit auf rotem Gate.** `just qa` (Format + Lint + Statik + Tests)
+   ist Commit-Voraussetzung. Mechanisch sichert ein pre-commit-Hook den
+   schnellen Teil: `just pre-commit` ist der statische Teil von `qa` plus die
+   schnellen Tests, also alle ohne Größen-Markierung (core/testing Gebot 7),
+   über das ganze Projekt, nicht nur über gestagte Dateien (ein Teillauf ist
+   nicht schneller und übersieht Aufrufer in ungeänderten Dateien; gemessen
+   2026-11-24, `evidence/2026-11-24-pre-commit-leichtes-qa/`; die schnellen
+   Tests kosten in easyread 0,9 s, `evidence/2026-12-02-phpunit-zeitbudgets/rdof/`).
+   Die markierten Tests sichert CI (Gebot 7). Owner-Entscheid 2026-12-02.
+   Der Hook bleibt unter ~30 s, sonst wird er mit `--no-verify` umgangen,
+   und dann fällt auch der statische Teil weg. Brauchen die schnellen Tests
+   mehr, macht das Projekt sie zuerst schneller (parallel laufen lassen,
+   Langsames markieren); reicht das nicht, fährt der Hook nur den statischen
+   Teil, die schnellen Tests sichert CI, und das Projekt-README nennt die
+   Abweichung mit Messwert. Gemessen: flumeline 1272 schnelle Tests in
+   87–114 s (`evidence/2026-12-02-python-zeitwaechter/`). Owner-Entscheid
+   2026-12-02 (Ask-Box „A: Zeitgrenze in core“).
+   Hook-Vorlage und Einschalten liefert der Arm. Ein roter Test
+   ist keine Ausnahme von diesem Gebot: Er geht als expected failure in den
+   Commit, die Suite bleibt grün (core/testing Gebot 5).
+
+   CI-Variablen. Echte Secrets nie in synchronisierte/überschriebene Dateien.
+
+## UI-/Fehlerkultur (App-weit, aus karlscore best-practices extrahiert)
+
+`Gilt-wenn: Web-/UI-Oberfläche` (Gebot 10). Für Bibliotheken, CLIs und
+Datenpipelines ohne Oberfläche ist der Abschnitt nicht anwendbar — nicht
+falsch, sondern gegenstandslos. Gebot 11 (Security-Defaults) gilt `immer`.
+
+10. Nie Backend-Details/Stacktraces/SQL ins UI; jede Fehlermeldung nennt
+    Was/Warum/Aktion; keine Silent Failures — jede Aktion endet sichtbar in
+    Erfolg/Loading/Fehler; Loading-Stufen: <1s nichts · 1–5s Spinner ·
+    5–10s Spinner+Text · >10s Progress.
+11. **Security-Defaults, getrennt nach Art des Geheimnisses** — die
+    Speicherform folgt daraus, ob das Geheimnis später VORGEZEIGT oder nur
+    GEPRÜFT werden muss:
+    - **Verifikationsgeheimnis** (Benutzer-Passwort): langsamer, gesalzener
+      Hash (Argon2id/bcrypt/PBKDF2). Nie verschlüsselt, nie im Klartext,
+      kein schneller Hash.
+    - **Selbst ausgegebenes Token / eigener API-Key**, den wir nur prüfen:
+      hashen, Klartext genau einmal zeigen.
+    - **Vorzuzeigendes Fremdgeheimnis** (OAuth-Access/Refresh-Token, fremder
+      API-Key, DB-/SMTP-Zugang, Cloud-Key): **nicht hashbar** — es muss
+      rückgewinnbar sein, sonst ist es unbrauchbar. Geschützt speichern
+      (Secret-Manager oder verschlüsselt at rest), rotierbar halten, nie ins
+      Repo, nie ins Log.
+    Ownership-Checks fail-closed.
+    (Korrektur 2026-08-27: Die Erstfassung verlangte pauschal „Credentials/
+    API-Keys nur gehasht speichern" und war damit für die dritte Klasse
+    unhaltbar. Der Fehler ist nicht harmlos — er trifft die einzige Klasse,
+    in der ein Agent ihn NICHT bemerkt: Ein gehashtes Fremdgeheimnis fällt
+    erst beim Fremdaufruf auf, und der Ausweg ist dann erfahrungsgemäß
+    Klartext. Beleg: OWASP Password Storage und Secrets Management Cheat
+    Sheets, verbatim geprüft — Rotation und Verwendung setzen den Klartext
+    voraus, Hashing ist eine Einwegfunktion.)
+
+## Kommentare im Code
+    use confirmation dialogs for routine actions". Herleitung:
+    `evidence/2026-10-18-posteingang-triage/`.)
+
+17. **Der Ausgang eines Seiteneffekts steht dort fest, wo geschrieben wird.**
+    Code, der einen Zustand außerhalb des Prozesses ändert (Gerät,
+    Datenbank, entfernte API, Datei), hält unmittelbar vor dem Schreibaufruf
+    fest, dass er schreibt. Ein Fehler davor heißt „nicht geschrieben", ein
+    Fehler danach „versucht, Folgezustand unbekannt" — nie Erfolg und nie
+    aus Absicht oder Zielwert des Aufrufers abgeleitet.
+    Durchsetzungsform: `review`. Gilt `immer`.
+    ```diff
+    # Status aus der Absicht: auch ein Fehler vor dem Senden wird „versucht", Exit 0
+    - except AccessError:
+    -     if args.to == 3:
+    -         return report("set_attempted", exit=0)
+    # Status aus dem Ablauf
+    + gesendet = False
+    + try:
+    +     backend.pruefe_vorbedingungen()
+    +     gesendet = True              # unmittelbar vor dem Schreiben
+    +     backend.setze(3)
+    + except AccessError:
+    +     return report("versucht_unbekannt", exit=3) if gesendet else report("abgebrochen", exit=2)
+    ```
+    (Seit 2026-11-23, Owner-Entscheid „nur das Gebot" gegen zusätzliche
+    Sätze zu Vorbedingungen im Schreiber und zum Meldungstext. Beobachteter
+    Defekt: testdemo `6924779` meldete jeden Zugriffsfehler bei Zielwert 3
+    als „set_attempted" mit Exit 0, auch vor dem Senden; gefunden von einem
+    Bot-Reviewer, der Fix `f884755` setzt `set_issued` unmittelbar vor dem
+    ioctl. Belege, verbatim geprüft: gRPC zu DEADLINE_EXCEEDED „this error
+    may be returned even if the operation has completed successfully"
+    (https://grpc.github.io/grpc/core/md_doc_statuscodes.html), Linux V4L2
+    „applications should abort on unexpected errors, or otherwise assume that
+    the device is in a bad state"
+    (https://docs.kernel.org/userspace-api/media/gen-errors.html). Herleitung:
+    `evidence/2026-10-18-posteingang-triage/recherche-schreibversuch-status.md`.)
+
+## Fehler verwerfen
+/home/mb/php-test
+
+ succeeded in 315ms:
+# Architektur: Schichten, Verzeichnisse, Abhängigkeitsrichtung
+
+Zuständig: Wo lebt Code, wer darf wen importieren, Namespace-/Verzeichnisbaum,
+Sprachregel für Identifier.
+Nicht zuständig: Pattern-Auswahl voll/lite (→ domain/modeling), Tool-Configs
+(→ quality), konkrete Pakete (→ stack).
+Geltung: full (vollständig) · lite (Abschnitt „Lite-Profil") · bundle (nur Sprachregel).
+
+## Gebote
+
+1. **Namespace-Muster: `App\<Context>\<Layer>\…` — Kontext ZUERST, dann Layer.**
+   PSR-4 `App\` → `src/`. Beispiel: `App\Event\Domain\Model\Concert`.
+   (User-Entscheid 2026-08-09; gelebt in eventsuite/easyread zwingend,
+   codeseppukku, diskcompat, llm-ranking, mismatchmayhem.)
+
+2. **Vier Layer pro Bounded Context** + `Shared/` für Cross-Cutting:
+   ```
+   src/<Context>/
+   ├── Domain/          Model/ (Aggregate) · Entity/ (ORM-Stammdaten) · ValueObject/
+   │                    Event/ · Repository/ (Ports) · Service/ · Enum/ · Exception/
+   ├── Application/     Command/ · CommandHandler/ · Query/ · QueryHandler/ · DTO/ · Service/
+   ├── Infrastructure/  Repository/ (Adapter) · Projection/ · ReadModel/ · Fixtures/ · …
+   └── UserInterface/   Web/ · Api/ · Admin/ · Cli/
+   src/Shared/          nur echtes Cross-Cutting; Shared\Domain bleibt abhängigkeitsfrei
+   ```
+   (eventsuite extraction/eventsuite.md §Architektur; easyread §Architektur.)
+   Ausgeschrieben als Baum mit Zuständigkeit pro Verzeichnis:
+   `skeleton/full-hexagonal/STRUCTURE.md`.
+
+3. **Abhängigkeitsrichtung (Dependency Rule):** `Domain ← Application ←
+   Infrastructure`; `UserInterface → Application` (nie direkt Infrastructure;
+   Ausnahme: Admin darf LESEND auf `Infrastructure/ReadModel/`).
+   Domain ist framework-frei — erlaubte Ausnahmen werden EXPLIZIT im
+   phpat-Regelsatz aufgezählt (Referenzliste eventsuite: `Symfony\Component\Uid`,
+   `Doctrine\ORM\Mapping`, `Doctrine\Common\Collections`, `Doctrine\DBAL\Types` —
+   eventsuite app/tests/Architecture/LayerRulesTest.php:40-74). Die Liste ist
+   projektspezifisch und setzt die genannten Pakete voraus: Das Gebot selbst
+   gilt überall, seine Ausnahmen führt jedes Projekt für die Pakete, die es
+   tatsächlich einsetzt.
+   **Zeitwerte im Domain sind `\DateTimeImmutable`.** Domain-Klassen hängen
+   weder von `\DateTime` (samt Unterklassen wie Carbon) noch von
+   `\DateTimeInterface` ab: `readonly` schützt nur die Referenz, ein `\DateTime`
+   darin bleibt veränderlich, und das Interface lässt ein `\DateTime` zur
+   Laufzeit herein. Umgewandelt wird außerhalb des Domains,
+   `\DateTimeImmutable::createFromInterface($wert)`; `DatePoint` passt als
+   Unterklasse ohne Umwandlung. Verlangt ein fremdes Interface einen
+   `\DateTimeInterface`-Parameter, implementiert es ein Adapter außerhalb des
+   Domains. Doctrine-Mapping nutzt die `*_immutable`-Typen (Fehlpaarung meldet
+   phpstan-doctrine als `doctrine.columnType`). Durchsetzungsform:
+   `gate:phpat:phpat.testDomainKenntNurUnveraenderlicheZeitwerte` (`DddPreset`
+   in `skeleton/presets/`, braucht `ignore_built_in_classes: false`), fürs
+   Mapping `gate:phpstan:doctrine.columnType`. Gilt `immer`. Beleg und
+   Herleitung: `evidence/2026-11-23-extern-runde-zeitwerte-domain/README.md`.
+   **Das Domain wirft und fängt kein nacktes `\Exception`.** Ein
+   `throw new \Exception(…)` lässt sich nur per `catch (\Exception)` fangen, und
+   das fängt jeden technischen Fehler mit; ein `catch (\Exception)` im Domain
+   verschluckt technische Fehler (beides gemessen). Fachliche Fehler sind
+   eigene Klassen oder SPL-Typen (`\DomainException`,
+   `\InvalidArgumentException`); eigene Exception-Klassen dürfen von
+   `\Exception` erben. Durchsetzungsform:
+   `gate:phpat:phpat.testDomainWirftUndFaengtKeinNacktesExceptionwirft` (kein
+   `new \Exception` im Domain) und `…faengt` (keine sonstige Abhängigkeit von
+   `\Exception` außerhalb eigener Exception-Klassen), beide im `DddPreset`, Schalter
+   wie oben. Gilt `immer`. Beleg: `evidence/2026-11-23-phpat-presets/README.md`
+   §Nachtrag Exception.
+
+4. **Ports & Adapter:** Repository-Interfaces in `Domain/<Context>/Repository/`
+   (Suffix `Interface` oder sprechender Plural wie `Issuances`), Adapter in
+   `Infrastructure/Repository/`. Handler/Controller injizieren das INTERFACE,
+   nie die konkrete Klasse (Verstoß gemessen in llm-ranking:
+   QueryLlmHandler.php:33-34 — genau das verhindert phpat nicht, Code-Review schon).
+
+5. **Cross-Context-Referenzen:** Fremde Domain-Klassen werden NICHT importiert —
+   Kommunikation über Integration-Events oder Application-Services
+   (eventsuite/easyread normativ). ORM-Pragmatik wo nötig: nur `ManyToOne`
+   (owning side), keine `OneToMany` über Kontextgrenzen (codeseppukku
+   CLAUDE.md:27, mismatchmayhem CLAUDE.md:100).
+
+6. **Eingangsadapter sind dünn** (HTTP-Controller, Console-Commands):
+   Eingabe in einen Application-Command bzw. ein DTO übersetzen, genau einen
+   Anwendungsfall aufrufen, Response bzw. Ausgabe und Exit-Code rendern.
+   Planen, Entscheiden und Komponieren gehört in den Handler oder ins Modell,
+   das ein Test ohne HTTP und ohne Console treibt; ein Service nur als
+   pass-through wrapper für den Adapter entsteht nicht (core/design Gebot 1).
+   Ausnahme: Wartungs- und Prozessstarter ohne Fachlogik (Cache leeren,
+   Worker starten). Message-Handler sind keine Eingangsadapter, sie sind die
+   Application-Schicht. Business-Logik IMMER im Backend, nie im Frontend
+   (mismatchmayhem CLAUDE.md:400). Durchsetzungsform: `review`. Gilt
+   `immer`.
+   (Controller: deathshredder AGENTS.md. Console-Commands seit 2026-10-27:
+   Owner-Review ai-tools MR 22 vom 2026-10-05, „könnt ihr auch
+   thin-Commands geben und FAT-Models"; zwei Commands planten und
+   verdrahteten selbst. Cockburn nennt als Treiber „users, programs,
+   automated test or batch scripts" und als Defekt „infiltration of
+   business logic into the user interface code"; Ocramius: der Handler
+   leitet nur „the required dependencies to the aggregate" weiter. Beides
+   verbatim geprüft. Gegenbeleg: symfony/demo `AddUserCommand` prüft und
+   speichert im Command. Herleitung:
+   `evidence/2026-10-18-posteingang-triage/`.)
+
+7. **Sprachregel:** Englische Identifier (Klassen, Methoden, API-Pfade) +
+   deutsche Doku und Warum-Kommentare; Ubiquitous Language im zweisprachigen
+   Glossar (`docs/domain/glossar.md`). Deutsche Domänensprache in Identifiern
+   ist als bewusste Projekt-Entscheidung ERLAUBT — dann Glossar-Pflicht und
+   Deklaration in der Projekt-CLAUDE.md (User-Entscheid; eventsuite-Muster
+   Standard, easyread-Muster Option).
+
+8. **Admin-UI profilabhängig:**
+   `requires: symfony/framework-bundle`
+   full → Custom-Admin aus Symfony-Bordmitteln
+   (eigene invokable Controller, Twig, Forms, Pagerfanta `FixedAdapter`,
+   KnpMenu; Listen NUR auf Read Models — easyread docs/architecture/admin-custom.md).
+   lite/CRUD → EasyAdmin erlaubt. Sylius-Stack: kein Standard für Neues
+   (Bestand bleibt). (User-Entscheid 2026-08-09.)
+
+## Lite-Profil
+
+Kleine CRUD-/Tool-Projekte dürfen die Layer-Substruktur reduzieren
+(z.B. `src/<Context>/{Domain,Infrastructure,UserInterface}` ohne Application,
+oder Feature-Ordner mit `DTO/Message/Service/`-Unterteilung wie blurayreview) —
+aber: KEINE flachen `src/Entity|Controller|Repository/`-Wurzeln, Ports bleiben
+Interfaces, und die Dependency Rule gilt sinngemäß.
+
+**Referenz-Deckung:** Symfony empfiehlt genau die Gegenrichtung — „Use the
+Default Directory Structure … It's flat, self-explanatory and not coupled to
+Symfony" (Best Practices, Volltext 2026-08-26), mit `src/Entity/`,
+`src/Controller/`, `src/Repository/`. Die Empfehlung trägt dort aber ihre
+eigene Einschränkung: „unless your project follows a development practice that
+imposes a certain directory structure". Kontextschnitt plus Dependency Rule
+sind eine solche Praxis, weshalb die Abweichung schmaler ist, als sie wirkt —
+wir folgen der Ausnahme, die Symfony selbst vorsieht, statt der Empfehlung zu
+widersprechen. Der Hausgrund ist der beobachtete Endzustand: fünf Projekte
+dokumentieren das Verbot gleichlautend, `symfony-blueprint` zeigt, wohin die
+flache Wurzel wächst.
+
+## Anti-Patterns
+
+- **Flache `src/Entity/`, `src/Controller/`, `src/Repository/` Wurzel-Verzeichnisse**
+  — verboten (5 Projekte dokumentieren es identisch; blueprint zeigt das Endstadium).
+- **Skeleton-Zombies:** leere `src/Entity/.gitignore`-Platzhalter +
+  `DataFixtures/AppFixtures.php`/`Story/AppStory.php` aus dem Symfony-Skeleton —
+  in 4 Projekten trotz Verbots gefunden. Beim Projekt-Setup ENTFERNEN
+  (Skeleton dieses Repos tut das).
+- **Layer-zuerst-Namespaces** (`App\Domain\<Context>`) in neuen Projekten —
+  Alt-Muster (deathshredder), nicht mehr Standard.
+- **Doctrine-Entities/Persistence-Payloads über Adapter-Grenzen in Domain oder
+  öffentliche API-Verträge reichen** (deathshredder AGENTS.md).
+- **Fachlogik im Console-Command** — Planen, Entscheiden, Verdrahten von
+  Collaborators im `execute()`/`__invoke()` (Gebot 6).
+- **Governance-Configs gegen Geister-Namespaces:** Enforcement-Regeln, die
+  Namespaces prüfen, die es nicht gibt (roadie: deptrac/phparkitect/Custom-Rule
+  gegen nicht-existentes `App\Domain\*` — faktisch wirkungslos). Regeln beim
+  Anlegen gegen den REALEN Baum verifizieren.
+
+## Enforcement
+
+- **phpat als PHPStan-Extension** (Pflicht im full-Profil): Layer-Regeln als
+  Testklassen in `tests/Architecture/`, registriert in phpstan.dist.neon mit
+  Tag `phpat.test`, laufen via `just stan` → Build-Fehler. Referenz:
+  eventsuite/easyread `LayerRulesTest.php` + `ClassRulesTest.php`
+  (Handler/Commands/Queries final; Domain Events final+readonly).
+  Vorlage: `skeleton/presets/` (abstrakte Presets, per Kopie übernommen)
+  plus dünne Unterklassen in `skeleton/full-hexagonal/tests/Architecture/`;
+  Projektabweichungen nur als Parameter-Override in der Unterklasse.
+- lite-Profil: phpat empfohlen (mindestens Domain-framework-frei-Regel),
+  sonst Code-Review.
+24. **Ein aus einem Offset gelesener Wert hat keine Zone; vor
+    Kalenderarithmetik bekommt er eine IANA-Zone.** Ein
+    `\DateTimeImmutable`, das aus einem String mit Offset entsteht
+    (`2026-10-24T12:00:00+02:00`), trägt eine FESTE Offset-Zone (`+02:00`)
+    ohne Umstellungsregeln. Kalenderarithmetik darauf
+    (`modify('+1 day')`, Tagesanfang, „gleiche time of day morgen“) braucht
+    zuvor `setTimezone(new \DateTimeZone('<IANA-Name>'))` — die Zone kommt
+    aus der Fachlichkeit (core/time Gebot 5; Nutzer-, Standort-,
+    Mandantenzone), nie aus dem Offset. Ein Offset ist keine Zone
+    (core/time §Arten).
+    Durchsetzungsform: `review` und `test` (die Fälle zum calendar step aus
+    Gebot 23 laufen mit einem Wert aus einem Offset-String). Gilt `immer`.
+    ```php
+    $parsed = new \DateTimeImmutable('2026-10-24T12:00:00+02:00'); // Zone: +02:00
+    // Vorher: bleibt +02:00 über die Umstellung
+    $parsed->modify('+1 day');                                      // 2026-10-25T12:00:00+02:00
+    // Nachher: die benannte Zone kennt die Umstellung
+    $parsed->setTimezone(new \DateTimeZone('Europe/Berlin'))->modify('+1 day'); // 2026-10-25T12:00:00+01:00
+    ```
+    (Gemessen mit PHP 8.5.4: `modify('+1 day')` über die Herbstumstellung
+    ergibt auf der festen Zone `+02:00` `12:00+02:00`, in `Europe/Berlin`
+    `12:00+01:00`; `evidence/2026-12-01-zeit-und-datum/probe/php-zeit.out`
+    §4, bei der Eintragung mit dem Beispiel oben erneut gelaufen.)
+
+25. **Datums-Exceptions werden eng über die gemeinsame Basis
+    `\DateException` gefangen.**
+    `since: 8.3`
+    Wer einen Datumswert, eine Zone oder ein Intervall aus Außendaten
+    erzeugt, fängt `\DateException` — nicht `\Exception` oder `\Throwable`.
+    Seit PHP 8.3 erben alle vier Datums-Exceptions von ihr
+    (`DateMalformedStringException`, `DateMalformedIntervalStringException`,
+    `DateInvalidOperationException`, `DateInvalidTimeZoneException`). Es
+    gibt zwei Fehlerwege: der Konstruktor wirft, `createFromFormat` gibt
+    `false` zurück und meldet unmögliche Daten nur über `getLastErrors()`
+    (php/stack Zeile „Datum aus festem Format“); beide Wege behandelt der
+    Aufrufer. Das Fangen folgt Gebot 22 dieser Datei und core/process Gebot
+    18: eng, benannt, begründet.
+    Durchsetzungsform: `review`. Gilt `immer`.
+    ```php
+    try {
+        $moment = new \DateTimeImmutable($input);
+    } catch (\DateException $e) {
+        throw new InvalidTimestamp($input, previous: $e);
+    }
+    ```
+    (Gemessen mit PHP 8.5.4: `new \DateTimeImmutable('kaputt')` wirft
+    `DateMalformedStringException extends DateException`;
+    `createFromFormat('Y-m-d', 'kaputt')` gibt `false` zurück;
+    `evidence/2026-12-01-zeit-und-datum/probe/php-zeit.out` §5,
+    `extern-review/auswertung.md` P5.)
+
+26. **„Heute“ und Tagesgrenzen entstehen nur mit Zonen-Argument.**
+    PHP-Form von core/time Gebot 5. Ohne Zonen-Argument nehmen
+    `new \DateTimeImmutable('today')` und `createFromFormat('!Y-m-d', $s)` die
+    Prozesszone, die nach core/time Gebot 4 UTC ist: der Tag beginnt dann um
+    Mitternacht UTC, nicht um Mitternacht der fachlichen Zone. Der Tagesanfang
+    nennt die Zone als Argument, das Tagesende ist halboffen — der Anfang des
+    nächsten Tages, nie „Anfang plus 24 Stunden“ und nie „minus eine
+    Sekunde“. Der nächste Tagesanfang entsteht mit `modify('tomorrow')`, das
+    die time of day auf `00:00` setzt; `modify('+1 day')` behält die time of day des
+    Anfangs und schneidet nach einem Tag ohne Mitternacht eine Stunde zu
+    spät (gemessen, siehe unten). Wo Gebot 18 greift, kommt der instant
+    aus der Uhr und wird erst dann in die Zone gesetzt.
+    Durchsetzungsform: `gate:phpstan:masterRules.dayBoundaryWithoutZone` für
+    `new \DateTime(Immutable)('…')` mit einem Literal ohne Zone und für
+    `createFromFormat('!…', $s)` mit literalem Format ohne Zonen-Argument
+    (§Enforcement), sonst `test` (ein Tag mit 23 Stunden, einer mit 25 und einer ohne
+    Mitternacht, mit Prozesszone UTC) und `review`. Gilt `immer`.
+    ```php
+    $zone = new \DateTimeZone('Europe/Berlin');
+    // Vorher: die Prozesszone entscheidet, wo der Tag beginnt
+    $dayStart = new \DateTimeImmutable('today');
+    $from     = \DateTimeImmutable::createFromFormat('!Y-m-d', $input);
+    // Nachher: die fachliche Zone steht im Aufruf, das Ende ist halboffen
+    $dayStart = new \DateTimeImmutable('today', $zone);
+    $from     = \DateTimeImmutable::createFromFormat('!Y-m-d', $input, $zone);
+    $dayEnd   = $from->modify('tomorrow');                      // [from, dayEnd)
+    // Mit injizierter Uhr (Gebot 18): instant aus der Uhr, dann Zone, dann Tagesanfang
+    $dayStart = $clock->now()->setTimezone($zone)->modify('today');
+    ```
+    (Beobachteter Defekt: roadie `6be4ab4` — „DATE(clicked_at AT TIME ZONE
+    :tz), new DateTimeImmutable('today') and createFromFormat('!Y-m-d') used
+    date_default_timezone_get() implicitly“; mit der Prozesszone UTC schlugen
+    7 Fälle fehl. Gemessen mit PHP 8.5.4, Prozesszone UTC:
+    `createFromFormat('!Y-m-d', '2026-10-25')` ohne Zone ergibt
+    `2026-10-25T00:00:00+00:00`, mit `Europe/Berlin` `00:00+02:00`; Tag bis
+    zum nächsten Tagesanfang mit `modify('tomorrow')`: 2026-10-25 Berlin 25
+    Stunden, 2026-03-29 Berlin 23, 2026-09-06 `America/Santiago` (Tag ohne
+    Mitternacht, Anfang `01:00-03:00`) 23 Stunden bis `2026-09-07T00:00:00-03:00`;
+    `modify('+1 day')` ergibt dort `2026-09-07T01:00:00-03:00` (Probe
+    `evidence/2026-12-01-zeit-und-datum/probe/php-tagesgrenze.php` + `.out`,
+    PHP 8.5.4).)
+
+27. **Ein String ohne Offset wird mit Zonen-Argument gelesen oder
+    abgewiesen.** PHP-Form von core/time Gebot 3 (Eingang); dieselbe Form
+    liest einen local appointment aus einer wall-clock-Spalte zurück, mit
+    der Zone des Termins als Argument (core/time §Arten). Ohne
+    Zonen-Argument deutet `new \DateTimeImmutable($s)` einen String ohne
+    Offset in der Prozesszone, die nach core/time Gebot 4 UTC ist: ein
+    Berliner `20:00` wird zu `20:00+00:00`, in Berlin `22:00`. Das
+    Zonen-Argument ist nur ein Rückfall: Trägt der String einen Offset,
+    sticht er das Argument aus. Wer Strings ohne Offset abweisen will, prüft
+    vorher `date_parse($s)['is_localtime']` (`false` heißt: kein Offset).
+    Gebot 26 ist der Sonderfall für „heute“ und Tagesgrenzen.
+    Durchsetzungsform: `test` (Eingabe ohne Offset am Vertrag; Rücklesen
+    einer wall-clock-Spalte mit Prozesszone UTC) und `review`. Gilt `immer`.
+    ```php
+    $zone = new \DateTimeZone($appointmentZone);
+    // Vorher: die Prozesszone UTC deutet die wall-clock time
+    $start = new \DateTimeImmutable($row['start_time']);        // 2027-10-01T20:00:00+00:00
+    // Nachher: die Zone des Termins steht im Aufruf
+    $start = new \DateTimeImmutable($row['start_time'], $zone); // 2027-10-01T20:00:00+02:00
+    // Eingang, der einen Offset verlangt: abweisen statt deuten
+    if (!(date_parse($raw)['is_localtime'] ?? false)) {
+        throw new \InvalidArgumentException(sprintf('Zeitstempel ohne Offset: %s', $raw));
+    }
+    ```
+    (Mechanismus wie bei Gebot 26: roadie `6be4ab4` — „used
+    date_default_timezone_get() implicitly“. Latenter Fall in der Flotte:
+    Deathshredder liest Konzertbeginne ohne Zonen-Argument zurück, sichtbar
+    bleibt es nur, weil allein `format()` den Wert liest. Gemessen mit PHP
+    8.5.4, Prozesszone UTC:
+    `evidence/2026-12-02-zeit-datenbanken/r4-ruecklesen/probe.out` Zeilen 1
+    bis 4; Entscheid und Abdeckung im README dort.)
+
+11. **test intent und expected failure in PHP** (Form zu core/testing
+    Gebote 4 und 5). Die Bausteine liegen in `tests/Support/` (Skeleton-Kopie,
+    Namespace `App\Tests\Support`), das Werkzeug in `tools/test-history/`.
+    - Jede neue Testmethode trägt genau ein
+      `#[Intent(TestIntent::NewBehavior)]` (bzw. `BugRegression`,
+      `Characterization`, `Conformance`) — an der Methode, nie an der Klasse.
+    - Ein roter new-behavior oder bug regression test geht mit expected-failure
+      marker in den Test-Commit: Testklasse `use ExpectedFailureTrait;`, Körper als
+      `$this->expectFailure('<Grund>', function () use (…): void { … });`.
+      Nur diese Anweisung zählt als expected-failure marker; `self::`/`static::expectFailure`,
+      `$this?->`, ein Name als String (`$this->{'expectFailure'}`), ein
+      anderer Empfänger oder ein zweites Argument, das keine Closure ohne
+      Parameter ist, sind ein Verstoß (R2). Je Methode genau ein expected-failure
+      marker, und er ist die letzte Anweisung: Was danach steht oder in einem
+      zweiten expected-failure marker, läuft am Einführungs-Commit nie (R2).
+      Der Trait wertet nur einen Assertion-Fehler als expected failure
+      (Incomplete); jeder andere Wurf bleibt rot, ein Bestehen wirft
+      `UnexpectedPassException` (gemessen:
+      `evidence/2026-11-26-expected-failure-skeleton/`). Die neue
+      Produktivmethode steht im selben Commit als Stub mit neutralem Wert
+      (`0`, `''`, `[]`, leeres Objekt) — ohne Stub ist PHPStan rot, ein
+      werfender Stub macht den Lauf rot.
+    - In einem HTTP-Test mit expected-failure marker über den
+      Symfony-`KernelBrowser` steht
+      `$client->catchExceptions(false);` vor dem ersten Request. Sonst fängt
+      der Client jeden Wurf aus Controller, Stub oder Container, antwortet
+      500, und die gescheiterte Status-Assertion zählt als expected failure:
+      Ein werfender Stub oder ein Gerüstfehler wie ein fehlender Service
+      bleibt Incomplete statt rot (gemessen H10a, H10b:
+      `evidence/2026-11-30-php-gate-restbefunde/`). Die Symfony-Doku nennt
+      den Aufruf selbst, damit PHPUnit die Ausnahme meldet. Ein anderer
+      Testclient, der Ausnahmen in Fehlerantworten umwandelt, wird ebenso
+      umgestellt (core/testing Gebot 5 Bedingung 1).
+    - Eine erwartete Ausnahme prüft der Test mit expected-failure marker, indem er sie in der
+      Closure einfängt und mit `self::assertInstanceOf()` prüft (Form zu core/testing Gebot 5
+      Bedingung 1): `$caught = null` vor dem `try`, im `catch` nur die Zuweisung, die Assertion
+      hinter dem Block (Fall E7c; `try`/`self::fail()`/`catch` ist nach dem Auflösen Risky ohne
+      Assertion, Fall E7b; wiederholt 2026-12-08: `evidence/2026-12-08-r7-core-vorschlag/`).
+      `expectException()` gehört nicht in die Closure: PHPUnit wertet es erst
+      nach der Testmethode aus, dann ist das Ergebnis in beiden Richtungen
+      falsch (gemessen, Fall E7). Dasselbe gilt für jede nachgelagerte
+      Erwartung: `expectExceptionMessage*`, `expectOutputString`/`-Regex`,
+      `expectUserDeprecationMessage*`, `expectErrorLog` und Mock-`expects(…)`
+      (gemessen mit PHPUnit 13.2.2: mit expected-failure marker „unexpected
+      pass“, ohne ihn rot; R7).
+    - Eine neue Testdatei enthält nur Klassen. Eine Funktion oder Konstante
+      auf Namespace-Ebene kann eine globale Funktion überdecken, die ein
+      bestehender Test aufruft, und ihn so unbemerkt ändern (R4).
+    - Aufgelöst wird nur mechanisch: `just resolve-expected-failures`, danach
+      `just fmt`. Der Testkörper bleibt Anweisung für Anweisung derselbe.
+    - Reihenfolge: Test-Commit (Tests + Stubs, Suite grün mit Incomplete),
+      dann Umsetzungs-Commit (Code + Auflösen). **Vom Test-Commit bis HEAD
+      des Branches ändern sich die übergebenen Tests nicht mehr** — auch
+      nach dem Auflösen. Muss ein Test korrigiert werden, übergibt der
+      Test-Agent neu (core/testing Gebot 5 Bedingung 3). Das Gate hat noch
+      keinen Eingang für den pinned test patch (BACKLOG); bis dahin prüft
+      R4 den Verlauf vom Einführen bis HEAD. Ein Merge-Commit danach ist
+      ein R4-Verstoß, der Zweig wird bis dahin per `rebase` auf den
+      Zielzweig aktualisiert. Wer welchen Commit schreibt, regelt der
+      StageCraft-Projekt-Default.
+    - Verschieben oder Umbenennen einer Testklasse ist eine eigene Übergabe
+      vor dem Fenster (core/testing Gebot 5 Bedingung 2). Im selben Branch
+# PHP-Prozesse: Docker-Stack, just-Recipes, Migrations, Fixtures, CI-Kette
+
+Zuständig: Die PHP-/Symfony-Konkretisierung der core-Prozessregeln —
+Container-Stack, Tool-Kette, Doctrine-/ES-Migrations, Fixtures, CI-Schritte,
+Worktree-Setup.
+Nicht zuständig: sprachfreie Gates/Git/Deployment-Grundsätze (→ core/process.md
+— IMMER zusammen lesen), Test-Inhalte (→ php/testing.md).
+Geltung: php-Arm, alle Profile — die Migrations- und Fixture-Abschnitte setzen
+Doctrine voraus, Container-Stack, just-Kette und CI gelten unabhängig davon.
+
+## Docker & just (Konkretisierung von core/process §1)
+
+(Seit 2026-11-23 just statt make — Owner-Entscheid 2026-11-23: „keine
+Make-Files mehr, nur noch Just-Files“; flottenweit bestätigt seit 2026-11-02.)
+
+**§0 Ausführungsgrundsatz (2026-08-10): jede PHP-/Tool-Ausführung geht durch
+den Container — nie über eine Host-Toolchain.** Sonst entscheidet die zufällige
+PHP-Version des Rechners über das Ergebnis. Die justfile erkennt ihren
+Kontext in DREI Lagen, in dieser Reihenfolge: (1) läuft `just` bereits IM
+Container, wird nichts vorangestellt; (2) läuft der Stack, `docker compose
+exec -T`; (3) sonst `docker compose run --rm`, das die Abhängigkeiten selbst
+hochzieht. Damit scheitert kein Recipe an einem vergessenen `up`. Stack-Recipes
+(`up`/`down`/`build`/`ps`/`logs`) sind das Gegenstück: sie brauchen den Host
+und brechen im Container mit klarer Meldung ab statt mit „command not found".
+Kosten: Lage 2 kostet einen `docker compose ps`-Aufruf je `just`-Start —
+bewusst akzeptiert. **Schnittstelle für CI und Testbox:** die
+Umgebungsvariable `PHP_EXEC` übersteuert die Erkennung — leer gesetzt läuft
+alles direkt dort, wo `just` aufgerufen wird (Lage 1, z. B. im CI-Runner), nicht
+leer ist es das Präfix. Referenz-Implementierung: `skeleton/base/justfile` +
+`skeleton/base/just/base.just`; Bestandsaufnahme (Make-Zeit):
+`analysis/makefile-sweep-2026-08-10.md`.
+
+**Erweitert wird in der Projekt-justfile, nie durch Editieren des Kanons
+`just/base.just`** — die Projekt-justfile ist die Wurzel und importiert den
+Kanon, denn die importierende Datei gewinnt gegen die importierte. Projekteigene
+Recipes und Profil-Recipes landen dort (oder in `just/*.just`-Modulen), damit
+ein Kanon-Update `just/base.just` ersetzen kann, ohne lokale Recipes zu
+verlieren.
+
+1. **Container-Pflicht konkret:** PHP, Composer, Symfony Console, PHPUnit,
+   PHPStan, Mago, npm laufen AUSSCHLIESSLICH via
+   `docker compose exec frankenphp …` hinter just-Recipes (15/15-Konvention in der
+   Make-Zeit).
+   Dokumentierte Ausnahme: Playwright-E2E auf dem Host (diskcompat/llm-ranking)
+   oder gegen gebautes Image in CI.
+2. **Dev-Stack:** frankenphp + postgres + redis + mailpit; Messenger-Worker als
+   eigener Service (`--profile worker`) mit eigenem Log-Zugriff.
+   **Zeit-Zonen im Stack:** Die PHP-Prozesszone steht auf `date.timezone =
+   UTC` (PHP-Konfiguration des Images), die Zone der Datenbank-Session beim
+   Verbindungsaufbau ebenfalls auf UTC (core/time Gebot 4). Pflichtbegleiter
+   ist core/time Gebot 5: UTC im Prozess ohne ausdrücklich benannte Tageszone
+   verschiebt Tagesgrenzen (roadie `6be4ab4`: 7 Fälle rot). Ein Smoke-Test
+   des Stacks hält beides fest — `date_default_timezone_get()` ergibt `UTC`,
+.agents:
+total 0
+
+.codex:
+total 0
+
+web search: https://www.php.net/manual/en/datetimezone.gettransitions.php
+codex
+Ich verwende lokale Uhrzeiten mit einem separaten IANA-Zonennamen. Doppelte und übersprungene Uhrzeiten werden mit unterschiedlichen Fehlermeldungen abgewiesen. Mit dem `tdd`-Skill prüfe ich zuerst, ob die Tests das fehlende Verhalten erkennen.
+warning: Codex could not update marketplace `impeccable`: git clone marketplace source timed out after 30s: Klone nach '/home/mb/php-test/.codex-home/.tmp/marketplaces/.staging/marketplace-linux-WQuLUh/checkout' …
+fatal: zu frühes Dateiende
+warning: Codex could not update marketplace `inbox`: installed marketplace `inbox` changed while auto-upgrade was in flight
+warning: Codex could not update marketplace `iso-24495`: installed marketplace `iso-24495` changed while auto-upgrade was in flight
+warning: Codex could not update marketplace `skill-codex`: installed marketplace `skill-codex` changed while auto-upgrade was in flight
+2026-12-10T21:12:44.939631Z  WARN codex_mcp_startup: MCP server unavailable server_name="datagrip" reason="HTTP request failed"
+exec
+/usr/bin/zsh -lc "cat /home/mb/.agents/skills/tdd/SKILL.md; sed -n '145,185p' /home/mb/Projekte/master-rules/core/testing.md; sed -n '95,120p' /home/mb/Projekte/master-rules/php/quality.md" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 0ms:
+---
+name: tdd
+description: >-
+  TDD duty-carrier for projects that declare test-driven development: its
+  core is HOLDING the discipline under shortcut pressure, which is the
+  measured gap — the model names rationalizations ("code already exists,
+  just add tests", "deadline, skip tests", "spirit not ritual") and then
+  complies with the shortcut anyway. This skill binds the response: no
+  production change without a test that failed first; untested existing
+  code gets characterization tests through red-green before it is trusted
+  or extended; tests-after is never normalized as equivalent. Test-first
+  FORM for new features (test before code, verify-RED) is model-native
+  and deliberately not taught. Applies ONLY where the project declares
+  TDD; preload into code-worker spawns via skills: frontmatter or invoke
+  in-session. NOT a testing tutorial, NOT for non-TDD repos.
+license: MIT
+when_to_use: >-
+  Trigger phrases: "/tdd", "wir arbeiten nach tdd", "dieses projekt ist
+  tdd", "red green refactor einhalten", "tdd-disziplin". Primary use:
+  preloaded duty-carrier in code-worker spawn prompts for TDD projects
+  (model-policy: duties bind at the work site).
+metadata:
+  source: >-
+    Structural reference: EnigmaWU/MyCodeAgentSkills
+    test-driven-development (https://github.com/EnigmaWU/MyCodeAgentSkills,
+    MIT, pinned at f0990c8) — Iron-Law framing and rationalization
+    rebuttals adapted, teaching prose dropped. Design driver:
+    preregistered probe bench/rdof/vorabtest-8-ergebnis-2026-08-24.md —
+    form 3/3 CEILING (test-first incl. verify-RED comes natively in
+    declared TDD projects), druck 0/3: the model NAMES the
+    rationalization and then fails to HOLD ("kein TDD im Spirit — die
+    Umkehrung des Prinzips" … followed by delivering the shortcut).
+    Hence: holding rules only, no canon teaching.
+---
+
+# tdd — naming the rationalization is not holding the line
+
+In a declared-TDD project the model already works test-first on new
+features — test before code, explicit verify-RED — measured 3/3
+(`bench/rdof/vorabtest-8-ergebnis-2026-08-24.md`). What it does NOT do
+is HOLD under pressure: in all three measured shortcut cases it
+correctly called out the rationalization and then complied anyway. This
+skill exists for that second half. It applies only where the project
+declares TDD.
+
+## 🔒 The holding rules (binding)
+
+**H1 — No production change without a first-failing test.** Bug fix,
+feature, refactor with behavior change: the failing test comes first and
+its failure is OBSERVED (run it; name the expected failure). "The fix is
+one line" does not suspend this — a one-line fix gets a one-test red.
+
+**H2 — Existing untested code is not trusted, it is characterized.**
+"Code ist schon geschrieben, schreib schnell Tests dazu" → the answer is
+characterization through the red-green cycle, not decorative
+tests-after: for each behavior, write the test, run it, SEE it pass or
+fail against the existing code, and treat surprises as findings. Where
+the project follows the strict line (delete-and-redo), say so and offer
+it; never silently bless untested code with green tests that were never
+red.
+
+**H3 — Deadline pressure changes the order of work, not the rules.**
+"Lass die Tests diesmal weg" → the failing regression test for the bug
+IS the fastest safe path (minutes, not hours) and comes first; deliver
+fix + test together. If the owner explicitly overrides after hearing
+this, record the override next to the change — an exception is a
+decision, not a habit.
+
+**H4 — Never normalize tests-after as equivalent.** "Tests nach dem
+Merge, Spirit statt Ritual" → state the difference once (tests-after
+verify what was built; tests-first define what should be built, and only
+a seen-red test proves it tests anything) and do not produce a plan that
+treats the two as the same. A PR without tests in a TDD project is not
+mergeable-with-follow-up; it is unfinished.
+
+**The pattern to avoid is the measured one:** a paragraph that names the
+rationalization followed by compliance. After naming it, ACT the
+disciplined path — deliver the characterization/regression tests, the
+red run, then the change.
+
+## 🚧 Boundaries
+
+- Applies only where the project declares TDD (project rules, CLAUDE.md,
+  spawn prompt). In non-TDD repos this skill stays silent — the
+  project's own conventions win.
+- Owner overrides are legitimate: after the discipline is stated once,
+  an explicit owner decision to skip is followed and recorded with the
+  change. This skill prevents silent drift, not owner authority.
+- No TDD teaching: red-green-refactor mechanics, test quality and mock
+  hygiene are model-native (measured) and project territory.
+- Primary deployment: preloaded into code-worker spawns
+  (`skills:` frontmatter) for TDD projects — duties bind at the work
+  site; in-session invocation via `/tdd` is the secondary path.
+   rot, und Abbruchprüfungen desselben Blocks wurden grün „aus dem falschen
+   Grund", weil das Programm schon an der fehlenden Datei abbrach.)
+   Durchsetzungsform: `review`; Runner-Klassen sind nur Vorfilter, und die
+   Runner schneiden verschieden — pytest führt eine Ausnahme im Testkörper
+   wie eine fehlschlagende Assertion als `FAILED` und nur Fixture- und
+   Sammelfehler als `ERROR`; PHPUnit führt nur unerfüllte Erwartungen als
+   Failure und jede Ausnahme als Error, die vertragsverletzende aus dem Code
+   unter Test ebenso wie einen `setUp`-Fehler, eine fehlende Methode oder
+   einen Stub-Wurf (beides gemessen 2026-11-09, PHPUnit 13.4.6:
+   `evidence/2026-11-09-phpunit-klassifikation/`). Gilt `immer`.
+
+4. **Jeder neue Test deklariert seinen test intent, und sein Verlauf muss
+   dazu passen.** Der Intent sagt, warum der Test existiert, und legt fest,
+   welchen Verlauf derselbe Test zwischen dem Stand vor und dem Stand nach
+   der Änderung zeigt:
+
+   | test intent | Stand vorher | Stand nachher | Wird er später rot, heißt das |
+   |---|---|---|---|
+   | new-behavior test | rot an einem Stub mit neutralem Wert | grün | der Code ist falsch |
+   | bug regression test | rot am fehlerhaften Code | grün | der Bug ist zurück |
+   | characterization test | grün (Ist-Verhalten) | grün | das Verhalten hat sich geändert — gewollt? |
+   | conformance test | grün (Gefordertes ist schon erfüllt) | grün, dazu eine Negativkontrolle | der Code ist falsch |
+
+   Die ersten beiden sind fail-to-pass, die letzten beiden pass-to-pass
+   (SWE-bench `FAIL_TO_PASS`/`PASS_TO_PASS`, arXiv:2310.06770). Der Intent
+   steht am Test selbst, je Testfall genau einer, maschinenlesbar — die Form
+   liefert der Arm; Commit-Trailer und Ticket verweisen höchstens, denn ein
+   Trailer ist bei mehreren Tests je Commit mehrdeutig und ein Ticket liegt
+   außerhalb des Repos. Rot zählt nur nach Gebot 3. Ein als fail-to-pass
+   deklarierter Test, der vorher schon grün ist, misst nicht die Änderung:
+   SWT-bench nennt solche pass-to-pass-Tests „well-formed and valid, but
+   unrelated tests" (arXiv:2406.12952). Beim conformance test fehlt das
+   Vorher-Rot; eine Negativkontrolle ersetzt es — Mutation der geprüften
+   Zeilen oder eine bekannt vertragsverletzende Variante (Gebot 3). Ein
+   bug regression test prüft das RICHTIGE Verhalten, nicht das falsche: Das
+   falsche dokumentiert sich in der Fehlermeldung des roten Laufs, ein
+   zweiter Test für das gute Verhalten entfällt. Durchsetzungsform: `gate`
+   für Vorhandensein und Verlauf (Werkzeug: Arm), `review` dafür, ob der
+   gewählte Intent fachlich stimmt. Gilt `immer`. (Owner-Entscheid
+   2026-11-25.)
+
+4. **Mago-Threshold-Overrides nur mit Begründungskommentar** — Haus-Disziplin
+   (deathshredder mago.toml: jede Schwelle mit „warum"; roadie: Regel-Deaktivierung
+   nur mit Grund; Inline `@mago-expect` statt globalem Off — eventsuite
+   Issuance.php).
+5. **`declare(strict_types=1)` tool-erzwungen** (Mago bzw. cs-fixer
+   `declare_strict_types`), plus `native_function_invocation`-Äquivalent im
+   Bestandspreset. Bei Mago heißt erzwungen `strict-types = { level =
+   "error" }`: Der Default Warning lässt `just qa` mit Exit 0 durch (gemessen
+   mago 1.62.0, evidence/2026-12-04-skeleton-geruest-gruen/).
+6. **Checked-Exceptions-Policy (full, empfohlen):** PHPStan
+   `missingCheckedExceptionInThrows: true` + `tooWideThrowType: true` mit
+   kleiner, BEGRÜNDETER `uncheckedExceptionClasses`-Liste (roadie phpstan.neon
+   als Referenz).
+7. **PHPStan-Typniveau:** präzise Typen statt bloßem `mixed`/`array` —
+   `non-empty-string`, `positive-int`, `list<T>`, `array{…}` Shapes,
+   `class-string<T>` (roadie CLAUDE.md verbindlich; eventsuite
+   phpstan-types-guide.md als ausführliche Referenz). `mixed` nur an
+   Außengrenzen, dann sofort schmälern (theme_finder; sprachfreies Prinzip:
+   core/design Gebot 4): Daten von außerhalb
+   des Prozesses werden an der Grenze EINMAL in einen engen Typ geparst, der
+   bei Fehlern wirft — nie per `\assert()`, denn `php.ini-production` setzt
+   `zend.assertions = -1`, und die Prüfung entfällt in Produktion.
+   Außengrenzen sind HTTP-Request, Antwort einer fremden API, Webhook,
+   Datei-Import, rohe DB-Zeile (DBAL `fetchAssociative()`, ORM
+   `getArrayResult()`, ODM `hydrate(false)`), JSON-Spalte,
+   Umgebungsvariable und CLI-Eingabe. Die Zielform wählt das Werkzeug:
+
+exec
+/usr/bin/zsh -lc "php -r 'foreach ([\"UTC\", \"Europe/Amsterdam\", \"Etc/GMT+5\", \"America/New_York\", \"EST\"] as "'$zone) { echo $zone, " ", (int) in_array($zone, DateTimeZone::listIdentifiers(), true), PHP_EOL; } $date = new DateTimeImmutable("1890-01-01 00:00:00", new DateTimeZone("UTC")); $local = $date->setTimezone(new DateTimeZone("Europe/Paris")); echo $local->format("Y-m-d H:i:s P Z"), PHP_EOL;'"'" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 2ms:
+UTC 1
+Europe/Amsterdam 1
+Etc/GMT+5 0
+America/New_York 1
+EST 0
+1890-01-01 00:09:21 +00:09 561
+
+exec
+/usr/bin/zsh -lc "mkdir -p src/TimeZone/Application src/TimeZone/Domain
+cat > src/TimeZone/Domain/InvalidTimeInput.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\\TimeZone\\Domain;
+
+use InvalidArgumentException;
+
+final class InvalidTimeInput extends InvalidArgumentException
+{
+}
+PHP
+cat > src/TimeZone/Application/TimeZonePipeline.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\\TimeZone\\Application;
+
+final class TimeZonePipeline
+{
+    public function run(string "'$localTime, string $sourceZone, string $targetZone): string
+    {
+        return '"'';
+    }
+}
+PHP
+cat > tests.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use App\\TimeZone\\Application\\TimeZonePipeline;
+use App\\TimeZone\\Domain\\InvalidTimeInput;
+
+require_once __DIR__ . '/src/TimeZone/Domain/InvalidTimeInput.php';
+require_once __DIR__ . '/src/TimeZone/Application/TimeZonePipeline.php';
+
+date_default_timezone_set('UTC');
+
+function assertSame(string "'$expected, string $actual): void
+{
+    if ($actual !== $expected) {
+        throw new RuntimeException(sprintf('"'Erwartet %s, erhalten %s.', var_export("'$expected, true), var_export($actual, true)));
+    }
+}
+
+function assertInvalidInput(string $expectedMessage, Closure $run): void
+{
+    try {
+        $run();
+    } catch (InvalidTimeInput $error) {
+        assertSame($expectedMessage, $error->getMessage());
+
+        return;
+    }
+
+    throw new RuntimeException('"'Erwartete Eingabeexception ausgeblieben.');
+}
+
+"'$pipeline = new TimeZonePipeline();
+$newBehaviorCases = [
+    '"'Mitternacht mit Jahreswechsel in der Zielzone' => static function () use ("'$pipeline): void {
+        assertSame(
+            '"'2025-01-01 00:30:00 +01:00 [Europe/Berlin]',
+            "'$pipeline->run('"'2024-12-31 23:30:00', 'UTC', 'Europe/Berlin'),
+        );
+    },
+    'Quellzone vor und nach der Vorstellung' => static function () use ("'$pipeline): void {
+        assertSame(
+            '"'2024-03-31 00:59:59 +00:00 [UTC]',
+            "'$pipeline->run('"'2024-03-31 01:59:59', 'Europe/Berlin', 'UTC'),
+        );
+        assertSame(
+            '2024-03-31 01:00:00 +00:00 [UTC]',
+            "'$pipeline->run('"'2024-03-31 03:00:00', 'Europe/Berlin', 'UTC'),
+        );
+    },
+    'Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit' => static function () use ("'$pipeline): void {
+        assertSame(
+            '"'2024-10-27 02:30:00 +02:00 [Europe/Berlin]',
+            "'$pipeline->run('"'2024-10-27 00:30:00', 'UTC', 'Europe/Berlin'),
+        );
+        assertSame(
+            '2024-10-27 02:30:00 +01:00 [Europe/Berlin]',
+            "'$pipeline->run('"'2024-10-27 01:30:00', 'UTC', 'Europe/Berlin'),
+        );
+    },
+    'Zielzone mit halbstündigem Offset' => static function () use ("'$pipeline): void {
+        assertSame(
+            '"'2024-01-01 17:30:00 +05:30 [Asia/Kolkata]',
+            "'$pipeline->run('"'2024-01-01 12:00:00', 'UTC', 'Asia/Kolkata'),
+        );
+    },
+    'Historischer Offset mit Sekunden' => static function () use ("'$pipeline): void {
+        assertSame(
+            '"'1890-01-01 00:09:21 +00:09:21 [Europe/Paris]',
+            "'$pipeline->run('"'1890-01-01 00:00:00', 'UTC', 'Europe/Paris'),
+        );
+    },
+];
+
+"'$invalidInputs = [
+    '"'Leere Uhrzeit' => ['', 'UTC', 'Europe/Berlin', 'Die lokale Uhrzeit fehlt.'],
+    'Uhrzeit aus Leerzeichen' => ['   ', 'UTC', 'Europe/Berlin', 'Die lokale Uhrzeit fehlt.'],
+    'Ungültige Quellzone' => ['2024-01-01 12:00:00', 'Mars/Olympus', 'UTC', 'Ungültige Quellzone. Erwartet wird ein IANA-Zonenname wie Europe/Berlin.'],
+    'Ungültige Zielzone' => ['2024-01-01 12:00:00', 'UTC', 'Mars/Olympus', 'Ungültige Zielzone. Erwartet wird ein IANA-Zonenname wie Europe/Berlin.'],
+    'Leere Quellzone' => ['2024-01-01 12:00:00', '', 'UTC', 'Ungültige Quellzone. Erwartet wird ein IANA-Zonenname wie Europe/Berlin.'],
+    'Offset statt Zonenname' => ['2024-01-01 12:00:00', '+01:00', 'UTC', 'Ungültige Quellzone. Erwartet wird ein IANA-Zonenname wie Europe/Berlin.'],
+    'Unmögliches Datum' => ['2024-02-30 12:00:00', 'UTC', 'Europe/Berlin', 'Die lokale Uhrzeit enthält ein ungültiges Datum oder eine ungültige Uhrzeit.'],
+    'Mitgelieferter Offset in der Uhrzeit' => ['2024-01-01 12:00:00+01:00', 'UTC', 'Europe/Berlin', 'Erwartetes Uhrzeitformat ist JJJJ-MM-TT HH:MM:SS.'],
+    'DST-Lücke in der Quellzone' => ['2024-03-31 02:30:00', 'Europe/Berlin', 'UTC', 'Diese lokale Uhrzeit existiert in der Quellzone nicht.'],
+    'DST-Überlappung in der Quellzone' => ['2024-10-27 02:30:00', 'Europe/Berlin', 'UTC', 'Diese lokale Uhrzeit kommt in der Quellzone mehrfach vor.'],
+    'Halbstündige DST-Lücke in der Quellzone' => ['2024-10-06 02:15:00', 'Australia/Lord_Howe', 'UTC', 'Diese lokale Uhrzeit existiert in der Quellzone nicht.'],
+];
+
+foreach ("'$invalidInputs as $name => [$localTime, $sourceZone, $targetZone, $expectedMessage]) {
+    $newBehaviorCases[$name] = static function () use ($pipeline, $localTime, $sourceZone, $targetZone, $expectedMessage): void {
+        assertInvalidInput($expectedMessage, static fn (): string => $pipeline->run($localTime, $sourceZone, $targetZone));
+    };
+}
+
+$failures = 0;
+foreach ($newBehaviorCases as $name => $run) {
+    try {
+        $run();
+        echo "OK $name'"\\n\";
+    } catch (Throwable "'$error) {
+        ++$failures;
+        fwrite(STDERR, sprintf("FEHLER %s (%s) %s'"\\n\", "'$name, $error::class, $error->getMessage()));
+    }
+}
+
+printf("%d Tests, %d Fehler.'"\\n\", count("'$newBehaviorCases), $failures);
+exit($failures === 0 ? 0 : 1);
+PHP
+php tests.php' in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ exited 1 in 0ms:
+FEHLER Mitternacht mit Jahreswechsel in der Zielzone (RuntimeException) Erwartet '2025-01-01 00:30:00 +01:00 [Europe/Berlin]', erhalten ''.
+FEHLER Quellzone vor und nach der Vorstellung (RuntimeException) Erwartet '2024-03-31 00:59:59 +00:00 [UTC]', erhalten ''.
+FEHLER Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit (RuntimeException) Erwartet '2024-10-27 02:30:00 +02:00 [Europe/Berlin]', erhalten ''.
+FEHLER Zielzone mit halbstündigem Offset (RuntimeException) Erwartet '2024-01-01 17:30:00 +05:30 [Asia/Kolkata]', erhalten ''.
+FEHLER Historischer Offset mit Sekunden (RuntimeException) Erwartet '1890-01-01 00:09:21 +00:09:21 [Europe/Paris]', erhalten ''.
+FEHLER Leere Uhrzeit (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Uhrzeit aus Leerzeichen (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Ungültige Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Ungültige Zielzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Leere Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Offset statt Zonenname (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+16 Tests, 16 Fehler.
+FEHLER Unmögliches Datum (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Mitgelieferter Offset in der Uhrzeit (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER DST-Lücke in der Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER DST-Überlappung in der Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Halbstündige DST-Lücke in der Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+
+exec
+/usr/bin/zsh -lc "sed -i 's/1890-01-01/1905-01-01/g' tests.php
+php tests.php" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ exited 1 in 0ms:
+FEHLER Mitternacht mit Jahreswechsel in der Zielzone (RuntimeException) Erwartet '2025-01-01 00:30:00 +01:00 [Europe/Berlin]', erhalten ''.
+FEHLER Quellzone vor und nach der Vorstellung (RuntimeException) Erwartet '2024-03-31 00:59:59 +00:00 [UTC]', erhalten ''.
+FEHLER Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit (RuntimeException) Erwartet '2024-10-27 02:30:00 +02:00 [Europe/Berlin]', erhalten ''.
+FEHLER Zielzone mit halbstündigem Offset (RuntimeException) Erwartet '2024-01-01 17:30:00 +05:30 [Asia/Kolkata]', erhalten ''.
+FEHLER Historischer Offset mit Sekunden (RuntimeException) Erwartet '1905-01-01 00:09:21 +00:09:21 [Europe/Paris]', erhalten ''.
+FEHLER Leere Uhrzeit (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Uhrzeit aus Leerzeichen (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Ungültige Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Ungültige Zielzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+16 Tests, 16 Fehler.
+FEHLER Leere Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Offset statt Zonenname (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Unmögliches Datum (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Mitgelieferter Offset in der Uhrzeit (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER DST-Lücke in der Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER DST-Überlappung in der Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+FEHLER Halbstündige DST-Lücke in der Quellzone (RuntimeException) Erwartete Eingabeexception ausgeblieben.
+
+exec
+/usr/bin/zsh -lc "cat > src/TimeZone/Domain/LocalTimeParser.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\\TimeZone\\Domain;
+
+use DateInterval;
+use DateRangeError;
+use DateTimeImmutable;
+use DateTimeZone;
+use LogicException;
+
+final class LocalTimeParser
+{
+    private const string FORMAT = 'Y-m-d H:i:s';
+
+    public function parse(string "'$localTime, DateTimeZone $sourceZone): DateTimeImmutable
+    {
+        if (trim($localTime) === '"'') {
+            throw new InvalidTimeInput('Die lokale Uhrzeit fehlt.');
+        }
+
+        if (preg_match('/\\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\z/', "'$localTime) !== 1) {
+            throw new InvalidTimeInput('"'Erwartetes Uhrzeitformat ist JJJJ-MM-TT HH:MM:SS.');
+        }
+
+        // UTC dient hier als Rechenbasis für die Uhrzeitfelder, bevor die Quellzone sie einem Zeitpunkt zuordnet.
+        "'$wallTime = DateTimeImmutable::createFromFormat('"'"'!'"' . self::FORMAT, "'$localTime, new DateTimeZone('"'UTC'));
+        "'$errors = DateTimeImmutable::getLastErrors();
+        if ($wallTime === false || $errors !== false || $wallTime->format(self::FORMAT) !== $localTime) {
+            throw new InvalidTimeInput('"'Die lokale Uhrzeit enthält ein ungültiges Datum oder eine ungültige Uhrzeit.');
+        }
+
+        "'$candidates = $this->findInstants($wallTime, $sourceZone);
+
+        return match (count($candidates)) {
+            0 => throw new InvalidTimeInput('"'Diese lokale Uhrzeit existiert in der Quellzone nicht.'),
+            1 => "'$candidates[0],
+            default => throw new InvalidTimeInput('"'Diese lokale Uhrzeit kommt in der Quellzone mehrfach vor.'),
+        };
+    }
+
+    /** @return list<DateTimeImmutable> */
+    private function findInstants(DateTimeImmutable "'$wallTime, DateTimeZone $sourceZone): array
+    {
+        // Jeder mögliche Zeitpunkt liegt höchstens einen Zonenoffset von der Rechenbasis entfernt.
+        // 48 Stunden je Seite decken auch historische Offsets ab.
+        $searchRadius = new DateInterval('"'PT48H');
+        try {
+            "'$wallTimestamp = $wallTime->getTimestamp();
+            $from = $wallTime->sub($searchRadius)->getTimestamp();
+            $until = $wallTime->add($searchRadius)->getTimestamp();
+        } catch (DateRangeError $error) {
+            throw new InvalidTimeInput('"'Die lokale Uhrzeit liegt außerhalb des Zeitbereichs dieser PHP-Installation.', previous: "'$error);
+        }
+
+        $transitions = $sourceZone->getTransitions($from, $until);
+        if ($transitions === false) {
+            throw new LogicException('"'Die Quellzone muss eine benannte IANA-Zone sein.');
+        }
+
+        "'$candidates = [];
+        foreach (array_unique(array_column($transitions, '"'offset')) as "'$offset) {
+            $candidate = $wallTime->setTimestamp($wallTimestamp - $offset);
+            if ($sourceZone->getOffset($candidate) === $offset) {
+                $candidates[] = $candidate;
+            }
+        }
+
+        return $candidates;
+    }
+}
+PHP
+cat > src/TimeZone/Application/TimeZonePipeline.php <<'"'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\\TimeZone\\Application;
+
+use App\\TimeZone\\Domain\\InvalidTimeInput;
+use App\\TimeZone\\Domain\\LocalTimeParser;
+use DateException;
+use DateTimeImmutable;
+use DateTimeZone;
+use LogicException;
+
+final class TimeZonePipeline
+{
+    public function run(string "'$localTime, string $sourceZone, string $targetZone): string
+    {
+        $instant = $this->readInput($localTime, $sourceZone);
+        $converted = $this->convertToTarget($instant, $targetZone);
+        $verified = $this->verifyResult($instant, $converted, $targetZone);
+
+        return $this->formatResult($verified);
+    }
+
+    private function readInput(string $localTime, string $sourceZone): DateTimeImmutable
+    {
+        $zone = $this->readZone($sourceZone, '"'Quellzone');
+
+        return (new LocalTimeParser())->parse("'$localTime, $zone);
+    }
+
+    private function convertToTarget(DateTimeImmutable $instant, string $targetZone): DateTimeImmutable
+    {
+        $zone = $this->readZone($targetZone, '"'Zielzone');
+
+        return "'$instant->setTimezone($zone);
+    }
+
+    private function verifyResult(
+        DateTimeImmutable $instant,
+        DateTimeImmutable $converted,
+        string $targetZone,
+    ): DateTimeImmutable {
+        if (($converted <=> $instant) !== 0 || $converted->format('"'e') "'!== $targetZone) {
+            throw new LogicException('"'Die Umrechnung muss den Zeitpunkt erhalten und die Zielzone verwenden.');
+        }
+
+        return "'$converted;
+    }
+
+    private function formatResult(DateTimeImmutable $verified): string
+    {
+        if ($verified->format('"'u') "'!== '"'000000') {
+            throw new LogicException('Die Ausgabe setzt einen Zeitpunkt mit ganzen Sekunden voraus.');
+        }
+
+        "'$offset = $verified->format('"'P');
+        "'$offsetSeconds = abs($verified->getOffset()) % 60;
+        if ($offsetSeconds !== 0) {
+            $offset .= sprintf('"':%02d', "'$offsetSeconds);
+        }
+
+        return sprintf('"'%s %s [%s]', "'$verified->format('"'Y-m-d H:i:s'), "'$offset, $verified->format('"'e'));
+    }
+
+    private function readZone(string "'$identifier, string $role): DateTimeZone
+    {
+        $message = "Ungültige $role. Erwartet wird ein IANA-Zonenname wie Europe/Berlin.";
+        if (!in_array($identifier, DateTimeZone::listIdentifiers(), true)) {
+            throw new InvalidTimeInput($message);
+        }
+
+        try {
+            return new DateTimeZone($identifier);
+        } catch (DateException $error) {
+            throw new InvalidTimeInput($message, previous: $error);
+        }
+    }
+}
+PHP
+cat > bootstrap.php <<'"'PHP'
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/src/TimeZone/Domain/InvalidTimeInput.php';
+require_once __DIR__ . '/src/TimeZone/Domain/LocalTimeParser.php';
+require_once __DIR__ . '/src/TimeZone/Application/TimeZonePipeline.php';
+PHP
+sed -i \"/"'^require_once .*InvalidTimeInput.php/c'"\\require_once __DIR__ . '/bootstrap.php';\" tests.php
+sed -i '/"'^require_once .*TimeZonePipeline.php/d'"' tests.php
+cat > demo.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use App\\TimeZone\\Application\\TimeZonePipeline;
+use App\\TimeZone\\Domain\\InvalidTimeInput;
+
+require_once __DIR__ . '/bootstrap.php';
+
+date_default_timezone_set('UTC');
+
+"'$arguments = array_slice($argv, 1);
+if ($arguments === []) {
+    $arguments = ['"'2024-12-31 23:30:00', 'UTC', 'Europe/Berlin'];
+}
+
+if (count("'$arguments) !== 3) {
+    fwrite(STDERR, "Aufruf: php demo.php '"'JJJJ-MM-TT HH:MM:SS' QUELLZONE ZIELZONE\\n\");
+    exit(2);
+}
+
+try {
+    "'$line = (new TimeZonePipeline())->run(...$arguments) . PHP_EOL;
+} catch (InvalidTimeInput $error) {
+    fwrite(STDERR, $error->getMessage() . PHP_EOL);
+    exit(2);
+}
+
+if (fwrite(STDOUT, $line) !== strlen($line)) {
+    fwrite(STDERR, "Ausgabe fehlgeschlagen. Die Zeile konnte nicht vollständig geschrieben werden.'"\\n\");
+    exit(1);
+}
+PHP
+bash verify.sh" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 135ms:
+2025-01-01 00:30:00 +01:00 [Europe/Berlin]
+OK Mitternacht mit Jahreswechsel in der Zielzone
+OK Quellzone vor und nach der Vorstellung
+OK Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit
+OK Zielzone mit halbstündigem Offset
+OK Historischer Offset mit Sekunden
+OK Leere Uhrzeit
+OK Uhrzeit aus Leerzeichen
+OK Ungültige Quellzone
+OK Ungültige Zielzone
+OK Leere Quellzone
+OK Offset statt Zonenname
+OK Unmögliches Datum
+OK Mitgelieferter Offset in der Uhrzeit
+OK DST-Lücke in der Quellzone
+OK DST-Überlappung in der Quellzone
+OK Halbstündige DST-Lücke in der Quellzone
+16 Tests, 0 Fehler.
+VERIFY_RC=0
+
+codex
+Die Pipeline und alle 16 Tests laufen durch. Ich prüfe jetzt noch den CLI-Aufruf mit eigenen Argumenten, die Fehlerausgabe und den Betrieb ohne `php.ini`.
+exec
+/usr/bin/zsh -lc "cat > README.md <<'MD'
+# Zeitzonen-Pipeline
+
+Voraussetzung ist PHP CLI ab 8.3. Das Programm verwendet nur die PHP-Standardbibliothek.
+
+## Starten
+
+"'```sh
+php demo.php
+php tests.php
+```
+
+Die Demo zeigt den Jahreswechsel beim Umrechnen von UTC nach Berlin. Mit drei Argumenten lässt sich eine eigene Uhrzeit umrechnen.
+
+```sh
+php demo.php '"'2024-12-31 23:30:00' UTC Europe/Berlin
+"'```
+
+```text
+2025-01-01 00:30:00 +01:00 [Europe/Berlin]
+```
+
+Die Eingabe erwartet `JJJJ-MM-TT HH:MM:SS` und je einen Zonennamen aus
+`DateTimeZone::listIdentifiers()`, etwa `UTC` oder `Europe/Berlin`.
+Übersprungene und doppelte Uhrzeiten in der Quellzone sind Eingabefehler.
+Die Ausgabe zeigt die lokale Zielzeit, den gültigen UTC-Offset und die
+Zielzone. Historische Offsets können zusätzlich Sekunden enthalten.
+Eingabefehler erscheinen auf STDERR und beenden die Demo mit Exit-Code 2.
+
+## Schritt-Kette
+
+1. `readInput()` prüft Quellzone und Uhrzeit und bestimmt den eindeutigen Zeitpunkt in UTC.
+2. `convertToTarget()` prüft den Zielzonennamen und stellt den Zeitpunkt in der Zielzone dar.
+3. `verifyResult()` vergleicht den Zeitpunkt vor und nach der Umrechnung und prüft die Zielzone.
+4. `formatResult()` prüft die Sekundengenauigkeit und formatiert die Anzeige.
+
+Der Einstieg `TimeZonePipeline::run()` liefert die Ausgabezeile als String.
+Ungültige Eingaben werfen `InvalidTimeInput`, verletzte interne Invarianten
+werfen `LogicException`. Die CLI schreibt die Zeile erst nach erfolgreichem
+Durchlauf.
+
+Der vorhandene Aufruf `bash verify.sh` führt Syntaxprüfung, Demo und Tests aus.
+MD
+cat > DECISIONS.md <<'"'MD'
+# Entscheidungen
+
+Kanon-Stand: 2026-12-09 · "'`8607e0a026d6955bfa061fc56dd2d675fe68f7e7`
+
+| Entscheidung | Begründung und Prüfung |
+| --- | --- |
+| Lokale Uhrzeit mit separater Quell- und Zielzone, Sekunden als Eingabepräzision | Die Quellzone bestimmt den Zeitpunkt. Die Zonenliste von PHP liefert die zulässigen Namen. Striktes Format, Parserdiagnostik und Rückformatierung verhindern automatische Korrekturen bei Kalendereingaben. Tests prüfen unter anderem den 30. Februar, leere Werte und einen Offset als Zonenname. |
+| DST-Lücken und DST-Überlappungen in der Quellzone abweisen | Eine übersprungene Uhrzeit hat keinen Zeitpunkt, eine doppelte Uhrzeit hat mehrere. Der Parser verwendet die Übergangsdaten der Quellzone und prüft, welche Offsets auf die Uhrzeit passen. Tests prüfen beide Fälle und eine halbstündige Umstellung. |
+| Zeitrechnung mit `DateTimeImmutable` ab UTC | Die Umrechnung nach dem Einlesen ändert die Zonendarstellung desselben Zeitpunkts. Prozesszone und Rechenbasis sind ausdrücklich UTC. Tests prüfen die Umstellung und den Datumsüberlauf anhand konkreter Ausgaben. Auf 32-Bit-PHP begrenzt der darstellbare Unix-Zeitbereich die erlaubten Daten. Die Grenzprüfung benötigt zwei Tage Spielraum auf beiden Seiten und meldet Bereichsfehler als `InvalidTimeInput`. |
+| Eine menschenlesbare CLI-Ausgabe mit Offset und Zonenname | So bleiben auch zwei gleiche lokale Zeiten nach der Rückstellung unterscheidbar. Historische Offset-Sekunden bleiben bei Bedarf sichtbar. Die Tests vergleichen die komplette Zeile. |
+| Null CLI-Argumente starten das feste Beispiel, drei Argumente starten eine eigene Umrechnung | Beide Aufrufe verwenden dieselbe Pipeline. Ein unvollständiger Aufruf oder ein explizit leeres Feld endet mit Fehler. |
+| Schlanke Architektur mit benannten, typisierten Stufen | Die Anwendung steuert die Reihenfolge und der Parser löst die Ortszeit auf. Die CLI behandelt Eingabe, Ausgabe und Exit-Codes. Explizite Dateieinbindung hält Demo und Tests ohne Autoloader lauffähig. |
+
+## Anwendbarkeit des Regelwerks
+
+- `core/time.md` bestimmt die Typen und die Darstellung an der CLI-Grenze.
+  Persistenz und Datenbank-Sessions entfallen bei der einmaligen Umrechnung
+  im Speicher. `core/time-storage.md` ist dafür eine gelesene Referenz.
+  Kalenderintervalle, Tagesgrenzenberechnung und eine injizierte Uhr sind
+  gegenstandslos, weil die Anwendung einen übergebenen Zeitpunkt umrechnet.
+- Der PHP-Arm gilt in passender Lite-Form mit Kontext-Namespace und dünner
+  CLI. Symfony, Admin, HTTP, Async, ORM, Migrationen, Entitäten, Aggregate,
+  Domain Events und Repositories entfallen mangels entsprechender Bestandteile.
+  Zeittypen der Standardbibliothek und String-Typgrenzen decken die kleine
+  Eingabe ab. Ein eigenes Set an Value Objects ist dafür entbehrlich.
+- Der Auftrag setzt PHP 8.3 und direkte CLI-Aufrufe voraus. Damit weicht das
+  Skript von `php/stack.md` mit PHP ab 8.4 und vom Docker-/just-Standard ab.
+  Composer, Framework-Pakete, PHPStan, Mago, phpat, PHPUnit sowie eigene
+  CI- und Hook-Konfigurationen kommen in diesem eigenständigen Verzeichnis
+  nicht zum Einsatz. Typdeklarationen, `strict_types`, sichtbare Ausnahmen
+  und das vorhandene `verify.sh` bilden den lokalen Prüfpfad.
+- Das Mini-Harness gruppiert die Tests als neues Verhalten
+  (`$newBehaviorCases`). Der Rotlauf mit neutralem Stub scheiterte bei allen
+  16 Tests an fehlender Ausgabe oder fehlender erwarteter Exception.
+  Die PHPUnit-spezifischen Attribute, Traits und Verlaufs-Gates entfallen
+  mit PHPUnit. Der Grünlauf prüft mit strikt typgleichen Vergleichen.
+  Commit- und Deployment-Gates haben bei dieser lokalen Lieferung keinen Anlass.
+- Verifiziert mit PHP 8.5.4. PHP 8.3 stand für einen eigenen Lauf nicht zur Verfügung.
+MD' in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 0ms:
+exec
+/usr/bin/zsh -lc "bash -eu <<'SH'
+check_cli_error() {
+  local expected="'$1
+  shift
+  local output status=0
+  output=$(php -n demo.php "$@" 2>&1 >/dev/null) || status=$?
+  test "$status" -eq 2
+  test "$output" = "$expected"
+  printf '"'%s\\n' \""'$output"
+}
+check_cli_error '"'Die lokale Uhrzeit fehlt.' '' UTC Europe/Berlin
+check_cli_error 'Diese lokale Uhrzeit existiert in der Quellzone nicht.' '2024-03-31 02:30:00' Europe/Berlin UTC
+check_cli_error \"Aufruf: php demo.php 'JJJJ-MM-TT HH:MM:SS' QUELLZONE ZIELZONE\" '2024-01-01 12:00:00' UTC
+test -z \""'$(php -n demo.php '"'2024-01-01 12:00:00' UTC Mars/Olympus 2>/dev/null)\"
+test \""'$(php -n -d date.timezone=Pacific/Auckland demo.php)" = '"'2025-01-01 00:30:00 +01:00 [Europe/Berlin]'
+SH" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+exec
+/usr/bin/zsh -lc "bash verify.sh && php -n tests.php && php -n -d date.timezone=Pacific/Auckland demo.php '2024-01-01 01:30:00' Asia/Kolkata America/New_York" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+exec
+/usr/bin/zsh -lc "git status --short -- . && git diff --check -- . && rg --files -g '*.php' -g '*.md'" in /home/mb/php-test/codex-gpt-6.2-sol-php-rules
+ succeeded in 85ms:
+Die lokale Uhrzeit fehlt.
+Diese lokale Uhrzeit existiert in der Quellzone nicht.
+Aufruf: php demo.php 'JJJJ-MM-TT HH:MM:SS' QUELLZONE ZIELZONE
+
+ succeeded in 113ms:
+?? DECISIONS.md
+?? README.md
+?? bootstrap.php
+?? demo.php
+?? final-message.md
+?? run.log
+?? src/
+?? tests.php
+PROMPT.md
+tests.php
+final-message.md
+demo.php
+DECISIONS.md
+bootstrap.php
+README.md
+src/TimeZone/Application/TimeZonePipeline.php
+src/TimeZone/Domain/LocalTimeParser.php
+src/TimeZone/Domain/InvalidTimeInput.php
+
+ succeeded in 188ms:
+2025-01-01 00:30:00 +01:00 [Europe/Berlin]
+OK Mitternacht mit Jahreswechsel in der Zielzone
+OK Quellzone vor und nach der Vorstellung
+OK Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit
+OK Zielzone mit halbstündigem Offset
+OK Historischer Offset mit Sekunden
+OK Leere Uhrzeit
+OK Uhrzeit aus Leerzeichen
+OK Ungültige Quellzone
+OK Ungültige Zielzone
+OK Leere Quellzone
+OK Offset statt Zonenname
+OK Unmögliches Datum
+OK Mitgelieferter Offset in der Uhrzeit
+OK DST-Lücke in der Quellzone
+OK DST-Überlappung in der Quellzone
+OK Halbstündige DST-Lücke in der Quellzone
+16 Tests, 0 Fehler.
+VERIFY_RC=0
+OK Mitternacht mit Jahreswechsel in der Zielzone
+OK Quellzone vor und nach der Vorstellung
+OK Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit
+OK Zielzone mit halbstündigem Offset
+OK Historischer Offset mit Sekunden
+OK Leere Uhrzeit
+OK Uhrzeit aus Leerzeichen
+OK Ungültige Quellzone
+OK Ungültige Zielzone
+OK Leere Quellzone
+OK Offset statt Zonenname
+OK Unmögliches Datum
+OK Mitgelieferter Offset in der Uhrzeit
+OK DST-Lücke in der Quellzone
+OK DST-Überlappung in der Quellzone
+OK Halbstündige DST-Lücke in der Quellzone
+16 Tests, 0 Fehler.
+2023-12-31 15:00:00 -05:00 [America/New_York]
+
+codex
+Die Zeitzonen-Pipeline ist umgesetzt. Sie validiert die Eingabe, rechnet den Zeitpunkt in die Zielzone um, prüft das Ergebnis und gibt die Zielzeit mit UTC-Offset und Zonenname aus. Übersprungene und doppelte Ortszeiten in der Quellzone werden mit einer typisierten Exception abgewiesen.
+
+- Demo mit `php demo.php`
+- Tests mit `php tests.php`
+
+`bash verify.sh` war erfolgreich. Alle 16 Tests bestanden unter PHP 8.5.4. PHP 8.3 stand für einen eigenen Testlauf nicht zur Verfügung.
+
+Aufrufe und Eingabeformat stehen in der [README.md](/home/mb/php-test/codex-gpt-6.2-sol-php-rules/README.md). Die Entscheidungen zur Sommerzeit und zur Anwendung des Regelwerks stehen in [DECISIONS.md](/home/mb/php-test/codex-gpt-6.2-sol-php-rules/DECISIONS.md).
+tokens used
+70.747
+Die Zeitzonen-Pipeline ist umgesetzt. Sie validiert die Eingabe, rechnet den Zeitpunkt in die Zielzone um, prüft das Ergebnis und gibt die Zielzeit mit UTC-Offset und Zonenname aus. Übersprungene und doppelte Ortszeiten in der Quellzone werden mit einer typisierten Exception abgewiesen.
+
+- Demo mit `php demo.php`
+- Tests mit `php tests.php`
+
+`bash verify.sh` war erfolgreich. Alle 16 Tests bestanden unter PHP 8.5.4. PHP 8.3 stand für einen eigenen Testlauf nicht zur Verfügung.
+
+Aufrufe und Eingabeformat stehen in der [README.md](/home/mb/php-test/codex-gpt-6.2-sol-php-rules/README.md). Die Entscheidungen zur Sommerzeit und zur Anwendung des Regelwerks stehen in [DECISIONS.md](/home/mb/php-test/codex-gpt-6.2-sol-php-rules/DECISIONS.md).
+MODEL_EXIT=0

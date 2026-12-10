@@ -1,0 +1,20 @@
+2025-01-01 00:30:00 +01:00 [Europe/Berlin]
+OK Mitternacht mit Jahreswechsel in der Zielzone
+OK Quellzone vor und nach der Vorstellung
+OK Rückstellung in der Zielzone ergibt zwei Offsets für dieselbe Uhrzeit
+OK Zielzone mit halbstündigem Offset
+OK Historischer Offset mit Sekunden
+OK Leere Uhrzeit
+OK Uhrzeit aus Leerzeichen
+OK Ungültige Quellzone
+OK Ungültige Zielzone
+OK Leere Quellzone
+OK Offset statt Zonenname
+OK Unmögliches Datum
+OK Mitgelieferter Offset in der Uhrzeit
+OK DST-Lücke in der Quellzone
+OK DST-Überlappung in der Quellzone
+OK Halbstündige DST-Lücke in der Quellzone
+16 Tests, 0 Fehler.
+VERIFY_RC=0
+VERIFY_EXIT=0
