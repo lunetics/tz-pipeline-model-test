@@ -1,4 +1,4 @@
-"""Die fünf Pipeline-Stufen. Jede Stufe: eigene Klasse, `validate_input` + `compute`."""
+"""The five pipeline stages. Each stage: its own class, `validate_input` + `compute`."""
 
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ from tzpipeline.models import (
     ValidatedInput,
 )
 
-# Eigenbau mit Grund (core/design Gebot 3): `fromisoformat` nimmt auch reine Daten
-# und Wochenformen an und liest ab Python 3.14 `24:00` als Mitternacht des Folgetags;
-# der Vertrag verlangt Datum UND Uhrzeit 00-23.
+# Built in-house with reason (core/design rule 3): `fromisoformat` also accepts bare
+# dates and week forms and, since Python 3.14, reads `24:00` as midnight of the next
+# day; the contract requires date AND time 00-23.
 _TIMESTAMP_SHAPE = re.compile(
     r"\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})?"
 )
@@ -42,7 +42,7 @@ Out = TypeVar("Out", covariant=True)
 
 
 class Stage(ABC, Generic[In, Out]):
-    """Eine Stufe: Eingabe prüfen, dann berechnen. Der Aufruf erzwingt die Reihenfolge."""
+    """One stage: validate the input, then compute. The call enforces the order."""
 
     name: ClassVar[str]
 
@@ -52,11 +52,11 @@ class Stage(ABC, Generic[In, Out]):
 
     @abstractmethod
     def validate_input(self, value: In) -> None:
-        """Wirft einen `PipelineError`, wenn die Eingabe den Vertrag der Stufe verletzt."""
+        """Throws a `PipelineError` when the input violates the stage's contract."""
 
     @abstractmethod
     def compute(self, value: In) -> Out:
-        """Reine Berechnung auf geprüfter Eingabe."""
+        """Pure computation on validated input."""
 
 
 def _load_zone(stage: str, field: str, key: str) -> ZoneInfo:
@@ -65,12 +65,12 @@ def _load_zone(stage: str, field: str, key: str) -> ZoneInfo:
     try:
         return ZoneInfo(key)
     except (ZoneInfoNotFoundError, ValueError, OSError) as err:
-        # ValueError: unzulässiger Schlüssel (z. B. absoluter Pfad); OSError: Verzeichnisname.
+        # ValueError: disallowed key (e.g. absolute path); OSError: directory name.
         raise InvalidTimeZoneError(stage, field, key, "unbekannte IANA-Zone") from err
 
 
 class InputValidationStage(Stage[ConversionRequest, ValidatedInput]):
-    """Stufe 1: Rohstrings -> geprüfte Werte (Parse an der Grenze, core/design Gebot 4)."""
+    """Stage 1: raw strings -> validated values (parse at the boundary, core/design rule 4)."""
 
     name = "validate-input"
 
@@ -107,8 +107,8 @@ class InputValidationStage(Stage[ConversionRequest, ValidatedInput]):
 
 
 class SourceResolutionStage(Stage[ValidatedInput, ResolvedInstant]):
-    """Stufe 2: wall-clock time (+ Zone) -> instant in UTC. Gap und Overlap werden hier
-    ausdrücklich entschieden (core/time Gebot 7), nie von der Bibliotheksvoreinstellung."""
+    """Stage 2: wall-clock time (+ zone) -> instant in UTC. Gap and overlap are decided
+    explicitly here (core/time rule 7), never by the library default."""
 
     name = "resolve-source"
 
@@ -128,7 +128,7 @@ class SourceResolutionStage(Stage[ValidatedInput, ResolvedInstant]):
         )
 
     def _from_offset(self, value: ValidatedInput) -> datetime:
-        assert value.offset is not None  # nur für mypy; Aufrufer prüft  # noqa: S101
+        assert value.offset is not None  # only for mypy; caller checks  # noqa: S101
         instant = value.wall_time.replace(tzinfo=timezone(value.offset)).astimezone(UTC)
         zone_offset = instant.astimezone(value.source_zone).utcoffset()
         if zone_offset != value.offset:
@@ -171,8 +171,8 @@ class SourceResolutionStage(Stage[ValidatedInput, ResolvedInstant]):
                     f"in {value.source_zone.key} nicht vorhanden (DST gap)",
                 )
             case GapPolicy.SHIFT_FORWARD:
-                # fold=0 nutzt den Offset VOR der Umstellung; der instant landet
-                # dadurch um die Lückenlänge später auf der Wanduhr.
+                # fold=0 uses the offset BEFORE the switch; the instant thus lands a
+                # gap-length later on the wall clock.
                 return first.astimezone(UTC)
 
 
@@ -188,7 +188,7 @@ class ZoneConversionStage(Stage[ResolvedInstant, ConvertedTime]):
     def compute(self, value: ResolvedInstant) -> ConvertedTime:
         try:
             target = value.instant.astimezone(value.target_zone)
-        except OverflowError as err:  # z. B. 0001-01-01 00:00Z in einer Zone westlich von UTC
+        except OverflowError as err:  # e.g. 0001-01-01 00:00Z in a zone west of UTC
             raise TimestampRangeError(
                 self.name, "instant", value.instant, "Ergebnis außerhalb des datetime-Bereichs"
             ) from err
@@ -196,7 +196,7 @@ class ZoneConversionStage(Stage[ResolvedInstant, ConvertedTime]):
 
 
 class ResultVerificationStage(Stage[ConvertedTime, ConvertedTime]):
-    """Stufe 4: Gegenprobe. Gleicher Moment, Zielzone trägt den richtigen Offset."""
+    """Stage 4: counter-check. Same moment, target zone carries the correct offset."""
 
     name = "verify-result"
 
@@ -206,7 +206,7 @@ class ResultVerificationStage(Stage[ConvertedTime, ConvertedTime]):
                 raise StageInputError(self.name, field, moment, "muss aware sein")
 
     def compute(self, value: ConvertedTime) -> ConvertedTime:
-        # Vergleich in UTC, nie zonengleich (python/idioms Durchgang 7 Gebot 3).
+        # Comparison in UTC, never zone-equal (python/idioms pass 7 rule 3).
         if value.target_local.astimezone(UTC) != value.instant:
             raise ResultValidationError(
                 self.name, "target_local", value.target_local, "entspricht nicht dem instant"
@@ -234,7 +234,7 @@ class OutputFormattingStage(Stage[ConvertedTime, ConversionResult]):
 
     def compute(self, value: ConvertedTime) -> ConversionResult:
         zone = value.target_local.tzinfo
-        assert isinstance(zone, ZoneInfo)  # durch validate_input gesichert; für mypy  # noqa: S101
+        assert isinstance(zone, ZoneInfo)  # guaranteed by validate_input; for mypy  # noqa: S101
         offset = value.target_local.utcoffset()
         assert offset is not None  # noqa: S101
         return ConversionResult(

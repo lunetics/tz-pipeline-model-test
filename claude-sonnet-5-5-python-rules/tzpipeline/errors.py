@@ -1,11 +1,11 @@
-"""Typisierte Fehler der Pipeline. Kontext steht in Attributen, nicht nur im Text
-(python/idioms Durchgang 4 Gebot 2)."""
+"""Typed errors of the pipeline. Context lives in attributes, not only in the
+text (python/idioms pass 4 rule 2)."""
 
 from __future__ import annotations
 
 
 class PipelineError(Exception):
-    """Basis aller erwarteten Pipeline-Fehler; trägt Stufe, Feld und Wert."""
+    """Base of all expected pipeline errors; carries stage, field and value."""
 
     def __init__(self, stage: str, field: str, value: object, message: str) -> None:
         super().__init__(f"[{stage}] {field}={value!r}: {message}")
@@ -16,36 +16,36 @@ class PipelineError(Exception):
 
 
 class EmptyInputError(PipelineError):
-    """Pflichtwert fehlt oder ist nur Leerraum."""
+    """Required value missing or whitespace-only."""
 
 
 class InvalidTimestampError(PipelineError):
-    """Zeitstempel hat nicht die deklarierte ISO-8601-Form oder ist kein echter Kalenderwert."""
+    """Timestamp does not have the declared ISO-8601 shape or is not a real calendar value."""
 
 
 class InvalidTimeZoneError(PipelineError):
-    """Zonenname ist kein bekannter IANA-Name."""
+    """Zone name is not a known IANA name."""
 
 
 class OffsetZoneMismatchError(PipelineError):
-    """Der Offset im Zeitstempel passt nicht zur genannten Quellzone zu diesem Moment."""
+    """The offset in the timestamp does not fit the stated source zone at this moment."""
 
 
 class NonexistentLocalTimeError(PipelineError):
-    """wall-clock time liegt in einem DST gap und die Politik lautet REJECT."""
+    """wall-clock time lies in a DST gap and the policy is REJECT."""
 
 
 class AmbiguousLocalTimeError(PipelineError):
-    """wall-clock time liegt in einem DST overlap und die Politik lautet REJECT."""
+    """wall-clock time lies in a DST overlap and the policy is REJECT."""
 
 
 class TimestampRangeError(PipelineError):
-    """Ergebnis liegt außerhalb des darstellbaren Bereichs von datetime."""
+    """Result lies outside the representable range of datetime."""
 
 
 class StageInputError(PipelineError):
-    """Eine Stufe bekam einen Wert, der ihren Eingabevertrag verletzt (Programmierfehler der Kette)."""
+    """A stage received a value that violates its input contract (programming error in the chain)."""
 
 
 class ResultValidationError(PipelineError):
-    """Das berechnete Ergebnis besteht die Gegenprobe nicht."""
+    """The computed result fails the counter-check."""

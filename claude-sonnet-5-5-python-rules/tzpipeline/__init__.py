@@ -1,4 +1,4 @@
-"""Zeitzonen-Pipeline als Schritt-Kette."""
+"""Timezone pipeline as a step chain."""
 
 from tzpipeline.errors import (
     AmbiguousLocalTimeError,

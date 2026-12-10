@@ -1,23 +1,23 @@
-# Zeitzonen-Pipeline als Schritt-Kette
+# Timezone Pipeline as a Step Chain
 
-Ein Zeitstempel wird in Zone A entgegengenommen und in Zone B ausgegeben. Fünf
-Stufen, jede eine eigene Klasse mit `validate_input` und `compute`:
+A timestamp is received in zone A and output in zone B. Five stages, each its
+own class with `validate_input` and `compute`:
 
-1. `InputValidationStage` — Strings prüfen und parsen (leer, Form, Kalenderwert, IANA-Zone)
-2. `SourceResolutionStage` — wall-clock time → instant (UTC); DST gap und overlap per Politik
-3. `ZoneConversionStage` — instant → Zielzone
-4. `ResultVerificationStage` — Gegenprobe (gleicher instant, richtiger Offset)
+1. `InputValidationStage` — validate and parse strings (empty, shape, calendar value, IANA zone)
+2. `SourceResolutionStage` — wall-clock time → instant (UTC); DST gap and overlap per policy
+3. `ZoneConversionStage` — instant → target zone
+4. `ResultVerificationStage` — counter-check (same instant, correct offset)
 5. `OutputFormattingStage` — `ConversionResult`
 
-Python ≥ 3.11 (getestet mit 3.14), nur Standardbibliothek.
+Python ≥ 3.11 (tested with 3.14), standard library only.
 
-## Einstiegspunkte
+## Entry Points
 
 - Demo: `python3 demo.py`
-- Tests: `python3 -m unittest discover` (aus diesem Ordner)
-- Gesamtlauf: `bash verify.sh`
+- Tests: `python3 -m unittest discover` (from this folder)
+- Full run: `bash verify.sh`
 
-## Nutzung
+## Usage
 
 ```python
 from tzpipeline import convert_timestamp, GapPolicy
@@ -28,5 +28,5 @@ r.instant_utc       # '2026-12-31T22:30:00Z'
 r.date_shift_days   # 1
 ```
 
-Alle erwarteten Fehler sind `PipelineError`-Unterklassen mit den Attributen
-`stage`, `field`, `value`. Entscheidungen und Begründungen: `DECISIONS.md`.
+All expected errors are `PipelineError` subclasses with the attributes
+`stage`, `field`, `value`. Decisions and rationales: `DECISIONS.md`.
