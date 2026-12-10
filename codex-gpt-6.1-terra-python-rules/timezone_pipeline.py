@@ -1,4 +1,4 @@
-"""Zeitzonen-Pipeline mit expliziter Prüfung lokaler Uhrzeiten."""
+"""Timezone pipeline with explicit check of local wall-clock times."""
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -6,19 +6,19 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 class PipelineError(ValueError):
-    """Ungültige Eingabe oder ungültiges Zwischenergebnis."""
+    """Invalid input or invalid intermediate result."""
 
 
 class InputError(PipelineError):
-    """Die Eingabe bezeichnet keinen eindeutigen Zeitpunkt."""
+    """The input does not denote a unique instant."""
 
 
 class ConversionError(PipelineError):
-    """Der Zeitpunkt kann nicht umgerechnet werden."""
+    """The instant cannot be converted."""
 
 
 class VerificationError(PipelineError):
-    """Das Ergebnis verletzt den Vertrag der Pipeline."""
+    """The result violates the pipeline's contract."""
 
 
 @dataclass(frozen=True)
@@ -76,7 +76,7 @@ class ValidateInput:
             raise InputError("Der Zeitstempel muss eine Uhrzeit enthalten.")
         if local.tzinfo is not None:
             raise InputError("Zeitstempel muss ohne Offset eingegeben werden; die Quellzone ist separat anzugeben.")
-        # Ein UTC-Rundlauf erkennt sowohl fehlende als auch doppelte lokale Zeiten.
+        # A UTC round trip detects both missing and duplicated local times.
         candidates: set[datetime] = set()
         try:
             for fold in (0, 1):

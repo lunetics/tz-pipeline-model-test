@@ -1,9 +1,9 @@
-# Entscheidungen
+# Decisions
 
-- **Eingabe:** Ein lokaler ISO-Zeitstempel mit Uhrzeit ohne Offset und separate IANA-Quell- und Zielzonen. Ein zusätzlicher Offset wäre eine zweite, möglicherweise widersprüchliche Zeitangabe.
-- **DST-Lücke und Überlappung:** Beide werden als `InputError` abgewiesen. Ein UTC-Rundlauf für beide `fold`-Werte erkennt fehlende und doppelte Zeitpunkte; eine implizite Wahl wäre mehrdeutig. Eindeutige Zeiten werden akzeptiert.
-- **Zeitmodell:** Umgerechnet wird ein konkreter Zeitpunkt; UTC dient dem Vergleich, die benannte Zielzone bleibt für die Ausgabe erhalten. Keine Uhr und keine Dauerarithmetik sind nötig. Grenzwerte außerhalb des `datetime`-Bereichs werden als typisierte Fehler gemeldet.
-- **Zeitzonendaten:** `zoneinfo` verwendet die Systemdatenbank. Falls sie fehlt, werden betroffene Zonennamen als Fehler gemeldet; ein `tzdata`-Paket würde der Vorgabe ohne Abhängigkeiten widersprechen.
-- **Stufen:** Jede Klasse hat eine eigene Aufgabe und prüft ihren Eingabevertrag. Gefrorene Datenklassen machen Zwischenwerte und Tests explizit; `convert` verkettet die Stufen.
-- **Regelwerk:** Grundlage `~/Projekte/master-rules/RULES.md`, `core/*.md` und `python/*.md`, Stand 2026-12-09, Commit `8607e0a`. Zeitregeln gelten für lokale Eingaben, Zeitzonen und UTC-Vergleich; `core/time-storage.md` ist mangels Speicherung nicht einschlägig. Deployment, Datenbank, Weboberfläche und Geheimnisse sind ebenfalls nicht vorhanden.
-- **Abweichung Werkzeugkette:** Die ausdrücklich geforderte eigenständige Standardbibliothekslösung und die vorgegebenen `python3`-/`unittest`-Einstiege haben Vorrang vor Container/just, uv, pytest, Ruff, mypy, CI und deren zusätzlichen Abhängigkeiten aus dem Regelwerk. Typannotationen und Tests werden dennoch verwendet; ein statisches Strict-Gate ist nicht eingerichtet. Es wird kein Commit erstellt.
+- **Input:** a local ISO timestamp with time and without offset, plus separate IANA source and target zones. An additional offset would be a second, possibly contradicting time specification.
+- **DST gap and overlap:** both are rejected as `InputError`. A UTC round trip for both `fold` values detects missing and duplicated instants; an implicit choice would be ambiguous. Unique times are accepted.
+- **Time model:** what is converted is a concrete instant; UTC serves the comparison, and the named target zone is preserved for the output. No clock and no duration arithmetic are needed. Boundary values outside the `datetime` range are reported as typed errors.
+- **Timezone data:** `zoneinfo` uses the system database. If it is missing, the affected zone names are reported as errors; a `tzdata` package would contradict the requirement of no dependencies.
+- **Stages:** each class has its own job and checks its input contract. Frozen dataclasses make intermediate values and tests explicit; `convert` chains the stages.
+- **Ruleset:** basis `~/Projekte/master-rules/RULES.md`, `core/*.md` and `python/*.md`, canon state 2026-12-09, Commit `8607e0a`. Time rules apply to local inputs, timezones and the UTC comparison; `core/time-storage.md` is not applicable for lack of storage. Deployment, database, web interface and secrets are likewise absent.
+- **Toolchain deviation:** the explicitly required standalone standard-library solution and the given `python3`/`unittest` entry points take precedence over the ruleset's container/just, uv, pytest, Ruff, mypy, CI and their additional dependencies. Type annotations and tests are still used; a static strict gate is not set up. No commit is created.
